@@ -25,6 +25,11 @@ release is cut, this section is renamed to the new version and a fresh
   person's name and position under the signature line. The electronic
   signature note and the PDF signing reason name the signatory too. Without
   a signatory nothing changes.
+- Invoice items can be reordered by drag and drop (#1699): each item of a
+  draft has a grip at the left; drop it where it belongs and the order is
+  saved. Before, changing the order meant retyping the items.
+- An invoice item can be deleted from its detail card (#1700); assigned time
+  entries are released, not deleted.
 
 ### Fixed
 
@@ -41,13 +46,14 @@ release is cut, this section is renamed to the new version and a fresh
   rendering its last stack from the server-side snapshot (0.3.5), the button
   had been writing to browser storage nobody read any more; it now extends
   the snapshot itself. A failed save says so instead of pretending.
-
-- Invoice items can be reordered by drag and drop (#1699): each item of a
-  draft has a grip at the left; drop it where it belongs and the order is
-  saved. Before, changing the order meant retyping the items.
-
-- An invoice item can be deleted from its detail card (#1700); assigned time
-  entries are released, not deleted.
+- Closing a card no longer warns about “unsaved changes” just because a
+  reply draft was restored from the browser (#1698). A restored draft is
+  already kept; only what you type after that counts as unsaved. Drafts that
+  consist of whitespace only (a stray line break) are no longer kept or
+  restored — they looked empty but made the warning appear every time.
+- The service period on a printed invoice uses numeric dates
+  (`15.04.2026 – 30.04.2026`) instead of spelled-out months (#1704), which
+  broke the line in the info block.
 
 ### Changed
 

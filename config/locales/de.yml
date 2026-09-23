@@ -2273,6 +2273,9 @@ de:
       your_ref: "Ihr Zeichen"
       our_ref: "Unser Zeichen"
       infoblock_fields: "Infoblock-Felder"
+      # #1706: feste Zeilen an/abwählbar; Pflichtangaben nach § 14 UStG.
+      info_row_required_title: "Pflichtangabe auf einer Rechnung (§ 14 UStG)"
+      info_row_required_hidden: "Achtung: Pflichtangabe nach § 14 UStG ausgeblendet — %{labels}."
       infofield_remove: "Infofeld entfernen"   # #1669
       label_placeholder: "Bezeichnung"
       value_placeholder: "Wert"

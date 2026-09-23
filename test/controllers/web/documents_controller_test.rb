@@ -315,6 +315,25 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_nil doc.reload.issuer_uuid
   end
 
+  # #1706: auch der Brief zeigt seine festen Infoblock-Zeilen (Datum, Projekt)
+  # auf der Card; ein Brief kennt keine Pflichtangaben.
+  test "Brief: Datum und Projekt als abwaehlbare Infoblock-Zeilen (#1706)" do
+    topic = Topic.create!(name: "Projekt B", creator: @hans)
+    doc = Document.create!(kind: :brief, topic_id: topic.id, document_date: Date.new(2026, 6, 1))
+    get "/documents/#{doc.id}/card"
+    assert_includes @response.body, %(name="shown_keys[]" value="date")
+    assert_includes @response.body, %(name="shown_keys[]" value="project")
+    refute_includes @response.body, " *</span>"
+
+    patch "/documents/#{doc.id}/select_info_rows", params: { shown_keys: %w[project] },
+          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_equal ["date"], doc.reload.hidden_info_rows
+    refute_includes @response.body, "Achtung: Pflichtangabe"
+    get "/documents/#{doc.id}"
+    refute_includes @response.body, %(<span class="k">Datum</span>)
+    assert_includes @response.body, %(<span class="k">Projekt</span>)
+  end
+
   # #1702 (Hans): Ihr/Unser Zeichen sind keine festen Felder mehr — wer sie
   # braucht, legt ein Infoblock-Feld an. Die Werkbank zeigt sie nicht mehr.
   test "Ihr/Unser Zeichen sind keine festen Felder mehr (#1702)" do

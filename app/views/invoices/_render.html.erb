@@ -7,20 +7,9 @@
     (keine Doppelung mehr unter der Überschrift). Reihenfolge: Rechnungs-
     nummer zuoberst … Datum zuunterst. § 14 UStG schreibt nur den INHALT vor,
     nicht die Position; DIN-5008-Konvention ist der Infoblock. %>
-<% rows = [] %>
-<% rows << [t("documents.render.invoice_number"), invoice.number] if invoice.number.present? %>
-<% invoice.issuer_tax_ids.each { |label, value| rows << [label, value] } %>
-<% if invoice.service_start %>
-  <%# #1704 (Hans): Monate als Zahlen — ausgeschrieben brach der Zeitraum im
-      Infoblock um. Der Zwischenraum um den Gedankenstrich ist geschützt, damit
-      der Umbruch, wenn überhaupt, nur zwischen den beiden Daten liegt. %>
-  <% rows << [t("documents.render.service_period"), "#{l(invoice.service_start, format: :default)}#{"\u00A0– #{l(invoice.service_end, format: :default)}" if invoice.service_end}"] %>
-<% end %>
-<% rows << [t("documents.render.project"), invoice.topic.name] if invoice.topic %>
-<%# #532: freie Key-Value-Felder + ausgewählte Empfänger-IDs. %>
-<% invoice.info_fields.each { |label, value| rows << [label, value] } %>
-<%# Datum: bei Rechnungen zuunterst. %>
-<% rows << [t("documents.render.date"), (l(invoice.document_date, format: :long) if invoice.document_date)] %>
+<%# #1706: EINE Quelle für den Infoblock (DocumentsHelper#info_block_rows) —
+    dieselbe Liste zeigt die Card; feste Zeilen können ausgeblendet sein. %>
+<% rows = info_block_print_rows(invoice) %>
 <%= render layout: "printables/din_page", locals: { printable: invoice, info_rows: rows } do %>
   <div class="doc">
     <h1><%= invoice.angebot? ? t("documents.render.heading_offer") : t("documents.render.heading_invoice") %></h1>

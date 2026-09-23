@@ -93,6 +93,61 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     refute_includes @response.body, "1. Mai 2026"
   end
 
+  # #1706 (Hans): „Bitte alle Felder, die im Brief/auf der Rechnung angezeigt
+  # werden (können), auch auf der Card in den Infoblock-Feldern anzeigen. Bei
+  # Pflichtfeldern für eine Rechnung eine Warnung anzeigen, falls sie
+  # abgewählt werden."
+  test "Infoblock: feste Zeilen auf der Card an/abwaehlbar, Pflichtwarnung, Druck folgt (#1706)" do
+    iss = FileProxy.create(actor: @hans, title: "Firma GmbH", item_type: :organization, content: "")
+    iss.identifiers.create!(label: "USt-IdNr", value: "DE999", position: 0)
+    topic = Topic.create!(name: "Projekt I", creator: @hans)
+    invoice = Invoice.create!(kind: :rechnung, status: :entwurf, number: "2026-011", issuer_uuid: iss.uuid,
+                              topic_id: topic.id, document_date: Date.new(2026, 5, 31),
+                              service_start: Date.new(2026, 5, 1), service_end: Date.new(2026, 5, 31))
+
+    get "/invoices/#{invoice.id}/card"
+    assert_response :success
+    body = @response.body
+    %w[number tax_id:USt-IdNr service_period project date].each do |key|
+      assert_includes body, %(name="shown_keys[]" value="#{key}"), "Zeile #{key} fehlt auf der Card"
+    end
+    assert_includes body, "2026-011"
+    assert_includes body, "Projekt I"
+    refute_includes body, "Achtung: Pflichtangabe"
+
+    # Projekt abwählen (keine Pflicht): keine Warnung, im Druck weg.
+    patch "/invoices/#{invoice.id}/select_info_rows", params: { shown_keys: %w[number tax_id:USt-IdNr service_period date] },
+          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    assert_equal ["project"], invoice.reload.hidden_info_rows
+    refute_includes @response.body, "Achtung: Pflichtangabe"
+    get "/invoices/#{invoice.id}"
+    refute_includes @response.body, %(<span class="k">Projekt</span>)
+    assert_includes @response.body, %(<span class="k">Rechnungsnummer</span>)
+
+    # Rechnungsnummer + Steuernummer abwählen: erlaubt, aber mit Warnung.
+    patch "/invoices/#{invoice.id}/select_info_rows", params: { shown_keys: %w[service_period date] },
+          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_includes @response.body, I18n.t("documents.fields.info_row_required_hidden", labels: "Rechnungsnummer, USt-IdNr")
+    get "/invoices/#{invoice.id}"
+    refute_includes @response.body, %(<span class="k">Rechnungsnummer</span>)
+    # (im Briefkopf steht die USt-IdNr weiterhin — es geht um den Infoblock)
+    refute_includes @response.body, %(<span class="k">USt-IdNr</span>)
+    assert_includes @response.body, %(<span class="k">Leistungszeitraum</span>)
+
+    # Unbekannte Schlüssel werden ignoriert; alles wieder an = nichts ausgeblendet.
+    patch "/invoices/#{invoice.id}/select_info_rows", params: { shown_keys: %w[number tax_id:USt-IdNr service_period project date quatsch] },
+          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_equal [], invoice.reload.hidden_info_rows
+
+    # Gesperrt: kein Umschalten.
+    invoice.update!(status: :final)
+    patch "/invoices/#{invoice.id}/select_info_rows", params: { shown_keys: [] },
+          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :forbidden
+    assert_equal [], invoice.reload.hidden_info_rows
+  end
+
   # #1699 (Hans): „Im Moment muss man alle Positionen neu schreiben, wenn man
   # die Reihenfolge ändern möchte." Die Reihenfolge kommt als ID-Liste vom
   # Drag & Drop; fremde IDs werden ignoriert, nicht genannte bleiben hinten.

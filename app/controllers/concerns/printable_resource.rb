@@ -73,6 +73,19 @@ module PrintableResource
     end
   end
 
+  # #1706 (Hans): feste Infoblock-Zeilen an/abwählen. Gemerkt wird, was
+  # ausgeblendet ist; die Pflichtwarnung rendert die Sektion selbst.
+  def select_info_rows
+    load_printable
+    shown  = Array(params[:shown_keys]).map(&:to_s)
+    keys   = helpers.info_block_rows(@printable).select(&:abwaehlbar).map(&:key)
+    @printable.update!(hidden_info_rows: keys - shown)
+    respond_to do |format|
+      format.turbo_stream { render :infofields }
+      format.html { redirect_to printable_stack_path(@printable), status: :see_other }
+    end
+  end
+
   # #532: Picker-Vorschläge (entity-picker, dieselben wie Aufgaben/KIs).
   def suggest_links
     q     = params[:q].to_s.strip.downcase

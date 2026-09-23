@@ -868,7 +868,8 @@ CREATE TABLE public.documents (
     debtor_bank_account_id bigint,
     recipient_label character varying,
     signer_uuid character varying,
-    signer_role character varying
+    signer_role character varying,
+    hidden_info_rows character varying[] DEFAULT '{}'::character varying[] NOT NULL
 );
 
 
@@ -1172,7 +1173,8 @@ CREATE TABLE public.invoices (
     updated_at timestamp(6) without time zone NOT NULL,
     direction integer DEFAULT 0 NOT NULL,
     payment_status integer,
-    document_type character varying
+    document_type character varying,
+    hidden_info_rows character varying[] DEFAULT '{}'::character varying[] NOT NULL
 );
 
 
@@ -6581,6 +6583,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20260923172000'),
 ('20260923163000'),
 ('20260923092500'),
 ('20260918120000'),

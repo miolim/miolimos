@@ -2248,6 +2248,9 @@ en:
       your_ref: "Your reference"
       our_ref: "Our reference"
       infoblock_fields: "Info-block fields"
+      # #1706: fixed rows can be switched off; mandatory invoice details (German § 14 UStG).
+      info_row_required_title: "Mandatory on an invoice (§ 14 UStG)"
+      info_row_required_hidden: "Warning: mandatory invoice detail hidden (§ 14 UStG) — %{labels}."
       infofield_remove: "Remove info field"   # #1669
       label_placeholder: "Label"
       value_placeholder: "Value"

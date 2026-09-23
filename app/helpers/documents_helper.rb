@@ -9,6 +9,56 @@ module DocumentsHelper
   # Aussteller-KI (issuer). Zieht Name, Sitz (billing- bzw. erste Adresse),
   # E-Mail und USt-IdNr aus den Stammdaten. Liefert HTML mit <br>-Trennern
   # für den .doc-sender-Block. Ohne Aussteller: leer (Partial zeigt Platzhalter).
+  # #1706 (Hans): „Bitte alle Felder, die im Brief/auf der Rechnung angezeigt
+  # werden (können), auch auf der Card in den Infoblock-Feldern anzeigen."
+  #
+  # EINE Quelle für den Infoblock: dieselbe Liste speist den Druck (din_page)
+  # und die Card. Feste Zeilen (abwaehlbar: true) kann der Nutzer ausblenden;
+  # freie Felder und gewählte Kennungen haben ihre eigenen Steuerelemente.
+  # `pflicht` markiert die Pflichtangaben nach § 14 UStG einer Rechnung — wer
+  # sie ausblendet, bekommt eine Warnung, verboten ist es nicht.
+  InfoRow = Struct.new(:key, :label, :value, :abwaehlbar, :pflicht, :hidden, keyword_init: true) do
+    def shown? = !hidden && value.present?
+  end
+
+  def info_block_rows(printable)
+    hidden  = Array(printable.hidden_info_rows)
+    pflicht = printable.is_a?(Invoice) && printable.rechnung?
+    fest = ->(key, label, value, pflicht: false) {
+      key = key.to_s
+      InfoRow.new(key: key, label: label, value: value, abwaehlbar: true, pflicht: pflicht, hidden: hidden.include?(key))
+    }
+    frei = printable.info_fields.map { |label, value| InfoRow.new(key: nil, label: label, value: value, abwaehlbar: false) }
+    datum = (l(printable.document_date, format: :long) if printable.document_date)
+    projekt = printable.topic&.name
+
+    if printable.is_a?(Invoice)
+      zeitraum = if printable.service_start
+        "#{l(printable.service_start, format: :default)}#{"\u00A0– #{l(printable.service_end, format: :default)}" if printable.service_end}"
+      end
+      [
+        fest.(:number, t("documents.render.invoice_number"), printable.number, pflicht: pflicht),
+        *printable.issuer_tax_ids.map { |label, value| fest.("tax_id:#{label}", label, value, pflicht: pflicht) },
+        fest.(:service_period, t("documents.render.service_period"), zeitraum, pflicht: pflicht),
+        fest.(:project, t("documents.render.project"), projekt),
+        *frei,
+        fest.(:date, t("documents.render.date"), datum, pflicht: pflicht)
+      ]
+    else
+      [
+        fest.(:date, t("documents.render.date"), datum),
+        fest.(:project, t("documents.render.project"), projekt),
+        *frei
+      ]
+    end
+  end
+
+  # Die Zeilen, die gedruckt werden: nicht ausgeblendet und mit Wert — bis
+  # auf das Datum, das als Zeile immer steht (Konvention seit #532).
+  def info_block_print_rows(printable)
+    info_block_rows(printable).select { |r| r.shown? || (r.key == "date" && !r.hidden) }.map { |r| [r.label, r.value] }
+  end
+
   def document_sender_html(issuer)
     return "".html_safe unless issuer
 

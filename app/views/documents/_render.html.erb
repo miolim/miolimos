@@ -9,12 +9,9 @@
       Anschriftfeld, kein Infoblock) — eigener, mehrseitiger Vertrags-Layout. %>
   <%= render "documents/render_nda", document: document %>
 <% else %>
-  <% rows = [] %>
-  <%# Datum oben (Brief-Konvention). %>
-  <% rows << [t("documents.render.date"), (l(document.document_date, format: :long) if document.document_date)] %>
-  <% rows << [t("documents.render.project"), document.topic.name] if document.topic %>
-  <%# #532: freie Key-Value-Felder + ausgewählte Empfänger-IDs. %>
-  <% document.info_fields.each { |label, value| rows << [label, value] } %>
+  <%# Datum oben (Brief-Konvention). #1706: EINE Quelle für den Infoblock
+      (DocumentsHelper#info_block_rows) — dieselbe Liste zeigt die Card. %>
+  <% rows = info_block_print_rows(document) %>
   <%= render layout: "printables/din_page", locals: { printable: document, info_rows: rows } do %>
     <% if document.lastschrift? %>
       <%# #786 (Hans): SEPA-Mandat im DIN-Layout — Anschriftfeld (Empfänger=

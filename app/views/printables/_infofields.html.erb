@@ -20,6 +20,10 @@
         add: ui_button(:infofeld_hinzufuegen, size: "w-4 h-4", data: { action: "click->rows-editor#add" },
                        class: "p-0.5 text-emerald-600 hover:text-emerald-800 bg-transparent border-0 cursor-pointer") %>
 
+  <%# — Feste Zeilen (#1706): Nummer/Datum/Zeitraum/Steuernummer/Projekt an-
+      und abwählbar, Pflichtwarnung. %>
+  <%= render "printables/info_rows", printable: printable %>
+
   <%# — Freie Key-Value-Felder — gleiches Raster, Spalte 4 = Löschen. %>
   <%= form_with url: polymorphic_path([:document_fields, printable]), method: :patch, local: false do %>
     <template data-rows-editor-target="template">

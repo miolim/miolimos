@@ -723,6 +723,9 @@ zahlungspflicht_entfernen:
   label: invoices.obligations.remove
 position_hinzufuegen:
   label: documents.invoice.add_position
+position_greifen:
+  icon: grip
+  label: documents.invoice.drag_position
 
 # ── Dokumente (#1672 Etappe 11) ──────────────────────────────────────────
 dokument_vorschau:

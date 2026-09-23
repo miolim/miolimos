@@ -87,6 +87,40 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 5, 31), invoice.service_end
   end
 
+  # #1699 (Hans): „Im Moment muss man alle Positionen neu schreiben, wenn man
+  # die Reihenfolge ändern möchte." Die Reihenfolge kommt als ID-Liste vom
+  # Drag & Drop; fremde IDs werden ignoriert, nicht genannte bleiben hinten.
+  test "reorder_lines: Positionen umsortieren, fremde IDs ignorieren, Sperre" do
+    invoice = Invoice.create!(kind: :rechnung, status: :entwurf)
+    a = invoice.invoice_lines.create!(description: "A", quantity: 1, unit_price: 1, tax_rate: 19, position: 1)
+    b = invoice.invoice_lines.create!(description: "B", quantity: 1, unit_price: 1, tax_rate: 19, position: 2)
+    c = invoice.invoice_lines.create!(description: "C", quantity: 1, unit_price: 1, tax_rate: 19, position: 3)
+    fremd = Invoice.create!(kind: :rechnung, status: :entwurf)
+             .invoice_lines.create!(description: "X", quantity: 1, unit_price: 1, tax_rate: 19, position: 1)
+
+    post "/invoices/#{invoice.id}/reorder_lines", params: { ordered_line_ids: "#{c.id},#{fremd.id},#{a.id}" },
+         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :ok
+    assert_equal %w[C A B], invoice.invoice_lines.ordered.map(&:description)
+    assert_equal 1, fremd.reload.position, "eine fremde Position bleibt unangetastet"
+    assert_includes @response.body, "invoice_invoice_lines_#{invoice.id}"
+    # Die Reihenfolge im Stream ist die neue.
+    assert @response.body.index('value="C"') < @response.body.index('value="A"')
+
+    # Die Werkbank trägt Griff und Sortier-Controller — bei final nicht.
+    get "/invoices/#{invoice.id}/card"
+    assert_includes @response.body, %(data-ui-icon="position_greifen")
+    assert_includes @response.body, %(data-sortable-param-name-value="ordered_line_ids")
+
+    invoice.update!(status: :final)
+    get "/invoices/#{invoice.id}/card"
+    refute_includes @response.body, %(data-ui-icon="position_greifen")
+    post "/invoices/#{invoice.id}/reorder_lines", params: { ordered_line_ids: "#{b.id},#{a.id},#{c.id}" },
+         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :forbidden
+    assert_equal %w[C A B], invoice.invoice_lines.ordered.map(&:description)
+  end
+
   # #541: Rechnungspositionen upserten — Komma-Dezimal, Summen, Replace, Lock.
   test "invoice_lines: Positionen mit Komma-Dezimal, Summen, Upsert, Sperre" do
     invoice = Invoice.create!(kind: :rechnung, status: :entwurf)

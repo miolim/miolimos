@@ -77,6 +77,7 @@ Rails.application.routes.draw do
       patch :document_fields
       patch :select_identifiers
       patch :invoice_lines                     # #541: Rechnungspositionen (Inline-Upsert, Legacy)
+      post  :reorder_lines                     # #1699: Positionen per Drag & Drop umsortieren
       post  :import_time_entries               # #541: Zeitbuchungen übernehmen
       post  :add_invoice_line                  # #541: neue (leere) Position anlegen
       post  :add_payment_obligation            # #1336 S2: neue Zahlungspflicht

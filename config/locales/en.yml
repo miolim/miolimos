@@ -2200,6 +2200,7 @@ en:
       lines_heading: "Invoice items"
       lines_heading_beleg: "Items"
       add_position: "+ Item"
+      drag_position: "Move item (drag)"
       price: "Price"
       vat_pct: "VAT%"
       new_position_placeholder: "(new item)"

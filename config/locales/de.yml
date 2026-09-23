@@ -2225,6 +2225,7 @@ de:
       # Betrags, unabhängig von der Belegart.
       lines_heading_beleg: "Positionen"
       add_position: "+ Position"
+      drag_position: "Position verschieben (ziehen)"
       price: "Preis"
       vat_pct: "USt%"
       new_position_placeholder: "(neue Position)"

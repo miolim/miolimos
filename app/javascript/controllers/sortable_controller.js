@@ -19,7 +19,16 @@ import Sortable from "sortablejs"
 //   - handle: ".sortable-handle" → nur der Grip startet den Drag
 //   - ghostClass / chosenClass / dragClass → visuelle Zustände
 export default class extends Controller {
-  static values = { reorderUrl: String, group: String }
+  // #1699: Auch andere Listen sortieren so (Rechnungspositionen). `itemAttribute`
+  // nennt das Attribut mit der Kennung je Zeile, `paramName` den Parameter,
+  // unter dem die Reihenfolge zum Server geht. Ohne Angabe: Aufgaben wie bisher.
+  static values = {
+    reorderUrl:    String,
+    group:         String,
+    itemAttribute: { type: String, default: "data-task-id" },
+    paramName:     { type: String, default: "ordered_task_ids" },
+    handle:        String
+  }
 
   connect() {
     // #234: keine eigene .sortable-handle mehr — die ganze Row ist
@@ -29,7 +38,7 @@ export default class extends Controller {
     // (delayOnTouchOnly), kurzer Tap oeffnet weiterhin den Blade-Klick.
     const options = {
       filter:      ".not-draggable",
-      draggable:   "[data-task-id]",
+      draggable:   `[${this.itemAttributeValue}]`,
       animation:   150,
       ghostClass:  "opacity-40",
       chosenClass: "bg-slate-50",
@@ -48,6 +57,9 @@ export default class extends Controller {
     if (this.hasGroupValue && this.groupValue) {
       options.group = { name: this.groupValue, pull: true, put: true }
     }
+    // #1699: Zeilen voller Eingabefelder (Rechnungspositionen) starten den
+    // Drag nur am Griff — sonst zieht jeder Klick ins Feld die Zeile mit.
+    if (this.hasHandleValue && this.handleValue) options.handle = this.handleValue
     this.sortable = Sortable.create(this.element, options)
 
     // #234 follow-up: auf Brave/Chrome-Android poppt beim 300ms-Long-Press
@@ -75,12 +87,12 @@ export default class extends Controller {
 
   onEnd(_evt) {
     if (!this.reorderUrlValue) return
-    const ids = Array.from(this.element.querySelectorAll("[data-task-id]"))
-      .map(el => el.dataset.taskId)
+    const ids = Array.from(this.element.querySelectorAll(`[${this.itemAttributeValue}]`))
+      .map(el => el.getAttribute(this.itemAttributeValue))
 
     const showDone = new URLSearchParams(window.location.search).get("show_done")
     const body = new URLSearchParams()
-    body.set("ordered_task_ids", ids.join(","))
+    body.set(this.paramNameValue, ids.join(","))
     if (showDone) body.set("show_done", showDone)
 
     fetch(this.reorderUrlValue, {

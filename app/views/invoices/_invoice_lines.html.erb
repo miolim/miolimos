@@ -25,15 +25,27 @@
     <%# #541 (Hans): inline editierbar (Beschreibung/Menge/Preis/USt) UND je
         Zeile ein › zum Öffnen des Detail-Blades (Zeit-Zuordnung). Zeit-basierte
         Menge ist read-only (kommt aus den Zeiten). %>
-    <% cols = exempt ? "grid grid-cols-[1fr_3.5rem_4.5rem_4.5rem_auto] gap-1 items-center"
-                     : "grid grid-cols-[1fr_3.5rem_4.5rem_3rem_4.5rem_auto] gap-1 items-center" %>
+    <%# #1699 (Hans): Spalte 1 ist der Griff zum Umsortieren (leer, wenn
+        gesperrt) — Drag & Drop statt alle Positionen neu zu schreiben. %>
+    <% cols = exempt ? "grid grid-cols-[1rem_1fr_3.5rem_4.5rem_4.5rem_auto] gap-1 items-center"
+                     : "grid grid-cols-[1rem_1fr_3.5rem_4.5rem_3rem_4.5rem_auto] gap-1 items-center" %>
     <div class="<%= cols %> text-[11px] text-slate-400 px-1">
-      <span><%= t("documents.invoice.description") %></span><span><%= t("documents.invoice.quantity") %></span><span><%= t("documents.invoice.price") %></span><% unless exempt %><span><%= t("documents.invoice.vat_pct") %></span><% end %><span class="text-right"><%= t("documents.invoice.net") %></span><span></span>
+      <span></span><span><%= t("documents.invoice.description") %></span><span><%= t("documents.invoice.quantity") %></span><span><%= t("documents.invoice.price") %></span><% unless exempt %><span><%= t("documents.invoice.vat_pct") %></span><% end %><span class="text-right"><%= t("documents.invoice.net") %></span><span></span>
     </div>
-    <div class="divide-y divide-slate-50 border border-slate-100 rounded">
+    <div class="divide-y divide-slate-50 border border-slate-100 rounded"
+         <% unless invoice.locked? %>
+         data-controller="sortable"
+         data-sortable-reorder-url-value="<%= reorder_lines_invoice_path(invoice) %>"
+         data-sortable-item-attribute-value="data-line-id"
+         data-sortable-param-name-value="ordered_line_ids"
+         data-sortable-handle-value="[data-ui-icon='position_greifen']"
+         <% end %>>
       <% lines.each do |line| %>
         <% unless invoice.locked? %>
-          <%= form_with url: invoice_line_path(line), method: :patch, local: false, class: "#{cols} px-1 py-1" do %>
+          <%= form_with url: invoice_line_path(line), method: :patch, local: false, class: "#{cols} px-1 py-1",
+                data: { line_id: line.id } do %>
+            <%= ui_icon :position_greifen, size: "w-3.5 h-3.5",
+                  class: "text-slate-300 hover:text-slate-500 cursor-grab select-none" %>
             <input type="text" name="description" value="<%= line.description %>" placeholder="<%= t("documents.invoice.new_position_placeholder") %>"
                    onblur="if (this.value !== this.defaultValue) this.form.requestSubmit()"
                    class="border border-slate-200 rounded px-1 py-0.5 text-xs">
@@ -59,6 +71,7 @@
           <% end %>
         <% else %>
           <div class="<%= cols %> px-1 py-1 text-xs">
+            <span></span>
             <span class="truncate"><%= line.description.presence || "—" %></span>
             <span class="text-right tabular-nums"><%= number_with_precision(line.quantity, precision: 2, separator: ',', delimiter: '', strip_insignificant_zeros: true) %></span>
             <span class="text-right tabular-nums"><%= document_euro(line.unit_price) %></span>

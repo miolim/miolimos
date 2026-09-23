@@ -42,6 +42,10 @@ release is cut, this section is renamed to the new version and a fresh
   had been writing to browser storage nobody read any more; it now extends
   the snapshot itself. A failed save says so instead of pretending.
 
+- Invoice items can be reordered by drag and drop (#1699): each item of a
+  draft has a grip at the left; drop it where it belongs and the order is
+  saved. Before, changing the order meant retyping the items.
+
 ### Changed
 
 - Committing a version of a letter or invoice is one step closer (#1697):

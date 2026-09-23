@@ -9,7 +9,7 @@ class InvoicesController < ApplicationController
 
   # #532: bei Status final sind Feld-Mutationen gesperrt (nur Status-Wechsel
   # zurück auf Entwurf entsperrt wieder).
-  before_action :reject_if_locked, only: [:link, :document_fields, :select_identifiers, :invoice_lines, :import_time_entries, :add_invoice_line, :add_payment_obligation]
+  before_action :reject_if_locked, only: [:link, :document_fields, :select_identifiers, :invoice_lines, :reorder_lines, :import_time_entries, :add_invoice_line, :add_payment_obligation]
 
   KIND_LABELS     = { "rechnung" => "Rechnung", "angebot" => "Angebot" }.freeze
   CREATABLE_KINDS = %w[rechnung angebot].freeze
@@ -85,6 +85,27 @@ class InvoicesController < ApplicationController
     pos = @invoice.invoice_lines.maximum(:position).to_i + 1
     @invoice.invoice_lines.create!(description: "", quantity: 0, unit_price: 0,
                                    tax_rate: (@invoice.vat_exempt? ? 0 : 19), position: pos)
+    @invoice.reload
+    respond_to do |format|
+      format.turbo_stream { render :invoice_lines }
+      format.html { redirect_to printable_stack_path(@invoice), status: :see_other }
+    end
+  end
+
+  # #1699 (Hans): Positionen per Drag & Drop umsortieren — „Im Moment muss
+  # man alle Positionen neu schreiben, wenn man die Reihenfolge ändern
+  # möchte." Die Reihenfolge kommt als Liste der Positions-IDs; fremde oder
+  # fehlende IDs werden ignoriert, nicht genannte Positionen bleiben hinten
+  # in ihrer bisherigen Ordnung.
+  def reorder_lines
+    load_printable
+    ids   = params[:ordered_line_ids].to_s.split(",").map(&:to_i).reject(&:zero?)
+    lines = @invoice.invoice_lines.ordered.to_a
+    neu   = ids.filter_map { |id| lines.find { |l| l.id == id } }
+    neu  += lines - neu
+    InvoiceLine.transaction do
+      neu.each_with_index { |line, i| line.update_column(:position, i + 1) }
+    end
     @invoice.reload
     respond_to do |format|
       format.turbo_stream { render :invoice_lines }

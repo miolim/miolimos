@@ -49,10 +49,18 @@ export default class extends Controller {
   _restore() {
     let saved
     try { saved = localStorage.getItem(this._k) } catch (e) { return }
-    if (saved == null || saved === this.inputTarget.value) return
+    if (saved == null) return
+    // #1698 (Hans): Ein Entwurf aus Leerraum (versehentlicher Zeilenumbruch im
+    // Antwortfeld) wurde wiederhergestellt, sah leer aus und ließ die Card bei
+    // jedem Schließen „ungespeicherte Änderungen" melden. Weg damit.
+    if (!saved.trim().length) { this._clear(); return }
+    if (saved === this.inputTarget.value) return
     this.inputTarget.value = saved
     // autosize/dirty-warn informieren (cm6 liest den Wert in seinem connect).
     this.inputTarget.dispatchEvent(new Event("input", { bubbles: true }))
+    // #1698: Der wiederhergestellte Entwurf ist schon gesichert — er ist keine
+    // ungespeicherte Änderung. dirty-warn nimmt ihn als neuen Ausgangsstand.
+    this.inputTarget.dispatchEvent(new CustomEvent("draft-persist:restored", { bubbles: true }))
     this._showHint()
   }
 
@@ -67,7 +75,10 @@ export default class extends Controller {
     if (this._discarding) return
     try {
       const v = this.inputTarget.value
-      if (v && v.length) localStorage.setItem(this._k, v)
+      // #1698: Leerraum ist kein Entwurf — sonst bleibt er als unsichtbarer
+      // Rest liegen (siehe _restore).
+      if (v && v.trim().length) localStorage.setItem(this._k, v)
+      else localStorage.removeItem(this._k)
     } catch (e) { /* localStorage voll/blockiert — still ignorieren */ }
   }
 

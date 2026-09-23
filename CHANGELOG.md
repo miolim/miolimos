@@ -78,6 +78,13 @@ release is cut, this section is renamed to the new version and a fresh
   the left, the usual reload/focus/close on the right, like every other
   card.
 
+### Security
+
+- An issuer's personal tax identification number (“Steuer-ID”, § 139b AO)
+  is no longer printed on invoices (#1706). Only the tax number
+  (“Steuernummer”) and the VAT id (“USt-IdNr”) belong there (§ 14 UStG);
+  the old label match caught the personal id as well.
+
 ## [0.7.0] - 2026-09-19
 
 ### Added

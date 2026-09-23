@@ -46,6 +46,9 @@ release is cut, this section is renamed to the new version and a fresh
   draft has a grip at the left; drop it where it belongs and the order is
   saved. Before, changing the order meant retyping the items.
 
+- An invoice item can be deleted from its detail card (#1700); assigned time
+  entries are released, not deleted.
+
 ### Changed
 
 - Committing a version of a letter or invoice is one step closer (#1697):
@@ -53,6 +56,13 @@ release is cut, this section is renamed to the new version and a fresh
   button next to the hint, so the first step no longer hides in the status
   field at the top of the card. The process itself is unchanged — Final
   locks the fields, then versions can be committed.
+- On letter and invoice cards, “add” is now the plus-in-a-circle in the
+  heading row of the info-block fields and of the items (#1701) instead of
+  “+ Field” / “+ Item” text buttons.
+- “Your reference” / “Our reference” are no longer fixed fields on letters
+  and invoices (#1702): add an info-block field with that label when you
+  need one. Existing values are carried over into info-block fields by the
+  migration, ahead of the other fields, so printed documents do not change.
 
 ## [0.7.0] - 2026-09-19
 

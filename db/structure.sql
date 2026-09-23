@@ -862,8 +862,6 @@ CREATE TABLE public.documents (
     theme character varying DEFAULT 'din5008_b'::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    your_ref character varying,
-    our_ref character varying,
     shown_identifier_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     recipient_address_id bigint,
     deleted_at timestamp(6) without time zone,
@@ -1167,8 +1165,6 @@ CREATE TABLE public.invoices (
     document_date date,
     service_start date,
     service_end date,
-    your_ref character varying,
-    our_ref character varying,
     shown_identifier_ids integer[] DEFAULT '{}'::integer[],
     theme character varying DEFAULT 'din5008_b'::character varying,
     deleted_at timestamp(6) without time zone,
@@ -6585,6 +6581,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20260923163000'),
 ('20260923092500'),
 ('20260918120000'),
 ('20260917200000'),

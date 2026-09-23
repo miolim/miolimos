@@ -2199,13 +2199,15 @@ en:
       no_project_no_assign: "Document has no project — time assignment not possible."
       lines_heading: "Invoice items"
       lines_heading_beleg: "Items"
-      add_position: "+ Item"
+      add_position: "Add item"
       drag_position: "Move item (drag)"
+      delete_line: "Delete item"
+      delete_line_confirm: "Really delete this item? Assigned time entries are released."
       price: "Price"
       vat_pct: "VAT%"
       new_position_placeholder: "(new item)"
       open_position: "Open item (assign times)"
-      no_positions_yet: 'No items yet — add „+ Item".'
+      no_positions_yet: "No items yet — add one with the plus in the heading."
       vat_exempt_note: "VAT-exempt – no VAT is shown (e.g. § 19 UStG / small business)."
     fields:
       issuer: "Issuer"
@@ -2249,7 +2251,7 @@ en:
       infofield_remove: "Remove info field"   # #1669
       label_placeholder: "Label"
       value_placeholder: "Value"
-      add_field: "+ Field"
+      add_field: "Add field"
       unresolved_placeholders: "Unresolved placeholders in the text: %{keys}"
     compliance:
       issuer_details: "Issuer details"

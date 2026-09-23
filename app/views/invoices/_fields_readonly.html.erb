@@ -41,8 +41,6 @@
     <% end %>
   <% end %>
   <% if invoice.subject.present? %><div><span class="text-slate-500"><%= t("documents.fields.subject") %>:</span> <%= invoice.subject %></div><% end %>
-  <% if invoice.your_ref.present? %><div><span class="text-slate-500"><%= t("documents.fields.your_ref") %>:</span> <%= invoice.your_ref %></div><% end %>
-  <% if invoice.our_ref.present? %><div><span class="text-slate-500"><%= t("documents.fields.our_ref") %>:</span> <%= invoice.our_ref %></div><% end %>
   <% invoice.document_fields.ordered.each do |fld| %>
     <div><span class="text-slate-500"><%= fld.label %>:</span> <%= fld.value %></div>
   <% end %>

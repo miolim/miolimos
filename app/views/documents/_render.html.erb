@@ -10,8 +10,6 @@
   <%= render "documents/render_nda", document: document %>
 <% else %>
   <% rows = [] %>
-  <% rows << [t("documents.render.your_ref"), document.your_ref] if document.your_ref.present? %>
-  <% rows << [t("documents.render.our_ref"),  document.our_ref]  if document.our_ref.present? %>
   <%# Datum oben (Brief-Konvention). %>
   <% rows << [t("documents.render.date"), (l(document.document_date, format: :long) if document.document_date)] %>
   <% rows << [t("documents.render.project"), document.topic.name] if document.topic %>

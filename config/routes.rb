@@ -120,6 +120,7 @@ Rails.application.routes.draw do
     member do
       get    :card
       patch  :update, action: :update_line
+      delete :destroy, action: :destroy_line   # #1700: Position löschen (Detail-Card)
       post   :assign_time
       delete :unassign_time
     end

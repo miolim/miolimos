@@ -9,8 +9,6 @@
     nicht die Position; DIN-5008-Konvention ist der Infoblock. %>
 <% rows = [] %>
 <% rows << [t("documents.render.invoice_number"), invoice.number] if invoice.number.present? %>
-<% rows << [t("documents.render.your_ref"), invoice.your_ref] if invoice.your_ref.present? %>
-<% rows << [t("documents.render.our_ref"),  invoice.our_ref]  if invoice.our_ref.present? %>
 <% invoice.issuer_tax_ids.each { |label, value| rows << [label, value] } %>
 <% if invoice.service_start %>
   <% rows << [t("documents.render.service_period"), "#{l(invoice.service_start, format: :long)}#{" – #{l(invoice.service_end, format: :long)}" if invoice.service_end}"] %>

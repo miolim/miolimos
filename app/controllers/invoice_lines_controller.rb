@@ -28,6 +28,28 @@ class InvoiceLinesController < ApplicationController
 
   # Abrechenbare Zeitbuchung(en) dieser Position zuordnen — einzeln oder ganze
   # Item-Gruppe (time_entry_ids[]). #541 (Hans, 2026-06-09).
+  # #1700 (Hans): „Im Moment kann man eine Rechnungsposition nicht löschen.
+  # Das kann auch über die Detail-Card passieren." Zugeordnete Zeiten werden
+  # frei (dependent: :nullify), nicht gelöscht. Die Card verschwindet aus dem
+  # Stapel, die Positionsliste der Rechnung zeigt die neuen Summen.
+  def destroy_line
+    return reject_locked if @line.invoice.locked?
+
+    invoice = @line.invoice
+    @line.destroy!
+    invoice.reload
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.remove("stack_card_invoiceline:#{@line.id}"),
+          turbo_stream.replace("invoice_invoice_lines_#{invoice.id}",
+            partial: "invoices/invoice_lines", locals: { invoice: invoice })
+        ]
+      end
+      format.html { redirect_to invoices_path(stack: "list:invoices,invoice:#{invoice.id}"), status: :see_other }
+    end
+  end
+
   def assign_time
     return reject_locked if @line.invoice.locked?
     return head(:unprocessable_content) if @line.invoice.eingehend?  # #968: keine Zeiten an fremden Belegen

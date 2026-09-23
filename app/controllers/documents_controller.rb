@@ -114,8 +114,6 @@ class DocumentsController < ApplicationController
     # #1692: Funktion des Unterzeichners — freier Text, eingefroren am Dokument.
     attrs[:signer_role]   = params[:signer_role].to_s.strip if params.key?(:signer_role)
     attrs[:document_date] = params[:document_date].presence if params.key?(:document_date)
-    attrs[:your_ref]      = params[:your_ref]               if params.key?(:your_ref)
-    attrs[:our_ref]       = params[:our_ref]                if params.key?(:our_ref)
     # #694: gewählte Empfänger-Postadresse — nur zulassen, wenn sie zum
     # aktuellen Empfänger gehört; leer/ungültig = automatisch (nil).
     if params.key?(:recipient_address_id)

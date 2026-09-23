@@ -255,6 +255,57 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, invoice.invoice_lines.count
   end
 
+  # #1700 (Hans): „Im Moment kann man eine Rechnungsposition nicht löschen.
+  # Das kann auch über die Detail-Card passieren." Zeiten werden frei, die
+  # Card verschwindet aus dem Stapel, die Liste zeigt die neuen Summen.
+  test "invoice_line Blade: Position loeschen gibt Zeiten frei und schliesst die Card (#1700)" do
+    topic = Topic.create!(name: "Projekt L", creator: @hans)
+    invoice = Invoice.create!(kind: :rechnung, status: :entwurf, topic_id: topic.id)
+    line  = invoice.invoice_lines.create!(description: "Weg damit", quantity: 1, unit_price: 100, tax_rate: 19, position: 1)
+    bleibt = invoice.invoice_lines.create!(description: "Bleibt", quantity: 1, unit_price: 50, tax_rate: 19, position: 2)
+    te = TimeEntry.log_manual!(actor: @hans, started_at: Time.zone.local(2026, 5, 3, 9), minutes: 60, topic: topic, billable: true)
+    te.update!(invoice_line_id: line.id)
+
+    get "/invoice_lines/#{line.id}/card"
+    assert_includes @response.body, %(data-ui-icon="position_loeschen")
+
+    delete "/invoice_lines/#{line.id}", headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    assert_nil InvoiceLine.find_by(id: line.id)
+    assert_nil te.reload.invoice_line_id, "die Zeit ist wieder frei, nicht gelöscht"
+    assert_includes @response.body, %(target="stack_card_invoiceline:#{line.id}")
+    assert_includes @response.body, "invoice_invoice_lines_#{invoice.id}"
+    assert_equal [bleibt.id], invoice.reload.invoice_lines.map(&:id)
+
+    # Gesperrt: kein Löschen, kein Knopf.
+    invoice.update!(status: :final)
+    get "/invoice_lines/#{bleibt.id}/card"
+    refute_includes @response.body, %(data-ui-icon="position_loeschen")
+    delete "/invoice_lines/#{bleibt.id}", headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :forbidden
+    assert InvoiceLine.exists?(bleibt.id)
+  end
+
+  # #1701 (Hans): Hinzufügen ist das Plus-im-Kreis in der Überschriftszeile —
+  # bei den Infoblock-Feldern wie bei den Positionen; kein „+ Feld"-Text mehr.
+  # #1702: Ihr/Unser Zeichen sind keine festen Felder mehr.
+  test "Rechnungs-Card: Plus-im-Kreis in den Ueberschriften, keine festen Zeichen-Felder (#1701, #1702)" do
+    invoice = Invoice.create!(kind: :rechnung, status: :entwurf)
+    get "/invoices/#{invoice.id}/card"
+    assert_response :success
+    body = @response.body
+    assert_includes body, %(data-ui-icon="infofeld_hinzufuegen")
+    assert_includes body, %(data-ui-icon="position_hinzufuegen")
+    assert_includes body, %(data-icon="plus_circle")
+    refute_includes body, "+ Feld"
+    refute_includes body, "+ Position"
+    refute_includes body, 'name="your_ref"'
+    # Der Plus-Knopf der Infoblock-Felder sitzt in der Überschriftszeile und
+    # im Wirkungsbereich des rows-editor (Sektion), nicht mehr unten im Formular.
+    sektion = body[/id="invoice_infofields_#{invoice.id}"[^>]*>/]
+    assert_includes sektion, %(data-controller="rows-editor")
+  end
+
   test "invoice_line Blade: Position anlegen, Zeit zuordnen/lösen, Menge aus Stunden" do
     topic = Topic.create!(name: "Projekt P", creator: @hans)
     invoice = Invoice.create!(kind: :rechnung, status: :entwurf, topic_id: topic.id)

@@ -238,9 +238,11 @@ class SearchQuery
   # Unterquery wäre ein Brief nur über seinen Betreff auffindbar — und der
   # Textfund erschiene als Wissens-Treffer statt als Dokument.
   def documents_scope
+    # #1702: Ihr/Unser Zeichen sind freie Infoblock-Felder (document_fields).
     felder = sql(
       "LOWER(COALESCE(subject, '')) LIKE :l OR LOWER(COALESCE(recipient_label, '')) LIKE :l " \
-      "OR LOWER(COALESCE(your_ref, '')) LIKE :l OR LOWER(COALESCE(our_ref, '')) LIKE :l", l: like
+      "OR id IN (SELECT fieldable_id FROM document_fields WHERE fieldable_type = 'Document' AND LOWER(value) LIKE :l)",
+      l: like
     )
     Document.visible_to(actor).where(
       "#{felder} OR body_ki_uuid IN (SELECT uuid FROM knowledge_items " \
@@ -251,7 +253,7 @@ class SearchQuery
   def invoices_scope
     Invoice.visible_to(actor).where(
       "LOWER(COALESCE(subject, '')) LIKE :l OR LOWER(COALESCE(number, '')) LIKE :l " \
-      "OR LOWER(COALESCE(your_ref, '')) LIKE :l OR LOWER(COALESCE(our_ref, '')) LIKE :l",
+      "OR id IN (SELECT fieldable_id FROM document_fields WHERE fieldable_type = 'Invoice' AND LOWER(value) LIKE :l)",
       l: like
     )
   end

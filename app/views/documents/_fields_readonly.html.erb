@@ -24,8 +24,6 @@
   <div><span class="text-slate-500"><%= t("documents.fields.subject") %>:</span> <%= document.subject.presence || "—" %></div>
   <div><span class="text-slate-500"><%= t("documents.fields.salutation") %>:</span> <%= document.salutation.presence || document.salutation_line %></div>
   <div><span class="text-slate-500"><%= t("documents.fields.text") %>:</span> <%= document.body_ki&.title || "—" %></div>
-  <% if document.your_ref.present? %><div><span class="text-slate-500"><%= t("documents.fields.your_ref") %>:</span> <%= document.your_ref %></div><% end %>
-  <% if document.our_ref.present? %><div><span class="text-slate-500"><%= t("documents.fields.our_ref") %>:</span> <%= document.our_ref %></div><% end %>
   <% document.document_fields.ordered.each do |fld| %>
     <div><span class="text-slate-500"><%= fld.label %>:</span> <%= fld.value %></div>
   <% end %>

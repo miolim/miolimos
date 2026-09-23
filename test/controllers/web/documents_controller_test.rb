@@ -315,13 +315,21 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_nil doc.reload.issuer_uuid
   end
 
-  test "update speichert Ihr/Unser Zeichen" do
+  # #1702 (Hans): Ihr/Unser Zeichen sind keine festen Felder mehr — wer sie
+  # braucht, legt ein Infoblock-Feld an. Die Werkbank zeigt sie nicht mehr.
+  test "Ihr/Unser Zeichen sind keine festen Felder mehr (#1702)" do
     doc = Document.create!(kind: :brief)
-    patch "/documents/#{doc.id}", params: { your_ref: "ABC-1" }
-    patch "/documents/#{doc.id}", params: { our_ref: "HG-2026" }
-    doc.reload
-    assert_equal "ABC-1",   doc.your_ref
-    assert_equal "HG-2026", doc.our_ref
+    get "/documents/#{doc.id}/card"
+    assert_response :success
+    refute_includes @response.body, 'name="your_ref"'
+    refute_includes @response.body, 'name="our_ref"'
+    refute Document.column_names.include?("your_ref")
+
+    patch "/documents/#{doc.id}/document_fields", params: { fields: [{ label: "Ihr Zeichen", value: "ABC-1" }] },
+          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    get "/documents/#{doc.id}"
+    assert_includes @response.body, "Ihr Zeichen"
+    assert_includes @response.body, "ABC-1"
   end
 
   test "create_body_ki legt ein Text-KI mit Titel-Schema an und verknüpft es" do

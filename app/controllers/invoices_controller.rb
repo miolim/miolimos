@@ -241,8 +241,6 @@ class InvoicesController < ApplicationController
       dt = params[:document_type].presence
       attrs[:document_type] = Invoice.document_types.key?(dt) ? dt : nil
     end
-    attrs[:your_ref]      = params[:your_ref]               if params.key?(:your_ref)
-    attrs[:our_ref]       = params[:our_ref]                if params.key?(:our_ref)
     # #694: gewählte Empfänger-Postadresse — nur zulassen, wenn sie zum
     # aktuellen Empfänger gehört; leer/ungültig = automatisch (nil).
     if params.key?(:recipient_address_id)

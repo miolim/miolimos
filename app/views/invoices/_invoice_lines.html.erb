@@ -15,9 +15,10 @@
         „Rechnungsposition". Reine Beschriftung, kein Programmpfad. %>
     <span class="text-[15px] font-semibold text-slate-600"><%= t(invoice.document_type.present? && !invoice.document_type_rechnung? ? "documents.invoice.lines_heading_beleg" : "documents.invoice.lines_heading") %></span>
     <% unless invoice.locked? %>
-      <%= ui_button_to :position_hinzufuegen, add_invoice_line_invoice_path(invoice), method: :post,
-            form: { class: "ml-auto inline", data: { turbo_stream: true } },
-            class: "text-xs px-2 py-0.5 rounded text-emerald-700 hover:bg-emerald-50 cursor-pointer" %>
+      <%# #1701 (Hans): „statt ‚+ Position' nur das Plus-im-Kreis". %>
+      <%= ui_button_to :position_hinzufuegen, add_invoice_line_invoice_path(invoice), method: :post, size: "w-4 h-4",
+            form: { class: "inline m-0 p-0", data: { turbo_stream: true } },
+            class: "p-0.5 text-emerald-600 hover:text-emerald-800 bg-transparent border-0 cursor-pointer" %>
     <% end %>
   </div>
 

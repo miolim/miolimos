@@ -722,10 +722,14 @@ zahlungspflicht_entfernen:
   icon: x
   label: invoices.obligations.remove
 position_hinzufuegen:
+  icon: plus_circle
   label: documents.invoice.add_position
 position_greifen:
   icon: grip
   label: documents.invoice.drag_position
+position_loeschen:
+  icon: trash
+  label: documents.invoice.delete_line
 
 # ── Dokumente (#1672 Etappe 11) ──────────────────────────────────────────
 dokument_vorschau:
@@ -1277,6 +1281,7 @@ frankierung_kaufen:
 frankierung_test:
   label: printables.franking.dummy
 infofeld_hinzufuegen:
+  icon: plus_circle
   label: documents.fields.add_field
 infofelder_speichern:
   label: actions.save

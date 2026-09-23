@@ -17,6 +17,14 @@
       <span class="font-semibold text-sm flex-1 min-w-0 truncate"><%= t("documents.invoice.line_title") %></span>
       <%# #1005 (Hans): Card an Dashboard-Stack anhängen — in allen Card-Köpfen. %>
       <%= render "shared/append_dashboard_button", size: "w-4 h-4" %>
+      <%# #1700 (Hans): Löschen hier auf der Detail-Card — „dann verlieren wir
+          auf der Dokument-Card keinen Platz bei den Rechnungspositionen." %>
+      <% unless locked %>
+        <%= ui_button_to :position_loeschen, invoice_line_path(line), method: :delete, size: "w-4 h-4",
+              form: { class: "inline m-0 p-0", data: { turbo_stream: true,
+                        turbo_confirm: t("documents.invoice.delete_line_confirm") } },
+              class: "p-1 rounded text-slate-400 hover:bg-rose-50 hover:text-rose-700 bg-transparent border-0 cursor-pointer" %>
+      <% end %>
     </header>
 
     <% if locked %>

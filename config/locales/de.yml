@@ -2224,13 +2224,15 @@ de:
       # keine RECHNUNGSpositionen — die Position ist die Aufschlüsselung des
       # Betrags, unabhängig von der Belegart.
       lines_heading_beleg: "Positionen"
-      add_position: "+ Position"
+      add_position: "Position hinzufügen"
       drag_position: "Position verschieben (ziehen)"
+      delete_line: "Position löschen"
+      delete_line_confirm: "Diese Position wirklich löschen? Verknüpfte Zeitbuchungen bleiben erhalten und werden frei."
       price: "Preis"
       vat_pct: "USt%"
       new_position_placeholder: "(neue Position)"
       open_position: "Position öffnen (Zeiten zuordnen)"
-      no_positions_yet: 'Noch keine Positionen — „+ Position" anlegen.'
+      no_positions_yet: "Noch keine Positionen — über das Plus in der Überschrift anlegen."
       vat_exempt_note: "Umsatzsteuerbefreit – es wird keine Umsatzsteuer ausgewiesen (z. B. § 19 UStG / Kleinunternehmer)."
     fields:
       issuer: "Aussteller"
@@ -2274,7 +2276,7 @@ de:
       infofield_remove: "Infofeld entfernen"   # #1669
       label_placeholder: "Bezeichnung"
       value_placeholder: "Wert"
-      add_field: "+ Feld"
+      add_field: "Feld hinzufügen"
       unresolved_placeholders: "Unaufgelöste Platzhalter im Text: %{keys}"
     compliance:
       issuer_details: "Aussteller-Angaben"

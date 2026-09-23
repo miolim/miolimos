@@ -868,7 +868,9 @@ CREATE TABLE public.documents (
     recipient_address_id bigint,
     deleted_at timestamp(6) without time zone,
     debtor_bank_account_id bigint,
-    recipient_label character varying
+    recipient_label character varying,
+    signer_uuid character varying,
+    signer_role character varying
 );
 
 
@@ -6583,6 +6585,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20260923092500'),
 ('20260918120000'),
 ('20260917200000'),
 ('20260917190000'),

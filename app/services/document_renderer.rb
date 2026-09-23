@@ -28,7 +28,7 @@ class DocumentRenderer
   def self.archive!(printable, html, creator:)
     bytes  = pdf(printable, html)
     signed = DocumentSigner.available?
-    bytes  = DocumentSigner.sign(bytes, reason: "Finaler Stand: #{printable.issuer&.title}") if signed
+    bytes  = DocumentSigner.sign(bytes, reason: "Finaler Stand: #{printable.try(:signer_name) || printable.issuer&.title}") if signed
     printable.document_artifacts.create!(pdf: bytes, signed: signed, creator: creator)
   end
 

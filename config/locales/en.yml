@@ -2218,6 +2218,11 @@ en:
       # #1171 (adopted from immoOS #1069): short form for the address window.
       recipient_label: "Addressee in the address window"
       recipient_label_placeholder: "blank = %{name}"
+      # #1692: the person who signs on behalf of the issuer.
+      signer: "Signatory"
+      signer_placeholder: "Pick a person (from the organisation or freely) …"
+      signer_role: "Position"
+      signer_role_placeholder: "e.g. Managing Director, p.p."
       address: "Address"
       address_auto: "Automatic (%{address})"
       address_auto_none: "Automatic (no address valid on that date)"  # #1073
@@ -2276,6 +2281,7 @@ en:
       greeting: "Kind regards"
       signature_alt: "Signature"
       signed_note: "Electronically signed · %{name} · %{date}"
+      for_organization: "for %{name}"
     letter:
       contact_person: "Contact"
       no_issuer_html: "No issuer selected — tick a person/org KI as <em>issuer</em>"

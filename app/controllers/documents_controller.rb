@@ -111,6 +111,8 @@ class DocumentsController < ApplicationController
     attrs[:salutation]    = params[:salutation]             if params.key?(:salutation)
     # #1171 (aus immoOS #1069): Kurzform fürs Anschriftfeld.
     attrs[:recipient_label] = params[:recipient_label]      if params.key?(:recipient_label)
+    # #1692: Funktion des Unterzeichners — freier Text, eingefroren am Dokument.
+    attrs[:signer_role]   = params[:signer_role].to_s.strip if params.key?(:signer_role)
     attrs[:document_date] = params[:document_date].presence if params.key?(:document_date)
     attrs[:your_ref]      = params[:your_ref]               if params.key?(:your_ref)
     attrs[:our_ref]       = params[:our_ref]                if params.key?(:our_ref)
@@ -140,11 +142,50 @@ class DocumentsController < ApplicationController
     end
   end
 
-  # Anschreiben-eigenes link-Feld: der Freitext-Body (KI).
+  # Anschreiben-eigene link-Felder: der Freitext-Body (KI) und der Unterzeichner.
   def link_extra_field!(field, value)
-    return false unless field == "body"
-    @document.update!(body_ki_uuid: resolve_ki(value, KnowledgeItem.all))
+    case field
+    when "body"
+      @document.update!(body_ki_uuid: resolve_ki(value, KnowledgeItem.all))
+    when "signer"
+      # #1692 (Hans: „nur Vorschlag mit Klick"): Beim Wählen wandert die Funktion
+      # aus der Affiliation ins Rollenfeld — als Text, damit eine spätere
+      # Beförderung den alten Brief nicht umschreibt. Lösen leert beides.
+      neu = params[:create_with].to_s.strip
+      person = neu.present? ? person_anlegen(neu, :person) : signer_scope.find_by(uuid: value)
+      @document.update!(signer_uuid: person&.uuid,
+                        signer_role: person ? @document.affiliation_role_for(person).to_s : "")
+    else
+      return false
+    end
     true
+  end
+
+  # #1692: nur Personen, die der Nutzer sehen darf.
+  def signer_scope = KnowledgeItem.persons.visible_to(current_actor)
+
+  # #1692: Vorschläge für den Unterzeichner — zuerst die aktiven Affiliations
+  # der Aussteller-Organisation (Person mit Funktion), dann alle Personen zur
+  # getippten Eingabe. Ist der Aussteller selbst eine Person, steht sie vorn.
+  def suggest_extra(kind, q) = (signer_suggestions(q) if kind == "signer")
+
+  def signer_suggestions(q)
+    @document = Document.visible_to(current_actor).find_by(id: params[:document_id])
+    vorn =
+      if @document&.issuer&.organization?
+        Affiliation.active.ordered.where(organization_uuid: @document.issuer.uuid)
+                   .includes(:person).filter_map do |a|
+          next unless signer_scope.exists?(uuid: a.person_uuid)
+          { slug: a.person_uuid, label: a.person.title, hint: a.role.presence }
+        end
+      elsif @document&.issuer&.person?
+        [ { slug: @document.issuer.uuid, label: @document.issuer.title } ]
+      else
+        []
+      end
+    vorn = vorn.select { |v| v[:label].to_s.downcase.include?(q) } if q.present?
+    rest = ki_suggest(signer_scope.where.not(uuid: vorn.map { |v| v[:slug] }), q)
+    (vorn + rest).first(12)
   end
 
   # #766 (Hans): Vorlagentext eines Dokumenttyps aus den DATEN holen — eine

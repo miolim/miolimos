@@ -17,7 +17,7 @@ import AutocompleteBase from "controllers/autocomplete_base"
 //     <ul data-entity-picker-target="list" class="hidden …"></ul>
 //   </div>
 //
-// Erwartetes JSON vom suggestUrl: `{ items: [{ slug, label }] }`. Der
+// Erwartetes JSON vom suggestUrl: `{ items: [{ slug, label, hint? }] }`. Der
 // Server-Add nimmt entweder `<paramName>=<slug>` oder `create_with=<text>`.
 export default class extends AutocompleteBase {
   static targets = ["input", "list", "trigger", "inputBox"]
@@ -123,9 +123,13 @@ export default class extends AutocompleteBase {
         <span class="text-emerald-700">+</span> &quot;${this.escapeHtml(item.label)}&quot; ${this.escapeHtml(zusatz)}
       </li>`
     }
+    // #1692: `hint` (z. B. die Funktion einer Person) verdrängt die Kennung.
+    const zusatz = item.hint
+      ? `<span class="ml-1 text-xs text-slate-500">— ${this.escapeHtml(item.hint)}</span>`
+      : (item.slug ? `<span class="ml-1 text-xs text-slate-400 font-mono">${this.escapeHtml(item.slug)}</span>` : "")
     return `<li class="px-3 py-1.5 text-sm cursor-pointer ${cls}">
       ${this.escapeHtml(item.label || "")}
-      ${item.slug ? `<span class="ml-1 text-xs text-slate-400 font-mono">${this.escapeHtml(item.slug)}</span>` : ""}
+      ${zusatz}
     </li>`
   }
 

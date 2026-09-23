@@ -41,6 +41,12 @@
         </div>
       <% end %>
       <p class="din-greeting"><%= t("documents.render.greeting") %></p>
+      <%# #1692 (Hans): Unterschreibt eine Person für eine Organisation, steht
+          nach DIN 5008 der Firmenname direkt unter der Grußformel, unter der
+          Linie Name und Funktion der Person. %>
+      <% if (org = document.signer_organization_line) %>
+        <p class="din-signer-org"><%= org %></p>
+      <% end %>
       <div class="din-signature <%= 'din-signed' if @signed %>">
         <%# #547: bei der signierten Ausgabe ein sichtbarer Vermerk über der
             Linie; die kryptografische AES-Signatur liegt zusätzlich im PDF. %>
@@ -52,10 +58,13 @@
             <img src="<%= @signature_image %>" alt="<%= t("documents.render.signature_alt") %>"
                  style="display:block; max-height:22mm; margin-bottom:-12mm; position:relative; z-index:2;">
           <% end %>
-          <div style="font-size:7.5pt; color:#000; margin-bottom:1mm; position:relative; z-index:1;"><%= t("documents.render.signed_note", name: document.issuer&.title, date: l(Date.current, format: :long)) %></div>
+          <div style="font-size:7.5pt; color:#000; margin-bottom:1mm; position:relative; z-index:1;"><%= t("documents.render.signed_note", name: document.signer_name, date: l(Date.current, format: :long)) %></div>
         <% end %>
         <div class="line">&nbsp;</div>
-        <div class="name"><%= document.issuer&.title.presence || "—" %></div>
+        <div class="name"><%= document.signer_name.presence || "—" %></div>
+        <% if document.signer && document.signer_role.present? %>
+          <div class="role"><%= document.signer_role %></div>
+        <% end %>
       </div>
     <% end %>
   <% end %>

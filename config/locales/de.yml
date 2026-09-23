@@ -2243,6 +2243,11 @@ de:
       # #1171 (aus immoOS #1069): Kurzform fürs Anschriftfeld.
       recipient_label: "Adressat im Anschriftfeld"
       recipient_label_placeholder: "leer = %{name}"
+      # #1692: Person, die für den Aussteller unterschreibt.
+      signer: "Unterzeichner"
+      signer_placeholder: "Person wählen (aus der Organisation oder frei) …"
+      signer_role: "Funktion"
+      signer_role_placeholder: "z. B. Geschäftsführer, i. V., ppa."
       address: "Anschrift"
       address_auto: "Automatisch (%{address})"
       address_auto_none: "Automatisch (keine am Stichtag gültige Anschrift)"  # #1073
@@ -2301,6 +2306,7 @@ de:
       greeting: "Mit freundlichen Grüßen"
       signature_alt: "Unterschrift"
       signed_note: "Elektronisch signiert · %{name} · %{date}"
+      for_organization: "für %{name}"
     letter:
       contact_person: "Ansprechpartner"
       no_issuer_html: "Kein Aussteller markiert — Personen-/Organisations-Eintrag als <em>Aussteller</em> anhaken"

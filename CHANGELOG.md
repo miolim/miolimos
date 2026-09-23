@@ -15,6 +15,17 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+### Added
+
+- Letters and NDAs can name a signatory (#1692). When the issuer is an
+  organisation, a “Signatory” field offers the people affiliated with it
+  together with their position (one click sets both), or any person can be
+  picked freely; the position is a free text that stays as written. The
+  letter then follows DIN 5008: organisation under the greeting, the
+  person's name and position under the signature line. The electronic
+  signature note and the PDF signing reason name the signatory too. Without
+  a signatory nothing changes.
+
 ## [0.7.0] - 2026-09-19
 
 ### Added

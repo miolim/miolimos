@@ -4,6 +4,7 @@
              when "recipient" then @document.recipient
              when "body"      then @document.body_ki
              when "topic"     then @document.topic
+             when "signer"    then @document.signer
              end %>
 <%= turbo_stream.replace "document_#{@field}_chip_#{@document.id}" do %>
   <%= render "printables/link_chip", printable: @document, field: @field, record: record %>
@@ -14,5 +15,14 @@
 <% if %w[issuer recipient].include?(@field) %>
   <%= turbo_stream.replace "document_id_candidates_#{@document.id}" do %>
     <%= render "printables/id_candidates", printable: @document %>
+  <% end %>
+<% end %>
+
+<%# #1692: Aussteller-Wechsel ändert die Vorschläge für den Unterzeichner;
+    Unterzeichner-Wechsel blendet das Rollenfeld ein/aus. Am einfachsten:
+    die Felder einmal ganz neu zeichnen. %>
+<% if %w[issuer signer].include?(@field) %>
+  <%= turbo_stream.replace "document_fields_#{@document.id}" do %>
+    <%= render "documents/fields", document: @document %>
   <% end %>
 <% end %>

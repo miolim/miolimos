@@ -9,6 +9,7 @@
 #   printable_stack_path(p)    — Redirect-Ziel (Blade-Stack-URL)
 #   apply_printable_params!(p) — skalare Auto-Save-Felder
 #   suggest_scope(kind)        — Picker-Scopes (nil = kind unbekannt)
+#   suggest_extra(kind, q)     — fertige Vorschlagsliste je Druckstück (nil = Standard)
 #   after_link(field)          — z.B. Rechnungsnummer nach Aussteller-Wahl
 # Templates (show/rendered + *.turbo_stream) liegen im View-Verzeichnis des
 # Controllers; geteilte Partials unter app/views/printables/.
@@ -77,7 +78,10 @@ module PrintableResource
     q     = params[:q].to_s.strip.downcase
     scope = suggest_scope(params[:kind].to_s)
     items =
-      if params[:kind].to_s == "topic"
+      # #1692: Vorschläge, die vom Druckstück selbst abhängen (Unterzeichner).
+      if (eigene = suggest_extra(params[:kind].to_s, q))
+        eigene
+      elsif params[:kind].to_s == "topic"
         s = Topic.all
         s = s.where("LOWER(name) LIKE ?", "%#{q}%") if q.present?
         s.order(Arel.sql("LOWER(name)")).limit(10).map { |t| { slug: t.slug, label: t.name } }
@@ -317,6 +321,7 @@ module PrintableResource
   # Zusätzliche link-Felder des Typs (z.B. body beim Anschreiben).
   # true = behandelt, false = unbekanntes Feld (422).
   def link_extra_field!(_field, _value) = false
+  def suggest_extra(_kind, _q) = nil
   def after_link(_field) = nil
 
   # #946: erlaubter Scope für die Aussteller-Verknüpfung. Default: eigene

@@ -21,6 +21,11 @@ class Document < ApplicationRecord
   # SEPA-Mandat. Optional; nil → automatisch die erste Bankverbindung.
   belongs_to :debtor_bank_account, class_name: "BankAccount", optional: true
 
+  # #1692 (Hans): die Person, die unterschreibt — bei einer Organisation als
+  # Aussteller sonst nur deren Name. Optional; leer = Aussteller wie bisher.
+  belongs_to :signer, class_name: "KnowledgeItem", foreign_key: :signer_uuid,
+                      primary_key: :uuid, optional: true
+
   validates :kind, presence: true
 
   # #786 Inkr.2: die fürs Mandat genutzte Bankverbindung des Schuldners
@@ -57,6 +62,25 @@ class Document < ApplicationRecord
   def print_doc_id = pdf_doc_id
 
   # #926 Stufe 2: Anschreiben-spezifische Merge-Schlüssel.
+  # #1692: Wer unter der Linie steht. Ohne gewählten Unterzeichner der
+  # Aussteller (Person oder Organisation) — so sehen alte Briefe unverändert aus.
+  def signer_name
+    signer&.title.presence || issuer&.title.presence
+  end
+
+  # Die Organisationszeile unter der Grußformel (DIN 5008): nur, wenn eine
+  # Person für eine Organisation unterschreibt.
+  def signer_organization_line
+    issuer.title if signer && issuer&.organization?
+  end
+
+  # Die Funktion aus der Affiliation der Person zur Aussteller-Organisation —
+  # was beim Wählen ins Rollenfeld kopiert wird (dort bleibt sie als Text).
+  def affiliation_role_for(person)
+    return nil unless person && issuer&.organization?
+    Affiliation.active.ordered.find_by(person_uuid: person.uuid, organization_uuid: issuer.uuid)&.role.presence
+  end
+
   def merge_context
     super.merge({ "betreff" => subject.presence, "anrede" => salutation_line }.compact)
   end

@@ -74,31 +74,32 @@ class RechnungspositionZiehen1699Test < ApplicationSystemTestCase
     @invoice.document_fields.create!(label: "Auftrag",  value: "A-1",  position: 1)
     visit "/invoices?stack=list:invoices,invoice:#{@invoice.id}"
     sektion = "#invoice_infofields_#{@invoice.id}"
-    assert_selector "#{sektion} [data-row]", count: 2, wait: 15
+    # Sechs Zeilen: vier Dokument-Zeilen (Nummer, Zeitraum, Projekt, Datum) und zwei freie.
+    assert_selector "#{sektion} [data-row]", count: 6, wait: 15
     assert_no_selector "#{sektion} [data-ui-icon='infofelder_speichern']"
 
     # Neue Zeile: erst Bezeichnung (noch kein Speichern), dann Wert → gespeichert.
     find("#{sektion} [data-ui-icon='infofeld_hinzufuegen']").click
     neue = all("#{sektion} [data-row]").last
-    neue.find("input[name='fields[][label]']").fill_in(with: "Vertrag")
-    neue.find("input[name='fields[][value]']").click
+    neue.find("input[name='rows[][label]']").fill_in(with: "Vertrag")
+    neue.find("input[name='rows[][value]']").click
     sleep 0.5
     assert_equal 2, @invoice.document_fields.count, "eine halbe Zeile wird nicht gespeichert"
-    find("#{sektion} [data-row]:last-child input[name='fields[][value]']").fill_in(with: "V-9")
+    all("#{sektion} [data-row] input[name='rows[][value]']").last.fill_in(with: "V-9")
     find("#{sektion} h3").click   # verlassen → change → autosave
     # Gespeichert UND neu gezeichnet: die neue Zeile trägt jetzt ihre id.
-    assert_selector "#{sektion} [data-row] input[name='fields[][id]']", count: 3, wait: 10, visible: :all
+    assert_selector "#{sektion} [data-row] input[name='rows[][id]']", count: 3, wait: 10, visible: :all
     assert_equal %w[Kundennr Auftrag Vertrag], @invoice.document_fields.ordered.map(&:label)
 
     # Griff und Sortier-Controller sind da (der Drag selbst ist im Browser-Test
     # der Felder nicht verlässlich nachstellbar — bei den Positionen oben ist
     # dieselbe Mechanik geprüft, hier per Playwright auf Prod verifiziert).
-    assert_selector "#{sektion} [data-ui-icon='infofeld_greifen']", count: 3
+    assert_selector "#{sektion} [data-ui-icon='infofeld_greifen']", count: 7
     assert_includes page.html, %(data-sortable-submit-form-value="true")
 
     # Entfernen einer gespeicherten Zeile speichert sofort.
     within(all("#{sektion} [data-row]").last) { find("[data-ui-icon='infofeld_entfernen']").click }
-    assert_no_selector "#{sektion} input[name='fields[][label]'][value='Vertrag']", wait: 10
+    assert_no_selector "#{sektion} input[name='rows[][label]'][value='Vertrag']", wait: 10
     assert_equal %w[Kundennr Auftrag], @invoice.document_fields.ordered.map(&:label)
   end
 end

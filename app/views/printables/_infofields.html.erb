@@ -1,62 +1,85 @@
 <%# #532/#548/#559 (Hans): Infoblock-Felder — seit #926 geteilt von allen
-    druckbaren Entitäten (local: printable). #559: einheitliches 3-Spalten-
-    Raster — Spalte 1 lässt überall Platz für die Personen-ID-Checkbox (auch
-    wo nicht relevant), Spalte 2 sind die Keys, Spalte 3 die Values (alle
-    linksbündig).
-    #1702 (Hans): Ihr/Unser Zeichen sind keine festen Felder mehr — „Das kann
-    einfach durch das Hinzufügen eines entsprechenden Feldes gelöst werden."
-    #1701 (Hans): Hinzufügen ist das Plus-im-Kreis in der Überschriftszeile;
-    rows-editor sitzt deshalb an der Sektion, nicht am Formular. %>
+    druckbaren Entitäten (local: printable).
+    #1706 R2 (Hans): EINE geordnete Liste für alle drei Arten von Zeilen —
+    Dokument (Nummer, Datum, …), Kontakt (Kennungen aus den Stammdaten, mit
+    dem Kontakt als Unterzeile) und freie Felder — in genau der Reihenfolge,
+    die auch der Druck zeigt (DocumentsHelper#info_block_rows). Ziehen am
+    Griff ordnet um, Häkchen blendet ein/aus, freie Felder werden inline
+    bearbeitet; alles geht als EIN Formular an `infoblock` (kein Speichern-
+    Knopf: beim Verlassen einer vollständigen Zeile, beim Entfernen, beim
+    Ankreuzen, nach dem Ziehen). Raster: Griff · Häkchen · Bezeichnung ·
+    Wert · Entfernen. %>
 <% printable = local_assigns.fetch(:printable) %>
 <% key = printable.model_name.param_key %>
-<% g = "grid grid-cols-[1.25rem_7rem_1fr_auto] gap-x-2 gap-y-1 items-center" %>
+<% zeilen = info_block_rows(printable) %>
+<% gesperrt = printable.locked? %>
+<% g = "grid grid-cols-[1rem_1.25rem_minmax(7rem,max-content)_1fr_auto] gap-x-2 gap-y-1 items-center" %>
 <% inp = "w-full border border-slate-200 rounded px-2 py-0.5 bg-white text-xs" %>
-<%# #1706 R1 (Hans): kein Speichern-Knopf — der Editor speichert beim
-    Verlassen einer vollständigen Zeile und beim Entfernen (autosave);
-    Reihenfolge per Drag & Drop am Griff (sortable, submit-form). %>
+<% ausgeblendete_pflicht = zeilen.select { |z| z.pflicht && !z.shown } %>
 <section id="<%= key %>_infofields_<%= printable.id %>" class="space-y-1.5 text-[13px] pt-3 mt-3 border-t border-slate-300"
          data-controller="rows-editor" data-rows-editor-autosave-value="true">
-  <%# #1701 (Hans: „das Plus-im-Kreis bitte rechtsbündig") — der Standard-
-      Bereichstitel (shared/section_header, aus immoOS #1135): Plus rechts. %>
   <%= render "shared/section_header", title: t("documents.fields.infoblock_fields"), first: true,
         i18n_key: "documents.fields.infoblock_fields",
-        add: ui_button(:infofeld_hinzufuegen, size: "w-4 h-4", data: { action: "click->rows-editor#add" },
-                       class: "p-0.5 text-emerald-600 hover:text-emerald-800 bg-transparent border-0 cursor-pointer") %>
+        add: (unless gesperrt
+                ui_button(:infofeld_hinzufuegen, size: "w-4 h-4", data: { action: "click->rows-editor#add" },
+                          class: "p-0.5 text-emerald-600 hover:text-emerald-800 bg-transparent border-0 cursor-pointer")
+              end) %>
 
-  <%# — Feste Zeilen (#1706): Nummer/Datum/Zeitraum/Steuernummer/Projekt an-
-      und abwählbar, Pflichtwarnung. %>
-  <%= render "printables/info_rows", printable: printable %>
-
-  <%# — Freie Key-Value-Felder — gleiches Raster, Spalte 4 = Löschen. %>
-  <%= form_with url: polymorphic_path([:document_fields, printable]), method: :patch, local: false do %>
+  <%= form_with url: polymorphic_path([:infoblock, printable]), method: :patch, local: false do %>
     <% griff = ui_icon(:infofeld_greifen, size: "w-3.5 h-3.5", class: "text-slate-300 hover:text-slate-500 cursor-grab select-none justify-self-center") %>
     <template data-rows-editor-target="template">
       <div data-row class="<%= g %>">
         <span></span>
-        <input type="text" name="fields[][label]" placeholder="<%= t("documents.fields.label_placeholder") %>" class="<%= inp %>"
+        <input type="hidden" name="rows[][key]" value="field:new">
+        <span></span>
+        <input type="text" name="rows[][label]" placeholder="<%= t("documents.fields.label_placeholder") %>" class="<%= inp %>"
                data-action="change->rows-editor#autosave">
-        <input type="text" name="fields[][value]" placeholder="<%= t("documents.fields.value_placeholder") %>" class="<%= inp %>"
+        <input type="text" name="rows[][value]" placeholder="<%= t("documents.fields.value_placeholder") %>" class="<%= inp %>"
                data-action="change->rows-editor#autosave">
         <%= ui_button :infofeld_entfernen, size: "w-3.5 h-3.5", data: { action: "click->rows-editor#remove" }, class: "p-1 text-slate-400 hover:text-rose-600" %>
       </div>
     </template>
     <div data-rows-editor-target="rows" class="space-y-1"
+         <% unless gesperrt %>
          data-controller="sortable" data-sortable-submit-form-value="true"
-         data-sortable-item-attribute-value="data-row" data-sortable-handle-value="[data-ui-icon='infofeld_greifen']">
-      <% printable.document_fields.ordered.each do |fld| %>
+         data-sortable-item-attribute-value="data-row" data-sortable-handle-value="[data-ui-icon='infofeld_greifen']"
+         <% end %>>
+      <% zeilen.each do |z| %>
         <div data-row class="<%= g %>">
-          <input type="hidden" name="fields[][id]" value="<%= fld.id %>">
-          <%= griff %>
-          <input type="text" name="fields[][label]" value="<%= fld.label %>" class="<%= inp %>"
-                 data-action="change->rows-editor#autosave">
-          <input type="text" name="fields[][value]" value="<%= fld.value %>" class="<%= inp %>"
-                 data-action="change->rows-editor#autosave">
-          <%= ui_button :infofeld_entfernen, size: "w-3.5 h-3.5", data: { action: "click->rows-editor#remove" }, class: "p-1 text-slate-400 hover:text-rose-600" %>
+          <% if gesperrt %><span></span><% else %><%= griff %><% end %>
+          <input type="hidden" name="rows[][key]" value="<%= z.key %>">
+          <% if z.art == :feld %>
+            <input type="hidden" name="rows[][id]" value="<%= z.feld.id %>">
+            <span></span>
+            <% if gesperrt %>
+              <span class="text-slate-500"><%= z.label %></span>
+              <span class="min-w-0"><%= z.value %></span>
+              <span></span>
+            <% else %>
+              <input type="text" name="rows[][label]" value="<%= z.label %>" class="<%= inp %>" data-action="change->rows-editor#autosave">
+              <input type="text" name="rows[][value]" value="<%= z.value %>" class="<%= inp %>" data-action="change->rows-editor#autosave">
+              <%= ui_button :infofeld_entfernen, size: "w-3.5 h-3.5", data: { action: "click->rows-editor#remove" }, class: "p-1 text-slate-400 hover:text-rose-600" %>
+            <% end %>
+          <% else %>
+            <input type="checkbox" name="rows[][shown]" value="1" <%= "checked" if z.shown %> <%= "disabled" if gesperrt %>
+                   onchange="this.form.requestSubmit()" class="rounded border-slate-300 cursor-pointer">
+            <span class="text-slate-500 whitespace-nowrap self-start mt-0.5">
+              <%= z.label %><% if z.pflicht %><span class="text-slate-400" title="<%= t("documents.fields.info_row_required_title") %>"> *</span><% end %>
+              <%# #1706 R2 (Hans): „Die Infos, die am Kontakt hängen, sollten den Kontakt unten nennen." %>
+              <% if z.kontakt.present? %>
+                <span class="block text-slate-400 text-[11px] font-normal whitespace-normal"><%= z.kontakt %></span>
+              <% end %>
+            </span>
+            <span class="min-w-0 self-start mt-0.5 <%= 'font-mono break-all' if z.art == :kontakt %> <%= 'text-slate-400' if z.value.blank? %>"><%= z.value.presence || "—" %></span>
+            <span></span>
+          <% end %>
         </div>
       <% end %>
     </div>
   <% end %>
-
-  <%# — Personen-IDs an/abwählen — Checkbox in Spalte 1, Wert linksbündig. %>
-  <%= render "printables/id_candidates", printable: printable %>
+  <% if ausgeblendete_pflicht.any? %>
+    <p class="text-xs px-2 py-1 mt-1 rounded bg-amber-50 text-amber-800 border border-amber-200">
+      <%= t("documents.fields.info_row_required_hidden", labels: ausgeblendete_pflicht.map(&:label).join(", ")) %>
+    </p>
+  <% end %>
 </section>

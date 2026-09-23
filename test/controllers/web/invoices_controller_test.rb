@@ -97,26 +97,31 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
   # werden (können), auch auf der Card in den Infoblock-Feldern anzeigen. Bei
   # Pflichtfeldern für eine Rechnung eine Warnung anzeigen, falls sie
   # abgewählt werden."
-  test "Infoblock: feste Zeilen auf der Card an/abwaehlbar, Pflichtwarnung, Druck folgt (#1706)" do
+  test "Infoblock: alle Zeilen auf der Card, an/abwaehlbar, Pflichtwarnung, Druck folgt (#1706)" do
     iss = FileProxy.create(actor: @hans, title: "Firma GmbH", item_type: :organization, content: "")
-    iss.identifiers.create!(label: "USt-IdNr", value: "DE999", position: 0)
+    ust = iss.identifiers.create!(label: "USt-IdNr", value: "DE999", position: 0)
     topic = Topic.create!(name: "Projekt I", creator: @hans)
     invoice = Invoice.create!(kind: :rechnung, status: :entwurf, number: "2026-011", issuer_uuid: iss.uuid,
                               topic_id: topic.id, document_date: Date.new(2026, 5, 31),
                               service_start: Date.new(2026, 5, 1), service_end: Date.new(2026, 5, 31))
+    ust_key = "identifier:#{ust.id}"
 
     get "/invoices/#{invoice.id}/card"
     assert_response :success
     body = @response.body
-    %w[number tax_id:USt-IdNr service_period project date].each do |key|
-      assert_includes body, %(name="shown_keys[]" value="#{key}"), "Zeile #{key} fehlt auf der Card"
+    ["number", ust_key, "service_period", "project", "date"].each do |key|
+      assert_includes body, %(name="rows[][key]" value="#{key}"), "Zeile #{key} fehlt auf der Card"
     end
     assert_includes body, "2026-011"
     assert_includes body, "Projekt I"
+    # #1706 R2 (Hans): „Die Infos, die am Kontakt hängen, sollten den Kontakt unten nennen."
+    assert_includes body, %(font-normal whitespace-normal">Firma GmbH</span>)
     refute_includes body, "Achtung: Pflichtangabe"
 
+    zeilen = ->(*keys) { keys.map { |k| k.is_a?(Array) ? { key: k[0], shown: k[1] } : { key: k, shown: "1" } } }
+
     # Projekt abwählen (keine Pflicht): keine Warnung, im Druck weg.
-    patch "/invoices/#{invoice.id}/select_info_rows", params: { shown_keys: %w[number tax_id:USt-IdNr service_period date] },
+    patch "/invoices/#{invoice.id}/infoblock", params: { rows: zeilen.("number", ust_key, "service_period", ["project", nil], "date") },
           headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :success
     assert_equal ["project"], invoice.reload.hidden_info_rows
@@ -126,7 +131,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, %(<span class="k">Rechnungsnummer</span>)
 
     # Rechnungsnummer + Steuernummer abwählen: erlaubt, aber mit Warnung.
-    patch "/invoices/#{invoice.id}/select_info_rows", params: { shown_keys: %w[service_period date] },
+    patch "/invoices/#{invoice.id}/infoblock", params: { rows: zeilen.(["number", nil], [ust_key, nil], "service_period", "project", "date") },
           headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_includes @response.body, I18n.t("documents.fields.info_row_required_hidden", labels: "Rechnungsnummer, USt-IdNr")
     get "/invoices/#{invoice.id}"
@@ -135,31 +140,68 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     refute_includes @response.body, %(<span class="k">USt-IdNr</span>)
     assert_includes @response.body, %(<span class="k">Leistungszeitraum</span>)
 
-    # #1706 R1 (Hans: „doppelt angezeigt"): die Steuerangaben des Ausstellers sind
-    # feste Zeilen — als ankreuzbare Kennung erscheinen sie auf der Rechnung nicht
-    # mehr; die persönliche Steuer-ID bleibt wählbar, ist aber keine feste Zeile.
-    iss.identifiers.create!(label: "Steuer-IdNr", value: "12 345 678 901", position: 1)
-    get "/invoices/#{invoice.id}/card"
-    kandidaten = @response.body[/id="invoice_id_candidates_#{invoice.id}".*?<\/form>/m]
-    refute_includes kandidaten, "DE999"
-    assert_includes kandidaten, "12 345 678 901"
-    refute_includes @response.body, %(name="shown_keys[]" value="tax_id:Steuer-IdNr")
-    # … und kein Speichern-Knopf mehr, dafür Griff + Autosave am Editor.
-    refute_includes @response.body, %(data-ui-icon="infofelder_speichern")
-    assert_includes @response.body, %(data-rows-editor-autosave-value="true")
-    assert_includes @response.body, %(data-sortable-submit-form-value="true")
-
     # Unbekannte Schlüssel werden ignoriert; alles wieder an = nichts ausgeblendet.
-    patch "/invoices/#{invoice.id}/select_info_rows", params: { shown_keys: %w[number tax_id:USt-IdNr service_period project date quatsch] },
+    patch "/invoices/#{invoice.id}/infoblock", params: { rows: zeilen.("number", ust_key, "service_period", "project", "date", "quatsch") },
           headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_equal [], invoice.reload.hidden_info_rows
 
     # Gesperrt: kein Umschalten.
     invoice.update!(status: :final)
-    patch "/invoices/#{invoice.id}/select_info_rows", params: { shown_keys: [] },
+    patch "/invoices/#{invoice.id}/infoblock", params: { rows: zeilen.(["number", nil]) },
           headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :forbidden
     assert_equal [], invoice.reload.hidden_info_rows
+  end
+
+  # #1706 R2 (Hans): „Das Drag'n'drop sollte sich auf alle drei Typen von
+  # Feldern im Infoblock beziehen … und die Reihenfolge sollte sich dann auch
+  # im PDF wiederfinden." EIN Formular: Reihenfolge, Auswahl, freie Felder.
+  test "Infoblock: eine Reihenfolge ueber Dokument-, Kontakt- und freie Zeilen, auch im Druck (#1706 R2)" do
+    iss = FileProxy.create(actor: @hans, title: "Firma GmbH", item_type: :organization, content: "")
+    st  = iss.identifiers.create!(label: "Steuernummer", value: "16/384/00325", position: 0)
+    kd  = iss.identifiers.create!(label: "Kundennummer",  value: "K-77", position: 1)
+    invoice = Invoice.create!(kind: :rechnung, status: :entwurf, number: "2026-012", issuer_uuid: iss.uuid,
+                              document_date: Date.new(2026, 6, 30))
+    alt = invoice.document_fields.create!(label: "Auftrag", value: "A-1", position: 0)
+
+    # Standard: Nummer, Steuernummer, (Zeitraum, Projekt ohne Wert), Auftrag, Kundennummer (nicht angekreuzt), Datum.
+    get "/invoices/#{invoice.id}"
+    labels = @response.body.scan(/<span class="k">([^<]*)<\/span>/).flatten
+    assert_equal ["Rechnungsnummer", "Steuernummer", "Auftrag", "Datum"], labels
+
+    # Neu geordnet: Datum zuoberst, Kundennummer angekreuzt vor der Steuernummer, ein neues Feld hinten,
+    # das alte Feld umbenannt.
+    patch "/invoices/#{invoice.id}/infoblock", params: { rows: [
+      { key: "date", shown: "1" },
+      { key: "number", shown: "1" },
+      { key: "identifier:#{kd.id}", shown: "1" },
+      { key: "identifier:#{st.id}", shown: "1" },
+      { key: "field:#{alt.id}", id: alt.id, label: "Auftrag", value: "A-2" },
+      { key: "field:new", label: "Vertrag", value: "V-9" },
+      { key: "service_period", shown: "1" },
+      { key: "project", shown: "1" }
+    ] }, headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    invoice.reload
+    neu = invoice.document_fields.find_by(label: "Vertrag")
+    assert neu, "das neue Feld ist angelegt"
+    assert_equal "A-2", alt.reload.value
+    assert_equal [kd.id], invoice.shown_identifier_ids
+    assert_equal ["date", "number", "identifier:#{kd.id}", "identifier:#{st.id}", "field:#{alt.id}", "field:#{neu.id}", "service_period", "project"],
+                 invoice.info_row_order
+    assert_equal %w[Auftrag Vertrag], invoice.document_fields.ordered.map(&:label)
+
+    get "/invoices/#{invoice.id}"
+    labels = @response.body.scan(/<span class="k">([^<]*)<\/span>/).flatten
+    assert_equal ["Datum", "Rechnungsnummer", "Kundennummer", "Steuernummer", "Auftrag", "Vertrag"], labels
+
+    # Ein Feld ohne Wert fällt beim Speichern weg (wie bisher beim Upsert).
+    patch "/invoices/#{invoice.id}/infoblock", params: { rows: [
+      { key: "date", shown: "1" }, { key: "number", shown: "1" }, { key: "identifier:#{kd.id}", shown: "1" },
+      { key: "identifier:#{st.id}", shown: "1" }, { key: "field:#{alt.id}", id: alt.id, label: "Auftrag", value: "" },
+      { key: "field:#{neu.id}", id: neu.id, label: "Vertrag", value: "V-9" }, { key: "service_period", shown: "1" }, { key: "project", shown: "1" }
+    ] }, headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_equal %w[Vertrag], invoice.reload.document_fields.ordered.map(&:label)
   end
 
   # #1699 (Hans): „Im Moment muss man alle Positionen neu schreiben, wenn man

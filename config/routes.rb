@@ -46,6 +46,7 @@ Rails.application.routes.draw do
       patch :document_fields                   # #532: freie Key-Value-Felder
       patch :select_identifiers                # #532: Empfänger-IDs an/abwählen
       patch :select_info_rows                  # #1706: feste Infoblock-Zeilen an/abwählen
+      patch :infoblock                         # #1706 R2: Reihenfolge + Auswahl + freie Felder in einem
       post   :franking                         # #995: Internetmarke/Dummy setzen
       delete :franking, action: :destroy_franking, as: nil
     end
@@ -78,6 +79,7 @@ Rails.application.routes.draw do
       patch :document_fields
       patch :select_identifiers
       patch :select_info_rows                  # #1706
+      patch :infoblock                         # #1706 R2
       patch :invoice_lines                     # #541: Rechnungspositionen (Inline-Upsert, Legacy)
       post  :reorder_lines                     # #1699: Positionen per Drag & Drop umsortieren
       post  :import_time_entries               # #541: Zeitbuchungen übernehmen

@@ -11,52 +11,80 @@ module DocumentsHelper
   # für den .doc-sender-Block. Ohne Aussteller: leer (Partial zeigt Platzhalter).
   # #1706 (Hans): „Bitte alle Felder, die im Brief/auf der Rechnung angezeigt
   # werden (können), auch auf der Card in den Infoblock-Feldern anzeigen."
+  # R2: „Das Drag'n'drop sollte sich auf alle drei Typen von Feldern im
+  # Infoblock beziehen … und die Reihenfolge sollte sich dann auch im PDF
+  # wiederfinden. Die Infos, die am Kontakt hängen, sollten den Kontakt unten
+  # nennen."
   #
-  # EINE Quelle für den Infoblock: dieselbe Liste speist den Druck (din_page)
-  # und die Card. Feste Zeilen (abwaehlbar: true) kann der Nutzer ausblenden;
-  # freie Felder und gewählte Kennungen haben ihre eigenen Steuerelemente.
-  # `pflicht` markiert die Pflichtangaben nach § 14 UStG einer Rechnung — wer
-  # sie ausblendet, bekommt eine Warnung, verboten ist es nicht.
-  InfoRow = Struct.new(:key, :label, :value, :abwaehlbar, :pflicht, :hidden, keyword_init: true) do
-    def shown? = !hidden && value.present?
+  # EINE Quelle für den Infoblock: dieselbe, geordnete Zeilenliste speist den
+  # Druck (din_page) und die Card. Drei Arten (`art`):
+  #   :dokument — Nummer, Leistungszeitraum, Projekt, Datum (Schlüssel fest)
+  #   :kontakt  — Kennungen aus den Stammdaten (identifier:<id>); die
+  #               Steuerangaben des Ausstellers stehen von selbst an, alle
+  #               anderen werden angekreuzt
+  #   :feld     — freie Felder (field:<id>), inline editierbar
+  # Reihenfolge: info_row_order (Schlüsselliste); Unbekanntes hängt sich in
+  # der Standardreihenfolge an. Sichtbar: Dokument-/Steuer-Zeilen, solange
+  # nicht in hidden_info_rows; übrige Kennungen, wenn in shown_identifier_ids.
+  # `pflicht` = Pflichtangabe nach § 14 UStG einer Rechnung (Warnung, kein Verbot).
+  InfoRow = Struct.new(:key, :art, :label, :value, :shown, :pflicht, :kontakt, :feld, :identifier, :steuer, keyword_init: true) do
+    def printed? = shown && value.present?
+    # Angekreuzt statt von selbst da: übrige Kennungen (opt-in).
+    def optional_kennung? = art == :kontakt && !steuer
   end
 
   def info_block_rows(printable)
-    hidden  = Array(printable.hidden_info_rows)
-    pflicht = printable.is_a?(Invoice) && printable.rechnung?
-    fest = ->(key, label, value, pflicht: false) {
-      key = key.to_s
-      InfoRow.new(key: key, label: label, value: value, abwaehlbar: true, pflicht: pflicht, hidden: hidden.include?(key))
-    }
-    frei = printable.info_fields.map { |label, value| InfoRow.new(key: nil, label: label, value: value, abwaehlbar: false) }
-    datum = (l(printable.document_date, format: :long) if printable.document_date)
-    projekt = printable.topic&.name
+    hidden   = Array(printable.hidden_info_rows)
+    shown_id = Array(printable.shown_identifier_ids)
+    pflicht  = printable.is_a?(Invoice) && printable.rechnung?
+    datum    = (l(printable.document_date, format: :long) if printable.document_date)
+    projekt  = printable.topic&.name
 
-    if printable.is_a?(Invoice)
-      zeitraum = if printable.service_start
-        "#{l(printable.service_start, format: :default)}#{"\u00A0– #{l(printable.service_end, format: :default)}" if printable.service_end}"
-      end
-      [
-        fest.(:number, t("documents.render.invoice_number"), printable.number, pflicht: pflicht),
-        *printable.issuer_tax_ids.map { |label, value| fest.("tax_id:#{label}", label, value, pflicht: pflicht) },
-        fest.(:service_period, t("documents.render.service_period"), zeitraum, pflicht: pflicht),
-        fest.(:project, t("documents.render.project"), projekt),
-        *frei,
-        fest.(:date, t("documents.render.date"), datum, pflicht: pflicht)
-      ]
-    else
-      [
-        fest.(:date, t("documents.render.date"), datum),
-        fest.(:project, t("documents.render.project"), projekt),
-        *frei
-      ]
+    dokument = ->(key, label, value, pflicht: false) {
+      InfoRow.new(key: key, art: :dokument, label: label, value: value, pflicht: pflicht, shown: !hidden.include?(key))
+    }
+    kontakt = ->(idr) {
+      key    = "identifier:#{idr.id}"
+      steuer = printable.steuer_kennung?(idr)
+      wer    = [idr.knowledge_item&.title, (idr.counterparty&.title if idr.counterparty)].compact.join(" → ")
+      InfoRow.new(key: key, art: :kontakt, label: idr.label, value: idr.value, identifier: idr, kontakt: wer,
+                  steuer: steuer, pflicht: steuer && pflicht,
+                  shown: steuer ? !hidden.include?(key) : shown_id.include?(idr.id))
+    }
+    felder = printable.document_fields.ordered.map do |f|
+      InfoRow.new(key: "field:#{f.id}", art: :feld, label: f.label, value: f.value, feld: f, shown: true)
     end
+    steuer, andere = printable.identifier_candidates.map(&kontakt).partition(&:steuer)
+
+    standard =
+      if printable.is_a?(Invoice)
+        zeitraum = if printable.service_start
+          "#{l(printable.service_start, format: :default)}#{"\u00A0– #{l(printable.service_end, format: :default)}" if printable.service_end}"
+        end
+        [
+          dokument.("number", t("documents.render.invoice_number"), printable.number, pflicht: pflicht),
+          *steuer,
+          dokument.("service_period", t("documents.render.service_period"), zeitraum, pflicht: pflicht),
+          dokument.("project", t("documents.render.project"), projekt),
+          *felder, *andere,
+          dokument.("date", t("documents.render.date"), datum, pflicht: pflicht)
+        ]
+      else
+        [
+          dokument.("date", t("documents.render.date"), datum),
+          dokument.("project", t("documents.render.project"), projekt),
+          *felder, *steuer, *andere
+        ]
+      end
+
+    reihenfolge = Array(printable.info_row_order)
+    standard.sort_by.with_index { |r, i| [reihenfolge.index(r.key) || (reihenfolge.size + i), i] }
   end
 
-  # Die Zeilen, die gedruckt werden: nicht ausgeblendet und mit Wert — bis
-  # auf das Datum, das als Zeile immer steht (Konvention seit #532).
+  # Die Zeilen, die gedruckt werden: sichtbar und mit Wert — bis auf das Datum,
+  # das als Zeile immer steht (Konvention seit #532).
   def info_block_print_rows(printable)
-    info_block_rows(printable).select { |r| r.shown? || (r.key == "date" && !r.hidden) }.map { |r| [r.label, r.value] }
+    info_block_rows(printable).select { |r| r.printed? || (r.key == "date" && r.shown) }.map { |r| [r.label, r.value] }
   end
 
   def document_sender_html(issuer)

@@ -9,7 +9,7 @@ class InvoicesController < ApplicationController
 
   # #532: bei Status final sind Feld-Mutationen gesperrt (nur Status-Wechsel
   # zurück auf Entwurf entsperrt wieder).
-  before_action :reject_if_locked, only: [:link, :document_fields, :select_identifiers, :select_info_rows, :invoice_lines, :reorder_lines, :import_time_entries, :add_invoice_line, :add_payment_obligation]
+  before_action :reject_if_locked, only: [:link, :document_fields, :select_identifiers, :select_info_rows, :infoblock, :invoice_lines, :reorder_lines, :import_time_entries, :add_invoice_line, :add_payment_obligation]
 
   KIND_LABELS     = { "rechnung" => "Rechnung", "angebot" => "Angebot" }.freeze
   CREATABLE_KINDS = %w[rechnung angebot].freeze

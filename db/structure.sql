@@ -869,7 +869,8 @@ CREATE TABLE public.documents (
     recipient_label character varying,
     signer_uuid character varying,
     signer_role character varying,
-    hidden_info_rows character varying[] DEFAULT '{}'::character varying[] NOT NULL
+    hidden_info_rows character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    info_row_order character varying[] DEFAULT '{}'::character varying[] NOT NULL
 );
 
 
@@ -1174,7 +1175,8 @@ CREATE TABLE public.invoices (
     direction integer DEFAULT 0 NOT NULL,
     payment_status integer,
     document_type character varying,
-    hidden_info_rows character varying[] DEFAULT '{}'::character varying[] NOT NULL
+    hidden_info_rows character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    info_row_order character varying[] DEFAULT '{}'::character varying[] NOT NULL
 );
 
 
@@ -6583,6 +6585,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20260923183000'),
 ('20260923172000'),
 ('20260923163000'),
 ('20260923092500'),

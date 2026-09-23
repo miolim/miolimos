@@ -73,12 +73,59 @@ module PrintableResource
     end
   end
 
+  # #1706 R2 (Hans): EIN Formular für den ganzen Infoblock — Reihenfolge
+  # (Drag & Drop), an/abgewählte Zeilen und die freien Felder kommen als
+  # geordnete Zeilenliste `rows[]` (DOM-Reihenfolge = neue Ordnung):
+  #   rows[][key]    "number" | "identifier:<id>" | "field:<id>" | "field:new"
+  #   rows[][shown]  "1", wenn angekreuzt (Dokument-/Kontakt-Zeilen)
+  #   rows[][label] / rows[][value]   nur freie Felder (Upsert, leer = weg)
+  # Gemerkt: info_row_order (alle Schlüssel), hidden_info_rows (abgewählte
+  # Dokument-/Steuer-Zeilen), shown_identifier_ids (angekreuzte Kennungen).
+  def infoblock
+    load_printable
+    zeilen = helpers.info_block_rows(@printable)
+    order, hidden, shown_ids, felder = [], [], [], []
+    Array(params[:rows]).each do |row|
+      row = row.respond_to?(:permit) ? row.permit(:key, :shown, :label, :value).to_h : row.to_h
+      key = row["key"].to_s
+      angekreuzt = row["shown"].present?
+      case key
+      when /\Afield:/
+        label = row["label"].to_s.strip
+        value = row["value"].to_s.strip
+        next if label.empty? || value.empty?
+        rec = key[/\Afield:(\d+)\z/, 1].then { |id| id && @printable.document_fields.find_by(id: id) }
+        rec ||= @printable.document_fields.new
+        rec.assign_attributes(label: label, value: value, position: felder.size)
+        rec.save!
+        felder << rec.id
+        order << "field:#{rec.id}"
+      when /\Aidentifier:(\d+)\z/
+        zeile = zeilen.find { |z| z.key == key } or next
+        if zeile.steuer then hidden << key unless angekreuzt
+        else shown_ids << zeile.identifier.id if angekreuzt
+        end
+        order << key
+      else
+        zeile = zeilen.find { |z| z.key == key && z.art == :dokument } or next
+        hidden << key unless angekreuzt
+        order << key
+      end
+    end
+    @printable.document_fields.where.not(id: felder).destroy_all
+    @printable.update!(info_row_order: order, hidden_info_rows: hidden, shown_identifier_ids: shown_ids)
+    respond_to do |format|
+      format.turbo_stream { render :infofields }
+      format.html { redirect_to printable_stack_path(@printable), status: :see_other }
+    end
+  end
+
   # #1706 (Hans): feste Infoblock-Zeilen an/abwählen. Gemerkt wird, was
   # ausgeblendet ist; die Pflichtwarnung rendert die Sektion selbst.
   def select_info_rows
     load_printable
     shown  = Array(params[:shown_keys]).map(&:to_s)
-    keys   = helpers.info_block_rows(@printable).select(&:abwaehlbar).map(&:key)
+    keys   = helpers.info_block_rows(@printable).select { |z| z.art == :dokument || z.steuer }.map(&:key)
     @printable.update!(hidden_info_rows: keys - shown)
     respond_to do |format|
       format.turbo_stream { render :infofields }

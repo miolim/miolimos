@@ -30,16 +30,15 @@ release is cut, this section is renamed to the new version and a fresh
   saved. Before, changing the order meant retyping the items.
 - An invoice item can be deleted from its detail card (#1700); assigned time
   entries are released, not deleted.
-- The info-block section of a letter or invoice card now lists every row
-  the printed info block can carry (#1706) — invoice number, tax id,
-  service period, project, date — each with a checkbox to leave it out.
-  On an invoice, unticking a detail that § 14 UStG requires is allowed but
-  flagged with a warning.
-- The free info-block fields save themselves (#1706): leaving a completed
-  row or removing one writes it, the “Save” button is gone; rows can be
-  reordered by dragging the grip. On invoices, the issuer's tax ids no
-  longer appear a second time in the identifier list below — they are fixed
-  rows already.
+- The info-block section of a letter or invoice card is one ordered list of
+  everything the printed info block can carry (#1706): document rows
+  (invoice number, service period, project, date), contact rows (identifiers
+  of issuer and recipient, each naming the contact underneath; an issuer's
+  tax id is on by default) and free fields. Drag any row by its grip — the
+  order is what the PDF prints. A checkbox leaves a row out; on an invoice,
+  unticking a detail that § 14 UStG requires is allowed but flagged with a
+  warning. Free fields save themselves when a row is complete or removed —
+  no “Save” button.
 
 ### Fixed
 

@@ -11,7 +11,7 @@ class DocumentsController < ApplicationController
 
   # #532: bei Status final sind Feld-Mutationen gesperrt (nur Status-Wechsel
   # zurück auf Entwurf entsperrt wieder).
-  before_action :reject_if_locked, only: [:link, :create_body_ki, :document_fields, :select_identifiers, :select_info_rows]
+  before_action :reject_if_locked, only: [:link, :create_body_ki, :document_fields, :select_identifiers, :select_info_rows, :infoblock]
 
   SAMPLES = { "invoice" => "Rechnung", "nda" => "NDA", "letter" => "Brief" }.freeze
 

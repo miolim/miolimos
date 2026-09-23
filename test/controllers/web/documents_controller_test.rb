@@ -321,11 +321,12 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     topic = Topic.create!(name: "Projekt B", creator: @hans)
     doc = Document.create!(kind: :brief, topic_id: topic.id, document_date: Date.new(2026, 6, 1))
     get "/documents/#{doc.id}/card"
-    assert_includes @response.body, %(name="shown_keys[]" value="date")
-    assert_includes @response.body, %(name="shown_keys[]" value="project")
+    assert_includes @response.body, %(name="rows[][key]" value="date")
+    assert_includes @response.body, %(name="rows[][key]" value="project")
     refute_includes @response.body, " *</span>"
 
-    patch "/documents/#{doc.id}/select_info_rows", params: { shown_keys: %w[project] },
+    # Datum abwählen — über das eine Infoblock-Formular (#1706 R2).
+    patch "/documents/#{doc.id}/infoblock", params: { rows: [{ key: "date" }, { key: "project", shown: "1" }] },
           headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_equal ["date"], doc.reload.hidden_info_rows
     refute_includes @response.body, "Achtung: Pflichtangabe"
@@ -432,10 +433,10 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
 
     get "/documents/#{doc.id}/card"
     assert_response :success
-    block = @response.body[/id="document_id_candidates_#{doc.id}".*?<\/form>/m]
-    assert block, "Kandidatenblock fehlt"
+    block = @response.body[/id="document_infofields_#{doc.id}".*?<\/section>/m]
+    assert block, "Infoblock-Sektion fehlt"
     assert_includes block, "minmax(7rem,max-content)"
-    assert_includes block, %(whitespace-nowrap">Handelsregisternummer</span>)
+    assert_includes block, "Handelsregisternummer"
   end
 
   test "select_identifiers: Aussteller-Nummer beim Empfänger ist Kandidat (Versichertennummer-Fall)" do

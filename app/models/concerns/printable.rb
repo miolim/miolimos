@@ -61,19 +61,23 @@ module Printable
   #     nummer bei der Kasse) — der häufigste Fall im Anschreiben
   #   - eigenständige Nummern des Ausstellers (z.B. Steuernummer, ohne Gegenseite)
   #   - Nummern des EMPFÄNGERS bei MIR (z.B. die Kundennummer, die ich ihm gab)
-  #   #1706 R1 (Hans: „doppelt angezeigt"): Auf der Rechnung sind Steuernummer/
-  #   USt-IdNr des Ausstellers schon feste Infoblock-Zeilen — dort nicht noch
-  #   einmal als Kennung anbieten. Im Brief bleiben sie wählbar (Finanzamt).
+  #   #1706 R2: Die Steuerangaben des Ausstellers sind auf der Rechnung Kennungen
+  #   wie alle anderen — nur stehen sie von selbst an (DocumentsHelper#info_block_rows).
   def identifier_candidates
     cands = []
     cands += issuer.identifiers.to_a.select { |i| i.counterparty_uuid == recipient_uuid || i.counterparty_uuid.nil? } if issuer
     cands += recipient.identifiers.to_a.select { |i| i.counterparty_uuid == issuer_uuid } if recipient
-    cands = cands.reject { |i| i.knowledge_item_uuid == issuer_uuid && Printable.tax_id_label?(i.label) } if fixed_tax_rows?
     cands.uniq(&:id)
   end
 
-  # Führt das Druckstück die Steuerangaben des Ausstellers als feste Zeilen?
+  # Stehen die Steuerangaben des Ausstellers von selbst im Infoblock (Rechnung)?
   def fixed_tax_rows? = is_a?(Invoice)
+
+  # #1706: Ist diese Kennung eine Steuerangabe des Ausstellers, die auf der
+  # Rechnung von selbst ansteht?
+  def steuer_kennung?(identifier)
+    fixed_tax_rows? && identifier.knowledge_item_uuid == issuer_uuid && Printable.tax_id_label?(identifier.label)
+  end
 
   # #532: die per Checkbox ausgewählten ID-Felder (aus den Kandidaten).
   def shown_identifiers

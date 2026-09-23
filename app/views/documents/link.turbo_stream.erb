@@ -13,8 +13,8 @@
 <%# #552 (Hans): Aussteller/Empfänger bestimmen die wählbaren Infoblock-IDs —
     bei deren Wechsel die Kandidatenliste frisch nachladen. %>
 <% if %w[issuer recipient].include?(@field) %>
-  <%= turbo_stream.replace "document_id_candidates_#{@document.id}" do %>
-    <%= render "printables/id_candidates", printable: @document %>
+  <%= turbo_stream.replace "document_infofields_#{@document.id}" do %>
+    <%= render "printables/infofields", printable: @document %>
   <% end %>
 <% end %>
 

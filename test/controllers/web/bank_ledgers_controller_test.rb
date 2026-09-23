@@ -92,7 +92,11 @@ class BankLedgersControllerTest < ActionDispatch::IntegrationTest
     FileUtils.mkdir_p(BankLedgersController::ABLAGE)
     verschwunden = BankLedgersController::ABLAGE.join("schon-weg-#{SecureRandom.hex(4)}").to_s
     echt = Dir.method(:glob)
-    Dir.define_singleton_method(:glob) { |*a, **k, &b| echt.call(*a, **k, &b) + [ verschwunden ] }
+    # Nur der Upload-Ordner bekommt die Geisterdatei — andere globs (Icons der
+    # Hilfe, Partials) laufen unverändert, sonst stolpert das Rendern darüber.
+    Dir.define_singleton_method(:glob) do |*a, **k, &b|
+      echt.call(*a, **k, &b) + (a.first.to_s.include?("bank_uploads") ? [ verschwunden ] : [])
+    end
     begin
       hochladen(CSV)
     ensure

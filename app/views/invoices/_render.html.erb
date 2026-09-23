@@ -11,7 +11,10 @@
 <% rows << [t("documents.render.invoice_number"), invoice.number] if invoice.number.present? %>
 <% invoice.issuer_tax_ids.each { |label, value| rows << [label, value] } %>
 <% if invoice.service_start %>
-  <% rows << [t("documents.render.service_period"), "#{l(invoice.service_start, format: :long)}#{" – #{l(invoice.service_end, format: :long)}" if invoice.service_end}"] %>
+  <%# #1704 (Hans): Monate als Zahlen — ausgeschrieben brach der Zeitraum im
+      Infoblock um. Der Zwischenraum um den Gedankenstrich ist geschützt, damit
+      der Umbruch, wenn überhaupt, nur zwischen den beiden Daten liegt. %>
+  <% rows << [t("documents.render.service_period"), "#{l(invoice.service_start, format: :default)}#{"\u00A0– #{l(invoice.service_end, format: :default)}" if invoice.service_end}"] %>
 <% end %>
 <% rows << [t("documents.render.project"), invoice.topic.name] if invoice.topic %>
 <%# #532: freie Key-Value-Felder + ausgewählte Empfänger-IDs. %>

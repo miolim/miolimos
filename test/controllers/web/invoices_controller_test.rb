@@ -85,6 +85,12 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "2026-001", invoice.number
     assert_equal Date.new(2026, 5, 1),  invoice.service_start
     assert_equal Date.new(2026, 5, 31), invoice.service_end
+
+    # #1704 (Hans): im Druck Monate als Zahlen, sonst bricht der Infoblock um.
+    get "/invoices/#{invoice.id}"
+    assert_response :success
+    assert_includes @response.body, "01.05.2026\u00A0– 31.05.2026"
+    refute_includes @response.body, "1. Mai 2026"
   end
 
   # #1699 (Hans): „Im Moment muss man alle Positionen neu schreiben, wenn man

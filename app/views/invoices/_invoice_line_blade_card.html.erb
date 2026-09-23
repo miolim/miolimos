@@ -13,19 +13,26 @@
         icon_html: icon("file_text"), label: t("documents.invoice.line_label") %>
 
   <div class="flex-1 min-w-0 min-h-0 overflow-y-auto p-3 space-y-3 text-[13px]">
-    <header class="sticky -top-3 -mx-3 -mt-3 px-3 pt-3 pb-2 bg-white/95 backdrop-blur z-20 border-b border-slate-100 flex items-center gap-2">
-      <span class="font-semibold text-sm flex-1 min-w-0 truncate"><%= t("documents.invoice.line_title") %></span>
-      <%# #1005 (Hans): Card an Dashboard-Stack anhängen — in allen Card-Köpfen. %>
-      <%= render "shared/append_dashboard_button", size: "w-4 h-4" %>
+    <%# #1703 (Hans): Standard-Design — die Card-Werkzeugleiste wie bei der
+        Rechnung (#868). Links die Aktionen der Position (#1700: Löschen),
+        rechts die generischen Card-Icons. Duplizieren ergibt hier keinen
+        Sinn (eine Position, eine Card). %>
+    <%= render "shared/blade_toolbar", uuid: "invoiceline:#{line.id}",
+          toolbar_class: "-mx-3 -mt-3 px-3 pt-2 pb-2 bg-white",
+          duplicate: false, entity_actions: capture { %>
       <%# #1700 (Hans): Löschen hier auf der Detail-Card — „dann verlieren wir
           auf der Dokument-Card keinen Platz bei den Rechnungspositionen." %>
       <% unless locked %>
-        <%= ui_button_to :position_loeschen, invoice_line_path(line), method: :delete, size: "w-4 h-4",
+        <%= ui_button_to :position_loeschen, invoice_line_path(line), method: :delete,
               form: { class: "inline m-0 p-0", data: { turbo_stream: true,
                         turbo_confirm: t("documents.invoice.delete_line_confirm") } },
-              class: "p-1 rounded text-slate-400 hover:bg-rose-50 hover:text-rose-700 bg-transparent border-0 cursor-pointer" %>
+              class: "p-1 rounded hover:bg-rose-50 hover:text-rose-700 bg-transparent border-0 cursor-pointer shrink-0" %>
       <% end %>
-    </header>
+    <% } %>
+
+    <div class="flex items-center gap-2">
+      <span class="font-semibold text-sm flex-1 min-w-0 truncate"><%= t("documents.invoice.line_title") %></span>
+    </div>
 
     <% if locked %>
       <div class="flex items-center gap-2 text-xs px-2 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200">🔒 <%= t("documents.invoice.locked_final") %></div>

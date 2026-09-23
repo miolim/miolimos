@@ -63,6 +63,9 @@ release is cut, this section is renamed to the new version and a fresh
   and invoices (#1702): add an info-block field with that label when you
   need one. Existing values are carried over into info-block fields by the
   migration, ahead of the other fields, so printed documents do not change.
+- The invoice item card uses the standard card toolbar (#1703): delete on
+  the left, the usual reload/focus/close on the right, like every other
+  card.
 
 ## [0.7.0] - 2026-09-19
 

@@ -268,6 +268,11 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
 
     get "/invoice_lines/#{line.id}/card"
     assert_includes @response.body, %(data-ui-icon="position_loeschen")
+    # #1703 (Hans): Standard-Design — die Card-Werkzeugleiste wie bei der Rechnung.
+    assert_includes @response.body, %(data-ui-label="Card-Werkzeugleiste")
+    assert_includes @response.body, %(data-ui-icon="karte_neu_laden")
+    assert_includes @response.body, %(data-ui-icon="karte_schliessen")
+    refute_includes @response.body, %(data-ui-icon="karte_duplizieren")
 
     delete "/invoice_lines/#{line.id}", headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :success

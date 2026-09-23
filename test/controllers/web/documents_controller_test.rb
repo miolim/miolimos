@@ -334,6 +334,15 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, %(<span class="k">Projekt</span>)
   end
 
+  # #1706 R1: Im Brief bleibt die Steuernummer des Ausstellers als Kennung
+  # wählbar (Schreiben ans Finanzamt) — feste Steuerzeilen hat nur die Rechnung.
+  test "Brief: Steuernummer des Ausstellers bleibt als Kennung waehlbar (#1706 R1)" do
+    iss = FileProxy.create(actor: @hans, title: "Ich", item_type: :person, content: "")
+    st = iss.identifiers.create!(label: "Steuernummer", value: "16/384/00325", position: 0)
+    doc = Document.create!(kind: :brief, issuer_uuid: iss.uuid)
+    assert_includes doc.identifier_candidates.map(&:id), st.id
+  end
+
   # #1702 (Hans): Ihr/Unser Zeichen sind keine festen Felder mehr — wer sie
   # braucht, legt ein Infoblock-Feld an. Die Werkbank zeigt sie nicht mehr.
   test "Ihr/Unser Zeichen sind keine festen Felder mehr (#1702)" do

@@ -19,6 +19,12 @@ import { Controller } from "@hotwired/stimulus"
 //   </div>
 export default class extends Controller {
   static targets = ["template", "rows"]
+  // #1706 R1 (Hans: „Ist der Speicher-Button für die manuellen Felder
+  // erforderlich?"): Mit `autosave` schickt der Editor das Formular selbst —
+  // beim Verlassen einer VOLLSTÄNDIGEN Zeile (Bezeichnung UND Wert; eine
+  // halb getippte würde der Server verwerfen und der Neu-Render sie löschen)
+  // und beim Entfernen einer gespeicherten Zeile.
+  static values = { autosave: { type: Boolean, default: false } }
 
   add(event) {
     event?.preventDefault()
@@ -32,7 +38,28 @@ export default class extends Controller {
   remove(event) {
     event?.preventDefault()
     const row = event.currentTarget.closest("[data-row]")
-    if (row) row.remove()
+    if (!row) return
+    const form = row.closest("form")
+    const gespeichert = this._gespeichert(row)
+    row.remove()
+    if (this.autosaveValue && gespeichert) form?.requestSubmit()
+  }
+
+  // change->rows-editor#autosave an den Feldern einer Zeile.
+  autosave(event) {
+    if (!this.autosaveValue) return
+    const row = event.target.closest("[data-row]")
+    if (!row) return
+    if (this._gespeichert(row) || this._vollstaendig(row)) row.closest("form")?.requestSubmit()
+  }
+
+  _gespeichert(row) {
+    const id = row.querySelector("input[name$='[id]']")
+    return !!(id && id.value)
+  }
+
+  _vollstaendig(row) {
+    return [...row.querySelectorAll("input[type='text']")].every((i) => i.value.trim() !== "")
   }
 
   // #546 (Hans, 2026-06-08): Löschung bestätigen — aber nur für bereits

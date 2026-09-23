@@ -11,8 +11,11 @@
 <% key = printable.model_name.param_key %>
 <% g = "grid grid-cols-[1.25rem_7rem_1fr_auto] gap-x-2 gap-y-1 items-center" %>
 <% inp = "w-full border border-slate-200 rounded px-2 py-0.5 bg-white text-xs" %>
+<%# #1706 R1 (Hans): kein Speichern-Knopf — der Editor speichert beim
+    Verlassen einer vollständigen Zeile und beim Entfernen (autosave);
+    Reihenfolge per Drag & Drop am Griff (sortable, submit-form). %>
 <section id="<%= key %>_infofields_<%= printable.id %>" class="space-y-1.5 text-[13px] pt-3 mt-3 border-t border-slate-300"
-         data-controller="rows-editor">
+         data-controller="rows-editor" data-rows-editor-autosave-value="true">
   <%# #1701 (Hans: „das Plus-im-Kreis bitte rechtsbündig") — der Standard-
       Bereichstitel (shared/section_header, aus immoOS #1135): Plus rechts. %>
   <%= render "shared/section_header", title: t("documents.fields.infoblock_fields"), first: true,
@@ -26,27 +29,31 @@
 
   <%# — Freie Key-Value-Felder — gleiches Raster, Spalte 4 = Löschen. %>
   <%= form_with url: polymorphic_path([:document_fields, printable]), method: :patch, local: false do %>
+    <% griff = ui_icon(:infofeld_greifen, size: "w-3.5 h-3.5", class: "text-slate-300 hover:text-slate-500 cursor-grab select-none justify-self-center") %>
     <template data-rows-editor-target="template">
       <div data-row class="<%= g %>">
         <span></span>
-        <input type="text" name="fields[][label]" placeholder="<%= t("documents.fields.label_placeholder") %>" class="<%= inp %>">
-        <input type="text" name="fields[][value]" placeholder="<%= t("documents.fields.value_placeholder") %>" class="<%= inp %>">
+        <input type="text" name="fields[][label]" placeholder="<%= t("documents.fields.label_placeholder") %>" class="<%= inp %>"
+               data-action="change->rows-editor#autosave">
+        <input type="text" name="fields[][value]" placeholder="<%= t("documents.fields.value_placeholder") %>" class="<%= inp %>"
+               data-action="change->rows-editor#autosave">
         <%= ui_button :infofeld_entfernen, size: "w-3.5 h-3.5", data: { action: "click->rows-editor#remove" }, class: "p-1 text-slate-400 hover:text-rose-600" %>
       </div>
     </template>
-    <div data-rows-editor-target="rows" class="space-y-1">
+    <div data-rows-editor-target="rows" class="space-y-1"
+         data-controller="sortable" data-sortable-submit-form-value="true"
+         data-sortable-item-attribute-value="data-row" data-sortable-handle-value="[data-ui-icon='infofeld_greifen']">
       <% printable.document_fields.ordered.each do |fld| %>
         <div data-row class="<%= g %>">
           <input type="hidden" name="fields[][id]" value="<%= fld.id %>">
-          <span></span>
-          <input type="text" name="fields[][label]" value="<%= fld.label %>" class="<%= inp %>">
-          <input type="text" name="fields[][value]" value="<%= fld.value %>" class="<%= inp %>">
+          <%= griff %>
+          <input type="text" name="fields[][label]" value="<%= fld.label %>" class="<%= inp %>"
+                 data-action="change->rows-editor#autosave">
+          <input type="text" name="fields[][value]" value="<%= fld.value %>" class="<%= inp %>"
+                 data-action="change->rows-editor#autosave">
           <%= ui_button :infofeld_entfernen, size: "w-3.5 h-3.5", data: { action: "click->rows-editor#remove" }, class: "p-1 text-slate-400 hover:text-rose-600" %>
         </div>
       <% end %>
-    </div>
-    <div class="flex items-center gap-2 pt-1 pl-[1.5rem]">
-      <%= ui_button :infofelder_speichern, type: :submit, class: "ml-auto text-xs px-2 py-0.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer" %>
     </div>
   <% end %>
 

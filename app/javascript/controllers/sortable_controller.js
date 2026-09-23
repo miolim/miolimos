@@ -27,7 +27,11 @@ export default class extends Controller {
     group:         String,
     itemAttribute: { type: String, default: "data-task-id" },
     paramName:     { type: String, default: "ordered_task_ids" },
-    handle:        String
+    handle:        String,
+    // #1706 R1: statt die Reihenfolge per fetch zu melden, das umgebende
+    // Formular abschicken — die Reihenfolge der Felder IST dann die neue
+    // Ordnung (Infoblock-Felder: fields[] in DOM-Reihenfolge → position).
+    submitForm:    { type: Boolean, default: false }
   }
 
   connect() {
@@ -86,6 +90,7 @@ export default class extends Controller {
   }
 
   onEnd(_evt) {
+    if (this.submitFormValue) { this.element.closest("form")?.requestSubmit(); return }
     if (!this.reorderUrlValue) return
     const ids = Array.from(this.element.querySelectorAll(`[${this.itemAttributeValue}]`))
       .map(el => el.getAttribute(this.itemAttributeValue))

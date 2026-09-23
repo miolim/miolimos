@@ -1283,8 +1283,9 @@ frankierung_test:
 infofeld_hinzufuegen:
   icon: plus_circle
   label: documents.fields.add_field
-infofelder_speichern:
-  label: actions.save
+infofeld_greifen:
+  icon: grip
+  label: documents.fields.drag_field
 druckstueck_verknuepfung_loesen:
   icon: x
   label: knowledge.chip.unlink

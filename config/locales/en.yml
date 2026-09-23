@@ -2255,6 +2255,7 @@ en:
       label_placeholder: "Label"
       value_placeholder: "Value"
       add_field: "Add field"
+      drag_field: "Move field (drag)"
       unresolved_placeholders: "Unresolved placeholders in the text: %{keys}"
     compliance:
       issuer_details: "Issuer details"

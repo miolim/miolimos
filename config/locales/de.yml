@@ -2280,6 +2280,7 @@ de:
       label_placeholder: "Bezeichnung"
       value_placeholder: "Wert"
       add_field: "Feld hinzufügen"
+      drag_field: "Feld verschieben (ziehen)"
       unresolved_placeholders: "Unaufgelöste Platzhalter im Text: %{keys}"
     compliance:
       issuer_details: "Aussteller-Angaben"

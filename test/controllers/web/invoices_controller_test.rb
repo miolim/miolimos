@@ -135,6 +135,20 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     refute_includes @response.body, %(<span class="k">USt-IdNr</span>)
     assert_includes @response.body, %(<span class="k">Leistungszeitraum</span>)
 
+    # #1706 R1 (Hans: „doppelt angezeigt"): die Steuerangaben des Ausstellers sind
+    # feste Zeilen — als ankreuzbare Kennung erscheinen sie auf der Rechnung nicht
+    # mehr; die persönliche Steuer-ID bleibt wählbar, ist aber keine feste Zeile.
+    iss.identifiers.create!(label: "Steuer-IdNr", value: "12 345 678 901", position: 1)
+    get "/invoices/#{invoice.id}/card"
+    kandidaten = @response.body[/id="invoice_id_candidates_#{invoice.id}".*?<\/form>/m]
+    refute_includes kandidaten, "DE999"
+    assert_includes kandidaten, "12 345 678 901"
+    refute_includes @response.body, %(name="shown_keys[]" value="tax_id:Steuer-IdNr")
+    # … und kein Speichern-Knopf mehr, dafür Griff + Autosave am Editor.
+    refute_includes @response.body, %(data-ui-icon="infofelder_speichern")
+    assert_includes @response.body, %(data-rows-editor-autosave-value="true")
+    assert_includes @response.body, %(data-sortable-submit-form-value="true")
+
     # Unbekannte Schlüssel werden ignoriert; alles wieder an = nichts ausgeblendet.
     patch "/invoices/#{invoice.id}/select_info_rows", params: { shown_keys: %w[number tax_id:USt-IdNr service_period project date quatsch] },
           headers: { "Accept" => "text/vnd.turbo-stream.html" }

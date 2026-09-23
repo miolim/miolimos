@@ -15,6 +15,37 @@ class RechnungspositionZiehen1699Test < ApplicationSystemTestCase
       @invoice.invoice_lines.create!(description: d, quantity: 1, unit_price: 10, tax_rate: 19, position: i + 1)
     end
     login_as(@hans)
+    page.driver.resize_window(1600, 900)
+  end
+
+  # Sortable.js (forceFallback) hört auf Maus-Ereignisse, nicht auf das
+  # HTML5-Drag von drag_to — also die Maus selbst führen: drücken, in
+  # Schritten zum Ziel, loslassen. Gemessen wird UNMITTELBAR vor dem Griff und
+  # gegen den Treffer geprüft: Nach einem Neu-Render wandert die Card noch um
+  # einige Pixel (Scrollbalken, Liste daneben); eine ältere Messung greift daneben.
+  def ziehe(griffe_selector, von_index, nach_index)
+    rects = nil
+    10.times do
+      rects = page.evaluate_script(<<~JS)
+        [...document.querySelectorAll("#{griffe_selector}")].map(g => {
+          const r = g.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+          const e = document.elementFromPoint(x, y);
+          return [x, y, !!(e && e.closest("[data-ui-icon]") === g)] })
+      JS
+      break if rects.any? && rects.all? { |(_, _, trifft)| trifft }
+      sleep 0.2
+    end
+    assert rects.any? && rects.all? { |(_, _, trifft)| trifft }, "Griffe liegen nicht frei: #{rects.inspect}"
+    von, nach = rects[von_index], rects[nach_index]
+    # Bis knapp ÜBER die Mitte des Ziels, in kleinen Schritten — Sortable
+    # entscheidet je Zeile nach der Pointer-Lage relativ zur Zeilenmitte.
+    ziel_y = nach[1] - (nach_index < von_index ? 6 : -6)
+    maus = page.driver.browser.mouse
+    maus.move(x: von[0], y: von[1]).down
+    schritte = 16
+    schritte.times { |k| maus.move(x: von[0], y: von[1] + (ziel_y - von[1]) * (k + 1) / schritte.to_f); sleep 0.04 }
+    sleep 0.2
+    maus.up
   end
 
   def reihenfolge
@@ -22,28 +53,51 @@ class RechnungspositionZiehen1699Test < ApplicationSystemTestCase
   end
 
   test "die dritte Position laesst sich am Griff nach oben ziehen" do
-    page.driver.resize_window(1600, 900)
-    visit "/invoices?stack=list:invoices,invoice:#{@invoice.id}"
+    # Nur die Rechnungs-Card: Die Liste daneben lädt nach und verschiebt die Card.
+    visit "/invoices?stack=invoice:#{@invoice.id}"
     assert_selector "#invoice_invoice_lines_#{@invoice.id} [data-line-id]", count: 3, wait: 15
     assert_equal %w[Alpha Beta Gamma], reihenfolge
 
-    # Sortable.js (forceFallback) hört auf Maus-Ereignisse, nicht auf das
-    # HTML5-Drag von drag_to — also die Maus selbst führen: drücken, in
-    # Schritten nach oben, loslassen.
-    mitte = ->(i) {
-      page.evaluate_script(<<~JS)
-        (() => { const r = document.querySelectorAll("#invoice_invoice_lines_#{@invoice.id} [data-ui-icon='position_greifen']")[#{i}].getBoundingClientRect();
-                 return [r.left + r.width / 2, r.top + r.height / 2] })()
-      JS
-    }
-    von, nach = mitte.(2), mitte.(0)
-    maus = page.driver.browser.mouse
-    maus.move(x: von[0], y: von[1]).down
-    8.times { |k| maus.move(x: von[0], y: von[1] + (nach[1] - von[1] - 4) * (k + 1) / 8.0); sleep 0.05 }
-    maus.up
+    ziehe("#invoice_invoice_lines_#{@invoice.id} [data-ui-icon='position_greifen']", 2, 0)
 
     assert_equal %w[Gamma Alpha Beta], reihenfolge, "im Browser steht Gamma oben"
     # Der Server hat es übernommen.
     assert_equal %w[Gamma Alpha Beta], @invoice.invoice_lines.ordered.map(&:description)
+  end
+
+  # #1706 R1 (Hans): „Ist der Speicher-Button für die manuellen Felder
+  # erforderlich? … Wäre die Reihenfolge auch per Drag-n-Drop anpassbar?"
+  # Die Infoblock-Felder speichern beim Verlassen einer vollständigen Zeile
+  # und beim Ziehen am Griff — ohne Knopf.
+  test "Infoblock-Felder speichern von selbst und lassen sich ziehen" do
+    @invoice.document_fields.create!(label: "Kundennr", value: "4711", position: 0)
+    @invoice.document_fields.create!(label: "Auftrag",  value: "A-1",  position: 1)
+    visit "/invoices?stack=list:invoices,invoice:#{@invoice.id}"
+    sektion = "#invoice_infofields_#{@invoice.id}"
+    assert_selector "#{sektion} [data-row]", count: 2, wait: 15
+    assert_no_selector "#{sektion} [data-ui-icon='infofelder_speichern']"
+
+    # Neue Zeile: erst Bezeichnung (noch kein Speichern), dann Wert → gespeichert.
+    find("#{sektion} [data-ui-icon='infofeld_hinzufuegen']").click
+    neue = all("#{sektion} [data-row]").last
+    neue.find("input[name='fields[][label]']").fill_in(with: "Vertrag")
+    neue.find("input[name='fields[][value]']").click
+    sleep 0.5
+    assert_equal 2, @invoice.document_fields.count, "eine halbe Zeile wird nicht gespeichert"
+    find("#{sektion} [data-row]:last-child input[name='fields[][value]']").fill_in(with: "V-9")
+    find("#{sektion} h3").click   # verlassen → change → autosave
+    # Gespeichert UND neu gezeichnet: die neue Zeile trägt jetzt ihre id.
+    assert_selector "#{sektion} [data-row] input[name='fields[][id]']", count: 3, wait: 10, visible: :all
+    assert_equal %w[Kundennr Auftrag Vertrag], @invoice.document_fields.ordered.map(&:label)
+
+    # Ziehen: die dritte Zeile nach oben.
+    ziehe("#{sektion} [data-ui-icon='infofeld_greifen']", 2, 0)
+    assert_selector "#{sektion} [data-row]:first-child input[name='fields[][label]'][value='Vertrag']", wait: 10
+    assert_equal %w[Vertrag Kundennr Auftrag], @invoice.document_fields.ordered.map(&:label)
+
+    # Entfernen einer gespeicherten Zeile speichert sofort.
+    within(all("#{sektion} [data-row]").last) { find("[data-ui-icon='infofeld_entfernen']").click }
+    assert_no_selector "#{sektion} input[name='fields[][label]'][value='Auftrag']", wait: 10
+    assert_equal %w[Vertrag Kundennr], @invoice.document_fields.ordered.map(&:label)
   end
 end

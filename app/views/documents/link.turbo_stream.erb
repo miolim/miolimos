@@ -19,9 +19,10 @@
 <% end %>
 
 <%# #1692: Aussteller-Wechsel ändert die Vorschläge für den Unterzeichner;
-    Unterzeichner-Wechsel blendet das Rollenfeld ein/aus. Am einfachsten:
-    die Felder einmal ganz neu zeichnen. %>
-<% if %w[issuer signer].include?(@field) %>
+    Unterzeichner-Wechsel blendet das Rollenfeld ein/aus; #1696: Text-Wechsel
+    blendet den „Neu"-Knopf ein/aus. Am einfachsten: die Felder einmal ganz
+    neu zeichnen. %>
+<% if %w[issuer signer body].include?(@field) %>
   <%= turbo_stream.replace "document_fields_#{@document.id}" do %>
     <%= render "documents/fields", document: @document %>
   <% end %>

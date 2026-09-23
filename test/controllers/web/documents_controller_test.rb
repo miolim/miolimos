@@ -317,6 +317,26 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert doc.body_ki.present?, "Body-KI wurde nicht verknüpft"
     assert_equal "Brief - 2026-06-08 Kunde AG Angebot", doc.body_ki.title
     assert_includes @response.body, "document_body_chip_#{doc.id}"
+    # #1696 (Hans): mit verknüpftem Text verschwindet „Neu" — auch im Stream.
+    assert_includes @response.body, "document_fields_#{doc.id}"
+    refute_includes @response.body, %(data-ui-icon="text_ki_anlegen")
+  end
+
+  # #1696 (Hans): „Neuen Texte-Eintrag anlegen nur, wenn leer."
+  test "der Neu-Knopf fuer den Text erscheint nur ohne verknuepften Text" do
+    doc = Document.create!(kind: :brief)
+    get "/documents/#{doc.id}/card"
+    assert_includes @response.body, %(data-ui-icon="text_ki_anlegen")
+
+    text = FileProxy.create(actor: @hans, title: "Anschreiben-Text", item_type: :note, content: "Hallo")
+    doc.update!(body_ki_uuid: text.uuid)
+    get "/documents/#{doc.id}/card"
+    refute_includes @response.body, %(data-ui-icon="text_ki_anlegen")
+
+    # Lösen bringt ihn zurück — im Stream, ohne Neuladen.
+    post link_document_path(doc, field: "body"), params: { value: "" },
+         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_includes @response.body, %(data-ui-icon="text_ki_anlegen")
   end
 
   test "document_fields speichert freie Key-Value-Felder (Upsert + Replace)" do

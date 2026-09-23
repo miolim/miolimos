@@ -31,6 +31,9 @@ release is cut, this section is renamed to the new version and a fresh
 - The sender line of the letterhead no longer breaks between street and
   house number or between postcode and city (#1693); it wraps only at the
   separators.
+- The “New” button next to a letter's text is shown only while no text is
+  linked (#1696); before, a click created a second text and silently
+  swapped it in.
 
 ## [0.7.0] - 2026-09-19
 

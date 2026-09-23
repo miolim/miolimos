@@ -222,6 +222,21 @@ class EntityMergeTest < ActiveSupport::TestCase
     end
   end
 
+  # #1692: Der Unterzeichner eines Briefs zeigt auf eine Person — nach dem
+  # Zusammenführen auf die verbleibende, nicht auf die im Papierkorb.
+  test "der Unterzeichner eines Briefs wandert mit" do
+    with_isolated_miolimos_base do
+      quelle = create_person("H. Groth")
+      ziel   = create_person("Hans Siem Groth")
+      brief  = Document.create!(kind: :brief, signer_uuid: quelle.uuid, signer_role: "Geschäftsführer")
+
+      EntityMerge.merge!(source: quelle, target: ziel, actor: @hans)
+
+      assert_equal ziel.uuid, brief.reload.signer_uuid
+      assert_equal "Geschäftsführer", brief.signer_role
+    end
+  end
+
   test "verweigert Selbst-Merge und Nicht-Person-Typen" do
     with_isolated_miolimos_base do
       person = create_person("P")

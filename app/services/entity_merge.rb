@@ -238,6 +238,7 @@ class EntityMerge
     repoint Document, :issuer_uuid
     repoint Document, :recipient_uuid
     repoint Document, :body_ki_uuid
+    repoint Document, :signer_uuid                      # #1692
     repoint Invoice, :issuer_uuid
     repoint Invoice, :recipient_uuid
     repoint Identifier, :counterparty_uuid

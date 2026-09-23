@@ -35,6 +35,11 @@ release is cut, this section is renamed to the new version and a fresh
   service period, project, date — each with a checkbox to leave it out.
   On an invoice, unticking a detail that § 14 UStG requires is allowed but
   flagged with a warning.
+- The free info-block fields save themselves (#1706): leaving a completed
+  row or removing one writes it, the “Save” button is gone; rows can be
+  reordered by dragging the grip. On invoices, the issuer's tax ids no
+  longer appear a second time in the identifier list below — they are fixed
+  rows already.
 
 ### Fixed
 

@@ -86,11 +86,26 @@ module Printable
   def vat_exempt? = !!issuer&.vat_exempt?
 
   # ── #541 Compliance: Aussteller-Pflichtangaben aus dem Aussteller-KI ──────
-  # Steuernummer/USt-IdNr (§14 UStG Pflicht). Liefert [[label, value], …].
+  # Steuernummer ODER USt-IdNr (§ 14 Abs. 4 Nr. 2 UStG). Liefert [[label, value], …].
+  #
+  # #1706 (Hans: „Aber Steuernummer ist nicht gleich Steuer-ID, oder?"): Nein.
+  # Die persönliche Steuer-Identifikationsnummer (Steuer-ID/IdNr, 11 Ziffern,
+  # § 139b AO) gehört NICHT auf eine Rechnung — die alte Fassung nahm sie
+  # trotzdem mit („steuer…id"). Erkannt werden nur noch Steuernummer
+  # (Steuernummer, Steuer-Nr., St.-Nr.) und USt-IdNr (USt-IdNr, USt-ID,
+  # Umsatzsteuer-ID, VAT).
+  USTID_RE = /ust\.?\s*-?\s*id|umsatzsteuer|\bvat\b/i
+  STNR_RE  = /steuer\s*-?\s*(nr|nummer)\b|\bst\.?\s*-?\s*nr\b/i
+
+  def self.tax_id_label?(label)
+    label = label.to_s
+    label.match?(USTID_RE) || label.match?(STNR_RE)
+  end
+
   def issuer_tax_ids
     return [] unless issuer
     issuer.identifiers.to_a
-          .select { |i| i.label.to_s =~ /ust.?-?id|umsatzsteuer|vat|steuer\s*-?\s*(nr|nummer|id)/i }
+          .select { |i| Printable.tax_id_label?(i.label) }
           .map { |i| [i.label, i.value] }
   end
 

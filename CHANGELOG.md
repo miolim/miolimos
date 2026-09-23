@@ -37,6 +37,10 @@ release is cut, this section is renamed to the new version and a fresh
 - In the info block fields of a letter or invoice, a long identifier label
   such as “Handelsregisternummer” no longer runs into its value (#1694); the
   label column grows with the longest label.
+- “Add to dashboard” works again (#1695). Since the dashboard started
+  rendering its last stack from the server-side snapshot (0.3.5), the button
+  had been writing to browser storage nobody read any more; it now extends
+  the snapshot itself. A failed save says so instead of pretending.
 
 ### Changed
 

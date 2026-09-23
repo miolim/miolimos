@@ -1776,6 +1776,7 @@ en:
       copied_overflow: "Text is too long for the mailto link — it is in your clipboard, paste it into the draft."
     blade_stack:
       appended_to_dashboard: "Card appended to the dashboard stack"
+      append_dashboard_failed: "Could not append to the dashboard – please try again"
       close_card: "Close card"
       close_menu_this: "Close this card"
       close_menu_right_of: "Close this card and all to its right"

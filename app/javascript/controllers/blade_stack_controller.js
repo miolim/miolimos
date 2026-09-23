@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { StackSnapshotSync } from "lib/stack_snapshot_sync"
+import { dashboardAnhangSnapshot, DASHBOARD_HISTORY_KEY, DASHBOARD_DEFAULT_TOKEN } from "lib/dashboard_anhang"
 import { BladeStackHistory } from "lib/blade_stack_history"
 import { BladeStackSpineMixin } from "lib/blade_stack_spine"
 import { BladeStackTrailMixin } from "lib/blade_stack_trail"
@@ -808,7 +810,12 @@ class BladeStackController extends Controller {
   // aktuelle Seite, wird die Card stattdessen direkt angehängt. Grenze: eine
   // in einem ANDEREN Tab offene Dashboard-Session überschreibt die Keys beim
   // nächsten eigenen Stack-Wechsel — akzeptiert (Single-User-Praxis).
-  appendToDashboard(event) {
+  //
+  // #1695 (Hans: „die Card ist nicht im Dashboard angekommen"): Seit #1066
+  // rendert der Server das Dashboard aus dem DB-Snapshot; die Browser-Keys
+  // liest niemand mehr. Also wird der Snapshot fortgeschrieben (Logik in
+  // lib/dashboard_anhang.js); die Browser-Keys bleiben als Rückfall ohne Netz.
+  async appendToDashboard(event) {
     event.preventDefault()
     event.stopPropagation()
     const btn = event.currentTarget
@@ -819,21 +826,32 @@ class BladeStackController extends Controller {
     if (window.location.pathname === "/dashboard") {
       this.appendStackIds([uuid])
     } else {
-      const SESSION_KEY = "stack./dashboard"
-      const LAST_KEY    = "stack.last./dashboard"
-      const read = (store, key) => {
-        try { return (store.getItem(key) || "").split(",").map(s => s.trim()).filter(Boolean) }
-        catch (_) { return [] }
-      }
-      const sess = read(sessionStorage, SESSION_KEY)
-      const base = sess.length ? sess : read(localStorage, LAST_KEY)
-      const ids  = base.length ? base : ["list:dashboard"]
-      if (!ids.includes(uuid)) ids.push(uuid)
-      const val = ids.join(",")
-      try { sessionStorage.setItem(SESSION_KEY, val) } catch (_) { /* silent */ }
-      try { localStorage.setItem(LAST_KEY, val) } catch (_) { /* silent */ }
+      const entries  = await StackSnapshotSync.fetchBucket(DASHBOARD_HISTORY_KEY)
+      const snapshot = dashboardAnhangSnapshot(entries, uuid)
+      let gespeichert = snapshot === null
+      if (snapshot) gespeichert = !!(await StackSnapshotSync.pushSnapshot(DASHBOARD_HISTORY_KEY, snapshot))
+      this._merkeDashboardLokal(uuid)
+      if (!gespeichert) { this._flashToast(window.t("js.blade_stack.append_dashboard_failed")); return }
     }
     this._flashToast(window.t("js.blade_stack.appended_to_dashboard"))
+  }
+
+  // #1005: die beiden Browser-Keys (sessionStorage gewinnt beim Restore,
+  // localStorage ist der Neustart-Fallback — siehe blade_stack_trail.js).
+  _merkeDashboardLokal(uuid) {
+    const SESSION_KEY = "stack./dashboard"
+    const LAST_KEY    = "stack.last./dashboard"
+    const read = (store, key) => {
+      try { return (store.getItem(key) || "").split(",").map(s => s.trim()).filter(Boolean) }
+      catch (_) { return [] }
+    }
+    const sess = read(sessionStorage, SESSION_KEY)
+    const base = sess.length ? sess : read(localStorage, LAST_KEY)
+    const ids  = base.length ? base : [DASHBOARD_DEFAULT_TOKEN]
+    if (!ids.includes(uuid)) ids.push(uuid)
+    const val = ids.join(",")
+    try { sessionStorage.setItem(SESSION_KEY, val) } catch (_) { /* silent */ }
+    try { localStorage.setItem(LAST_KEY, val) } catch (_) { /* silent */ }
   }
 
   // #1005: Toast aus dem Client (Muster copy_clipboard_controller#flashToast).

@@ -1793,6 +1793,7 @@ de:
       copied_overflow: "Text ist zu lang für den mailto-Link — er liegt in der Zwischenablage, im Entwurf einfügen."
     blade_stack:
       appended_to_dashboard: "Karte an die Dashboard-Arbeitsfläche angehängt"
+      append_dashboard_failed: "Anhängen ans Dashboard fehlgeschlagen – bitte noch einmal versuchen"
       close_card: "Karte schließen"
       close_menu_this: "Diese Karte schließen"
       close_menu_right_of: "Diese Karte und alle rechts davon schließen"

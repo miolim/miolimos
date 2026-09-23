@@ -34,6 +34,9 @@ release is cut, this section is renamed to the new version and a fresh
 - The “New” button next to a letter's text is shown only while no text is
   linked (#1696); before, a click created a second text and silently
   swapped it in.
+- In the info block fields of a letter or invoice, a long identifier label
+  such as “Handelsregisternummer” no longer runs into its value (#1694); the
+  label column grows with the longest label.
 
 ## [0.7.0] - 2026-09-19
 

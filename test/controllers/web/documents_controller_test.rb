@@ -367,6 +367,21 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     refute ki.reload.vat_exempt?
   end
 
+  # #1694 (Hans): „Handelsregisternummer" sprengte die feste Label-Spalte, der
+  # Wert lief ins Label. Die Spalte der Kandidaten wächst mit der Bezeichnung.
+  test "die Label-Spalte der ID-Kandidaten waechst mit der laengsten Bezeichnung" do
+    org = FileProxy.create(actor: @hans, title: "miolim UG", item_type: :organization, content: "")
+    org.identifiers.create!(label: "Handelsregisternummer", value: "HRB 17790 PI", position: 0)
+    doc = Document.create!(kind: :brief, issuer_uuid: org.uuid)
+
+    get "/documents/#{doc.id}/card"
+    assert_response :success
+    block = @response.body[/id="document_id_candidates_#{doc.id}".*?<\/form>/m]
+    assert block, "Kandidatenblock fehlt"
+    assert_includes block, "minmax(7rem,max-content)"
+    assert_includes block, %(whitespace-nowrap">Handelsregisternummer</span>)
+  end
+
   test "select_identifiers: Aussteller-Nummer beim Empfänger ist Kandidat (Versichertennummer-Fall)" do
     me  = FileProxy.create(actor: @hans, title: "Ich Person", item_type: :person, content: "")
     kk  = FileProxy.create(actor: @hans, title: "Krankenkasse", item_type: :organization, content: "")

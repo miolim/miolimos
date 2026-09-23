@@ -15,7 +15,11 @@ module DocumentsHelper
     email = issuer.contact_points.emails.ordered.first
     phone = issuer.contact_points.phones.ordered.first
 
-    line1 = [issuer.title, document_address_oneline(issuer)].compact_blank.join(" · ")
+    # #1693 (Hans): Im Briefkopf darf nicht zwischen Straße und Hausnummer oder
+    # zwischen PLZ und Ort umgebrochen werden. Jede Adresszeile bleibt ein
+    # Stück (nowrap); umgebrochen wird nur an den Trennpunkten.
+    line1 = safe_join([issuer.title, *document_address_lines(issuer)].compact_blank
+                        .map { |t| tag.span(t, class: "nobr") }, " · ")
     # #532: E-Mail + Telefon des Absenders in den Briefkopf.
     line2 = []
     line2 << email.value if email
@@ -24,7 +28,7 @@ module DocumentsHelper
     line3 << "USt-IdNr. #{document_vat_id(issuer)}" if document_vat_id(issuer).present?
 
     lines = [line1, line2.join(" · "), line3.join(" · ")].reject(&:blank?)
-    safe_join(lines.map { |l| ERB::Util.html_escape(l) }, tag.br)
+    safe_join(lines.map { |l| l.html_safe? ? l : ERB::Util.html_escape(l) }, tag.br)
   end
 
   # #1168: Logo des Ausstellers als Data-URI einbetten — die Dokument-HTMLs

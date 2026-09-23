@@ -34,7 +34,8 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_includes body, "Meine Firma GmbH"
     assert_includes body, "USt-IdNr. DE999888777"
     assert_includes body, "rechnung@firma.de"
-    assert_includes body, "Musterstr. 1 · 20095 Hamburg"   # Adress-Fallback, Zeilen mit · verbunden
+    # #1693: Adresszeilen mit · verbunden, jede für sich unumbrechbar.
+    assert_includes body, %(<span class="nobr">Musterstr. 1</span> · <span class="nobr">20095 Hamburg</span>)
     refute_includes body, "Kein Aussteller markiert"
   end
 

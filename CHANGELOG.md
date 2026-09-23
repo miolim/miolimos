@@ -26,6 +26,12 @@ release is cut, this section is renamed to the new version and a fresh
   signature note and the PDF signing reason name the signatory too. Without
   a signatory nothing changes.
 
+### Fixed
+
+- The sender line of the letterhead no longer breaks between street and
+  house number or between postcode and city (#1693); it wraps only at the
+  separators.
+
 ## [0.7.0] - 2026-09-19
 
 ### Added

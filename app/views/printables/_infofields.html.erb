@@ -13,11 +13,12 @@
 <% inp = "w-full border border-slate-200 rounded px-2 py-0.5 bg-white text-xs" %>
 <section id="<%= key %>_infofields_<%= printable.id %>" class="space-y-1.5 text-[13px] pt-3 mt-3 border-t border-slate-300"
          data-controller="rows-editor">
-  <div class="flex items-center gap-2">
-    <span class="text-[15px] font-semibold text-slate-600"><%= t("documents.fields.infoblock_fields") %></span>
-    <%= ui_button :infofeld_hinzufuegen, size: "w-4 h-4", data: { action: "click->rows-editor#add" },
-          class: "p-0.5 text-emerald-600 hover:text-emerald-800 bg-transparent border-0 cursor-pointer" %>
-  </div>
+  <%# #1701 (Hans: „das Plus-im-Kreis bitte rechtsbündig") — der Standard-
+      Bereichstitel (shared/section_header, aus immoOS #1135): Plus rechts. %>
+  <%= render "shared/section_header", title: t("documents.fields.infoblock_fields"), first: true,
+        i18n_key: "documents.fields.infoblock_fields",
+        add: ui_button(:infofeld_hinzufuegen, size: "w-4 h-4", data: { action: "click->rows-editor#add" },
+                       class: "p-0.5 text-emerald-600 hover:text-emerald-800 bg-transparent border-0 cursor-pointer") %>
 
   <%# — Freie Key-Value-Felder — gleiches Raster, Spalte 4 = Löschen. %>
   <%= form_with url: polymorphic_path([:document_fields, printable]), method: :patch, local: false do %>

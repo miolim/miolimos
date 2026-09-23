@@ -7,20 +7,19 @@
 <% exempt = invoice.vat_exempt? %>
 <% lines  = invoice.invoice_lines.ordered %>
 <section id="invoice_invoice_lines_<%= invoice.id %>" class="space-y-2 text-[13px] pt-3 mt-3 border-t border-slate-300">
-  <div class="flex items-center gap-2">
-    <%# #1337/#1338 (Hans): „Auf einem Bescheid sollten keine Rechnungs-
-        positionen stehen." Richtig ist der Einwand am WORT, nicht an der
-        Sache: Die Position ist die Aufschlüsselung des Betrags und gehört zu
-        jedem Beleg mit Betrag — auf einem Bescheid heißt sie nur nicht
-        „Rechnungsposition". Reine Beschriftung, kein Programmpfad. %>
-    <span class="text-[15px] font-semibold text-slate-600"><%= t(invoice.document_type.present? && !invoice.document_type_rechnung? ? "documents.invoice.lines_heading_beleg" : "documents.invoice.lines_heading") %></span>
-    <% unless invoice.locked? %>
-      <%# #1701 (Hans): „statt ‚+ Position' nur das Plus-im-Kreis". %>
-      <%= ui_button_to :position_hinzufuegen, add_invoice_line_invoice_path(invoice), method: :post, size: "w-4 h-4",
-            form: { class: "inline m-0 p-0", data: { turbo_stream: true } },
-            class: "p-0.5 text-emerald-600 hover:text-emerald-800 bg-transparent border-0 cursor-pointer" %>
-    <% end %>
-  </div>
+  <%# #1337/#1338 (Hans): „Auf einem Bescheid sollten keine Rechnungs-
+      positionen stehen." Richtig ist der Einwand am WORT, nicht an der
+      Sache: Die Position ist die Aufschlüsselung des Betrags und gehört zu
+      jedem Beleg mit Betrag — auf einem Bescheid heißt sie nur nicht
+      „Rechnungsposition". Reine Beschriftung, kein Programmpfad.
+      #1701 (Hans): Standard-Bereichstitel, Plus-im-Kreis rechts. %>
+  <% heading_key = invoice.document_type.present? && !invoice.document_type_rechnung? ? "documents.invoice.lines_heading_beleg" : "documents.invoice.lines_heading" %>
+  <%= render "shared/section_header", title: t(heading_key), first: true, i18n_key: heading_key,
+        add: (unless invoice.locked?
+                ui_button_to(:position_hinzufuegen, add_invoice_line_invoice_path(invoice), method: :post, size: "w-4 h-4",
+                             form: { class: "inline m-0 p-0", data: { turbo_stream: true } },
+                             class: "p-0.5 text-emerald-600 hover:text-emerald-800 bg-transparent border-0 cursor-pointer")
+              end) %>
 
   <% if lines.any? %>
     <%# #541 (Hans): inline editierbar (Beschreibung/Menge/Preis/USt) UND je

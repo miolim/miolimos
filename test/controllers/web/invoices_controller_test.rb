@@ -309,6 +309,12 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     # im Wirkungsbereich des rows-editor (Sektion), nicht mehr unten im Formular.
     sektion = body[/id="invoice_infofields_#{invoice.id}"[^>]*>/]
     assert_includes sektion, %(data-controller="rows-editor")
+    # Hans (#1701 R1): „das Plus-im-Kreis bitte rechtsbündig" — der Standard-
+    # Bereichstitel (shared/section_header) stellt das Plus in den ml-auto-Slot.
+    body.scan(/<div class="ml-auto flex items-center">.*?<\/div>/m).then do |slots|
+      assert slots.any? { |s| s.include?(%(data-ui-icon="infofeld_hinzufuegen")) }, "Infoblock-Plus rechts"
+      assert slots.any? { |s| s.include?(%(data-ui-icon="position_hinzufuegen")) }, "Positions-Plus rechts"
+    end
   end
 
   test "invoice_line Blade: Position anlegen, Zeit zuordnen/lösen, Menge aus Stunden" do

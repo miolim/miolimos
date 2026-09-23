@@ -1264,6 +1264,8 @@ pdf_stand_loeschen:
   label: documents.trash.artifact_delete
 pdf_stand_archivieren:
   label: documents.list.archive_current
+status_final_setzen:
+  label: documents.list.set_final
 frankierung_entfernen:
   icon: trash
   label: printables.franking.remove

@@ -61,7 +61,17 @@
             form: { class: "inline m-0 p-0", data: { turbo_stream: true } },
             class: "mt-1 text-xs px-2 py-1 rounded bg-emerald-700 text-white hover:bg-emerald-800 cursor-pointer" %>
     <% else %>
-      <p class="text-[11px] text-slate-400"><%= t("documents.list.archive_hint_html") %></p>
+      <%# #1697 (Hans: „Briefe lassen sich nicht mehr festschreiben"): Der Weg
+          war zweistufig — oben Status auf Final, unten festschreiben — und der
+          Hinweis dazu leicht zu übersehen. Jetzt steht der erste Schritt hier
+          als Knopf; der Ablauf (Final sperrt die Felder) bleibt derselbe. %>
+      <div class="flex items-center gap-2 mt-1">
+        <%= ui_button_to :status_final_setzen, polymorphic_path(printable), method: :patch,
+              params: { status: "final" },
+              form: { class: "inline m-0 p-0", data: { turbo_stream: true } },
+              class: "text-xs px-2 py-1 rounded border border-emerald-700 text-emerald-700 hover:bg-emerald-50 cursor-pointer" %>
+        <span class="text-[11px] text-slate-400"><%= t("documents.list.archive_hint_html") %></span>
+      </div>
     <% end %>
   <% end %>
 </div>

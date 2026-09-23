@@ -122,6 +122,26 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert doc.reload.locked?
   end
 
+  # #1697 (Hans: „Briefe lassen sich nicht mehr festschreiben"): Der Weg war
+  # in Ordnung, aber versteckt — Status oben, Festschreiben unten. Der erste
+  # Schritt steht jetzt als Knopf in der Artefakt-Sektion; sein Klick liefert
+  # per Stream die Sektion mit dem Festschreiben-Knopf zurück.
+  test "Auf-Final-setzen steht bei Entwuerfen in der Artefakt-Sektion und fuehrt zum Festschreiben-Knopf" do
+    doc = Document.create!(kind: :brief, subject: "X")
+    get "/documents/#{doc.id}/card"
+    sektion = @response.body[/id="document_artifacts_#{doc.id}".*?<\/div>\s*<\/div>/m]
+    assert_includes sektion, %(data-ui-icon="status_final_setzen")
+    refute_includes sektion, %(data-ui-icon="pdf_stand_archivieren")
+
+    patch "/documents/#{doc.id}", params: { status: "final" },
+          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    assert doc.reload.final?
+    assert_includes @response.body, "document_artifacts_#{doc.id}"
+    assert_includes @response.body, %(data-ui-icon="pdf_stand_archivieren")
+    refute_includes @response.body, %(data-ui-icon="status_final_setzen")
+  end
+
   test "archive_pdf nur bei final; artifact liefert gespeichertes PDF" do
     doc = Document.create!(kind: :brief, status: :entwurf)
     post "/documents/#{doc.id}/archive_pdf"

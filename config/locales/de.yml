@@ -2370,7 +2370,8 @@ de:
       share_title: "Diesen Stand im Kundenportal bereitstellen"
       no_artifacts: "Noch kein Stand festgeschrieben."
       archive_current: "Aktuellen Stand festschreiben"
-      archive_hint_html: "Setze den Status auf <em>Final</em>, um Stände festzuschreiben."
+      archive_hint_html: "Erst <em>Final</em> setzen (sperrt die Felder), dann Stände festschreiben."
+      set_final: "Auf Final setzen"
     preview:
       title: "Dokument-Vorschau"
       issuer_label: "Aussteller:"

@@ -38,6 +38,14 @@ release is cut, this section is renamed to the new version and a fresh
   such as “Handelsregisternummer” no longer runs into its value (#1694); the
   label column grows with the longest label.
 
+### Changed
+
+- Committing a version of a letter or invoice is one step closer (#1697):
+  the “Committed versions” section of a draft now carries a “Set to Final”
+  button next to the hint, so the first step no longer hides in the status
+  field at the top of the card. The process itself is unchanged — Final
+  locks the fields, then versions can be committed.
+
 ## [0.7.0] - 2026-09-19
 
 ### Added

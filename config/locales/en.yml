@@ -2343,7 +2343,8 @@ en:
       share_title: "Make this version available in the customer portal"
       no_artifacts: "No version committed yet."
       archive_current: "Commit current version"
-      archive_hint_html: "Set the status to <em>Final</em> to commit versions."
+      archive_hint_html: "Set <em>Final</em> first (locks the fields), then commit versions."
+      set_final: "Set to Final"
     preview:
       title: "Document preview"
       issuer_label: "Issuer:"

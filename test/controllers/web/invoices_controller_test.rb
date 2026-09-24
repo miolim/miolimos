@@ -204,6 +204,25 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[Vertrag], invoice.reload.document_fields.ordered.map(&:label)
   end
 
+  # #1720 (aus immoOS #1719 gemeldet): Der Portal-Knopf am festgeschriebenen
+  # Stand trug `title:` zweimal — die sichtbare Beschriftung ging verloren, er
+  # hieß immer „teilen", auch wenn der Stand schon im Portal war.
+  test "Portal-Knopf am Stand sagt, ob er schon im Portal ist (#1720)" do
+    kunde = FileProxy.create(actor: @hans, title: "Kunde AG", item_type: :organization, content: "")
+    projekt = Topic.create!(name: "Projekt P", creator: @hans, customer_uuid: kunde.uuid)
+    invoice = Invoice.create!(kind: :rechnung, status: :final, topic_id: projekt.id)
+    art = invoice.document_artifacts.create!(pdf: "%PDF-x", creator: @hans, shared_with_client: false)
+    assert projekt.project?, "der Portal-Knopf erscheint nur an Projekten mit Kunde"
+
+    get "/invoices/#{invoice.id}/card"
+    assert_includes @response.body, ">#{I18n.t("documents.list.share")}</button>"
+
+    art.update!(shared_with_client: true)
+    get "/invoices/#{invoice.id}/card"
+    assert_includes @response.body, ">#{I18n.t("documents.list.in_portal")}</button>"
+    assert_includes @response.body, %(title="#{I18n.t("documents.list.unshare_title")}")
+  end
+
   # #1699 (Hans): „Im Moment muss man alle Positionen neu schreiben, wenn man
   # die Reihenfolge ändern möchte." Die Reihenfolge kommt als ID-Liste vom
   # Drag & Drop; fremde IDs werden ignoriert, nicht genannte bleiben hinten.

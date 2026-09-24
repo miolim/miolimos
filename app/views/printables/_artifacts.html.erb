@@ -24,12 +24,14 @@
           <%# #536: Portal-Freigabe je Stand — nur wenn das Dokument an einem
               Projekt (Topic mit Kunde) hängt. %>
           <% if printable.topic&.project? %>
+            <%# #1720 (aus immoOS #1719 gemeldet): `title:` stand zweimal — die
+                sichtbare Beschriftung („im Portal ✓" / „teilen") ging verloren,
+                der Knopf hieß immer „teilen". Beschriftung als Block, Tooltip als title. %>
             <%= ui_button_to :pdf_stand_freigeben,
                   polymorphic_path([:toggle_artifact_share, printable], artifact_id: art.id), method: :post,
-                  title: (art.shared_with_client ? t("documents.list.in_portal") : t("documents.list.share")),
                   form: { class: "inline m-0 p-0 ml-auto", data: { turbo_stream: true } },
                   title: art.shared_with_client ? t("documents.list.unshare_title") : t("documents.list.share_title"),
-                  class: "text-[11px] px-1.5 py-0.5 rounded border cursor-pointer #{art.shared_with_client ? 'border-sky-300 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-400 hover:text-slate-600'}" %>
+                  class: "text-[11px] px-1.5 py-0.5 rounded border cursor-pointer #{art.shared_with_client ? 'border-sky-300 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-400 hover:text-slate-600'}" do %><%= art.shared_with_client ? t("documents.list.in_portal") : t("documents.list.share") %><% end %>
           <% end %>
           <%# #787 (Hans): finalen PDF-Stand löschen (hart; re-archivierbar). %>
           <%= ui_button_to :pdf_stand_loeschen, polymorphic_path([:destroy_artifact, printable], artifact_id: art.id),

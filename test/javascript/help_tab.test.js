@@ -79,3 +79,18 @@ test("ohne Karten-Art passiert nichts", () => {
   assert.equal(hilfeTauschZiel(null, "details", ["help:property.details"]), null)
   assert.equal(hilfeTauschZiel("", "details", ["help:property.details"]), null)
 })
+
+// #1720 (aus immoOS #1686): Nach dem Klick aufs Fragezeichen trägt dessen Schlüssel den
+// Reiter mit. Damit darf die Suche nach der offenen Hilfe nicht scheitern.
+test("#1720 (immoOS #1686): auch ein Schlüssel MIT Reiter findet die offene Hilfe der Karte", () => {
+  assert.equal(hilfeTauschZiel("property.details", "buildings", ["help:property.details"]),
+               "help:property.buildings")
+  assert.equal(hilfeTauschZiel("property.buildings", "details", ["task:1", "help:property.buildings"]),
+               "help:property.details")
+})
+
+test("#1720 (immoOS #1686): die Hilfe einer ANDEREN Karten-Art bleibt unberührt, leerer Schlüssel tut nichts", () => {
+  assert.equal(hilfeTauschZiel("property.details", "buildings", ["help:unit.details"]), null)
+  assert.equal(hilfeTauschZiel("", "buildings", ["help:property.details"]), null)
+  assert.equal(hilfeTauschZiel(undefined, "buildings", ["help:property.details"]), null)
+})

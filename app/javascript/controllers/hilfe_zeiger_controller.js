@@ -149,47 +149,49 @@ export default class extends Controller {
     // Zielen ist das gemeint, das gerade zu SEHEN ist — das erste im Markup
     // kann in einem anderen Reiter liegen. Ist keines sichtbar, wird das erste
     // genommen; dessen Reiter öffnet der Aufrufer dann.
-    const suchen = (wurzel, wahl, pruefen = () => true) => {
-      const alle = [...wurzel.querySelectorAll(wahl)]
+    //
+    // #1720 (aus immoOS #1716 R2; Hans dort: „Hier funktioniert es für :bereich:real_estate.
+    // buildings.title: nicht. Aber auch der Klick in der Hilfe auf den Marker
+    // highlightet nicht auf der Inhalts-Card."): Gesucht wurde Card für Card,
+    // und in JEDER Card lief der Text-Rückfall, bevor die nächste Card an die
+    // Reihe kam. Steht links die Grundstücksliste, fand „Gebäude" dort ein
+    // beliebiges <span>Gebäude</span> — die Überschrift mit genau diesem
+    // Schlüssel auf der Grundstücks-Card kam nie dran. Jetzt geht jede Stufe
+    // über ALLE Cards, bevor die nächste, schwächere drankommt: der Schlüssel
+    // schlägt den Text, egal in welcher Card.
+    const suchen = (wahl, pruefen = () => true) => {
+      const alle = karten.flatMap((karte) => [...karte.querySelectorAll(wahl)])
         .filter((el) => this._ausserhalbDerHilfe(el) && pruefen(el))
       return alle.find((el) => this._sichtbar(el)) || alle[0]
     }
 
-    for (const karte of karten) {
-      if (art === "ui")      { const t = suchen(karte, `[data-ui-icon="${sicher}"]`); if (t) return t }
-      if (art === "icon")    { const t = suchen(karte, `[data-icon="${sicher}"]`);    if (t) return t }
-      // #1658 R14 (Hans: „hebt gar nicht hervor"): Der Schlüssel zuerst — seit
-      // R12 tragen auch dt/label/th/legend ihren `data-i18n-key`. Vorher suchte
-      // `:feld:` NUR über den sichtbaren Text; genau daran scheiterte
-      // „Bezeichnung", weil auf der Grundstücks-Card „(optional)" als eigenes
-      // Element dahinter steht und der Text deshalb nie exakt passte.
-      if (art === "feld" || art === "bereich") {
-        const benannt = suchen(karte, `[data-i18n-key="${sicher}"]`)
-        if (benannt) return benannt
-      }
+    if (art === "ui")   return suchen(`[data-ui-icon="${sicher}"]`) || null
+    if (art === "icon") return suchen(`[data-icon="${sicher}"]`) || null
+    if (art !== "feld" && art !== "bereich") return null
+
+    // #1658 R14 (Hans: „hebt gar nicht hervor"): Der Schlüssel zuerst — seit
+    // R12 tragen auch dt/label/th/legend ihren `data-i18n-key`. Vorher suchte
+    // `:feld:` NUR über den sichtbaren Text; genau daran scheiterte
+    // „Bezeichnung", weil auf der Grundstücks-Card „(optional)" als eigenes
+    // Element dahinter steht und der Text deshalb nie exakt passte.
+    return suchen(`[data-i18n-key="${sicher}"]`) ||
       // Rückfall: was auf dem Bildschirm steht. Verglichen wird der EIGENE Text
       // des Elements (ohne den seiner Kinder) — „Bezeichnung (optional)" ist
       // ein <dt> mit einem <span> darin, und gemeint ist trotzdem das <dt>.
-      if (art === "feld" || art === "bereich") {
-        const treffer = suchen(karte, "label, th, dt, legend, summary, h1, h2, h3, h4, span, div, button, a",
-                               (el) => this._eigenerText(el) === text)
-        if (treffer) return treffer
-        // #1658 R13 (Hans): Manche Felder tragen ihre Beschriftung nur als
-        // Platzhalter im Eingabefeld — sichtbarer Text ist sie trotzdem. Das
-        // sind vor allem die Such- und Filterfelder (R15).
-        const feld = suchen(karte, "input[placeholder], textarea[placeholder]",
-                            (el) => el.getAttribute("placeholder").trim() === text)
-        if (feld) return feld
-        // #1658 R16 (Hans): „… wird beim Klick auf den Marker ‚Gebäude' in der
-        // Inhaltskarte nicht hervorgehoben." Die Reiter der Card sind
-        // ICON-Reiter — ihr Name steht nur im Tooltip. Wer „Gebäude" schreibt,
-        // meint den Reiter; ohne diese Stufe gab es dafür kein Ziel.
-        const beschriftet = suchen(karte, "[title], [aria-label], [data-label]",
-                                   (el) => [el.getAttribute("title"), el.getAttribute("aria-label"), el.dataset.label]
-                                     .some((a) => (a || "").trim() === text))
-        if (beschriftet) return beschriftet
-      }
-    }
-    return null
+      suchen("label, th, dt, legend, summary, h1, h2, h3, h4, span, div, button, a",
+             (el) => this._eigenerText(el) === text) ||
+      // #1658 R13 (Hans): Manche Felder tragen ihre Beschriftung nur als
+      // Platzhalter im Eingabefeld — sichtbarer Text ist sie trotzdem. Das
+      // sind vor allem die Such- und Filterfelder (R15).
+      suchen("input[placeholder], textarea[placeholder]",
+             (el) => el.getAttribute("placeholder").trim() === text) ||
+      // #1658 R16 (Hans): „… wird beim Klick auf den Marker ‚Gebäude' in der
+      // Inhaltskarte nicht hervorgehoben." Die Reiter der Card sind
+      // ICON-Reiter — ihr Name steht nur im Tooltip. Wer „Gebäude" schreibt,
+      // meint den Reiter; ohne diese Stufe gab es dafür kein Ziel.
+      suchen("[title], [aria-label], [data-label]",
+             (el) => [el.getAttribute("title"), el.getAttribute("aria-label"), el.dataset.label]
+               .some((a) => (a || "").trim() === text)) ||
+      null
   }
 }

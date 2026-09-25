@@ -561,8 +561,12 @@ html[data-tastenmodus="verschieben"].dark .stack-card[data-active="true"] .stack
 .dark .hilfe-bezeichnung { color: #a5b4fc; }      /* indigo-300 */
 /* #1658 R11 (Hans): Symbole tragen dieselbe Farbe wie die Wörter — sie sagen
    dasselbe („das da auf dem Bildschirm"), also sehen sie gleich aus. Das SVG
-   erbt die Farbe über currentColor. */
-.hilfe-symbol { color: inherit; vertical-align: -0.125em; }
+   erbt die Farbe über currentColor.
+   #1720 (aus immoOS #1711, Hans dort: „im Anzeige-Modus nicht mehr farbig"):
+   Hier stand `color: inherit`. Das Symbol trägt .hilfe-bezeichnung SELBST
+   (kein Elternteil), und diese Regel kam später: Sie hob das Indigo wieder
+   auf. Die Farbe kommt allein aus .hilfe-bezeichnung. */
+.hilfe-symbol { vertical-align: -0.125em; }
 
 /* #1658 R11 (Hans): Marker im Hilfetext zeigen auf die Stelle im Programm.
    Dass sie anklickbar sind, muss man sehen — aber leise: gepunktete Linie

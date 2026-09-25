@@ -29,6 +29,10 @@ module Miolimos
     # #536: Portal-Host-Isolation als Middleware (siehe app/middleware/).
     require_relative "../app/middleware/portal_host_guard"
     config.middleware.use PortalHostGuard
+    # #1720 (aus immoOS #1718): 404 unter /assets/ mit `no-store` — ganz außen,
+    # damit es auch das 404 aus dem Routing erfasst (app/middleware/).
+    require_relative "../app/middleware/fehlende_assets_nicht_cachen"
+    config.middleware.insert_before 0, FehlendeAssetsNichtCachen
 
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1

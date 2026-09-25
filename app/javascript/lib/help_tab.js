@@ -41,10 +41,14 @@ export function hilfeBasis(stackId) {
 // entweder ist zu dieser Karte gar keine Hilfe offen, oder es steht schon die
 // richtige da. Ohne DOM und ohne Netz; das Nachladen macht der Stapel.
 export function hilfeTauschZiel(basis, reiter, offeneHilfen) {
-  if (!basis) return null
-  const offen = (offeneHilfen || []).find((id) => hilfeBasis(id) === basis)
+  // #1720 (aus immoOS #1686): `basis` kommt vom Fragezeichen der Karte — und das trägt nach
+  // dem ersten Klick den Reiter mit (`property.details`). Verglichen wird
+  // deshalb immer die ART, sonst folgt eine so geöffnete Hilfe dem Reiter nie.
+  const art = hilfeBasis(basis)
+  if (!art) return null
+  const offen = (offeneHilfen || []).find((id) => hilfeBasis(id) === art)
   if (!offen) return null
 
-  const ziel = `help:${hilfeSchluessel(basis, reiter)}`
+  const ziel = `help:${hilfeSchluessel(art, reiter)}`
   return ziel === offen ? null : ziel
 }

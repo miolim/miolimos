@@ -22,10 +22,12 @@ release is cut, this section is renamed to the new version and a fresh
   that unfolds under the heading, `shared/bereich_formular(_knopf)` does the
   same for list headers, and `shared/aufklapp_knopf` + `shared/aufklapp_panel`
   connect a button anywhere in a card to its panel. Converted: adding an inbox
-  entry, importing into a topic, adding a child node in the work tree,
-  creating a task from an awaiting, creating an awaiting from a mail, and
-  completing a contact from a URL or pasted text. The help pointer opens a
-  folded form before it highlights.
+  entry and editing one, importing into a topic, adding an outline or a child
+  node in the work tree, creating a task from an awaiting and an awaiting from
+  a task or a mail, editing an appointment, completing a contact from a URL or
+  pasted text, and the “new” plus of the document and invoice lists. The help
+  pointer opens a folded form before it highlights. Short choice menus (type
+  picker, filters, quick add) stay popovers on purpose.
 - The help card tells administrators when a text only exists on this instance
   or was changed here (#1720, from immoOS #1666), `:ui:` markers also render
   controls that have no symbol (#1720, from immoOS #1683), the labelling mode

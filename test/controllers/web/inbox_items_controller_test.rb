@@ -233,6 +233,45 @@ class InboxItemsControllerTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, %q(data-uuid="list:inbox_items")
   end
 
+  # #1730 (Hans): „Card-Toolbar für Inbox-Items ergänzen und Icons aus der
+  # Überschrift umziehen. Resultate im selben Stack öffnen, keinen neuen Stack."
+  test "Card hat die Werkzeugleiste, die Vollansicht die Icons im Kopf (#1730)" do
+    item = InboxItem.create!(source_kind: "text", raw_content: "Hallo", creator: @hans, status: "pending")
+
+    get "/inbox/#{item.id}/card"
+    assert_response :success
+    card = @response.body
+    assert_includes card, %(data-ui-label="Card-Werkzeugleiste")
+    assert_includes card, %(data-ui-icon="karte_schliessen")
+    assert_includes card, %(data-ui-icon="posteingang_endgueltig_loeschen")
+    assert_includes card, %(data-ui-icon="posteingang_archivieren")
+    # Der Kopf trägt die Icons nicht mehr doppelt.
+    kopf = card[/<header class="flex items-start gap-2">.*?<\/header>/m]
+    assert kopf, "Kopfzeile fehlt"
+    refute_includes kopf, %(data-ui-icon="posteingang_archivieren")
+
+    # /inbox/<id> führt seit #618 in den Stapel — dort gilt dasselbe Bild.
+    get "/inbox/#{item.id}"
+    assert_redirected_to inbox_items_path(stack: "list:inbox_items,inboxitem:#{item.id}")
+  end
+
+  test "Resultate haengen sich an den offenen Stapel statt einen neuen zu oeffnen (#1730)" do
+    grant(@hans, "KnowledgeItem", %w[read create update])
+    ki = FileProxy.create(actor: @hans, title: "Ergebnis-Wissen", item_type: :note, content: "x")
+    item = InboxItem.create!(source_kind: "text", raw_content: "Hallo", creator: @hans, status: "processed",
+                             result: { "created" => [{ "kind" => "knowledge_item", "uuid" => ki.uuid, "title" => ki.title }] })
+
+    get "/inbox/#{item.id}/card"
+    assert_response :success
+    zeile = @response.body[/<a[^>]*#{Regexp.escape(ki.uuid)}[^>]*>/]
+    assert zeile, "Ergebnis-Link fehlt"
+    assert_includes zeile, %(data-controller="blade-link")
+    assert_includes zeile, %(data-blade-link-kind-value="ki")
+    refute_includes zeile, %(data-turbo-frame="_top")
+    # Ohne Stapel (Vollansicht) traegt der Link weiterhin sein href.
+    assert_includes zeile, %(href="/knowledge_items?stack=#{ki.uuid}")
+  end
+
   # #627: Inbox-Import aus der Topic-Toolbar — Vorgang hängt am Topic.
   test "topic-toolbar bietet Inbox-Import mit Topic-Vorbelegung (#627)" do
     grant(@hans, "Topic", %w[read create update])   # Topic-Blade-Gate

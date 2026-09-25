@@ -109,6 +109,11 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Changed
 
+- The inbox entry card has the standard card toolbar (#1730): archive and
+  delete moved out of the heading, the usual dashboard/duplicate/reload/focus/
+  close sit on the right. Results of a run (knowledge item, task, invoice,
+  source) now open in the stack you are in instead of navigating away and
+  building a new one.
 - Committing a version of a letter or invoice is one step closer (#1697):
   the “Committed versions” section of a draft now carries a “Set to Final”
   button next to the hint, so the first step no longer hides in the status

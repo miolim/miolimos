@@ -17,18 +17,21 @@
       <h1 class="flex-1 text-lg font-semibold text-slate-900 leading-snug"><%= item.display_title %></h1>
       <%= status_pill(item.status) %>
 
-      <div class="flex items-center gap-1 shrink-0 text-slate-500 ml-1">
-        <%# #1005 (Hans): Card an Dashboard-Stack anhängen — in allen Card-Köpfen. %>
-        <%= render "shared/append_dashboard_button", size: "w-4 h-4" %>
-        <% if item.status != "archived" %>
-          <%= ui_button_to :posteingang_archivieren, archive_inbox_item_path(item), method: :post,
-                class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900 bg-transparent border-0 cursor-pointer",
-                form: { class: "inline m-0 p-0", data: { turbo_frame: "_top" } } %>
-        <% end %>
-        <%= ui_button_to :posteingang_endgueltig_loeschen, inbox_item_path(item), method: :delete,
-              class: "p-1 rounded hover:bg-rose-50 hover:text-rose-700 bg-transparent border-0 cursor-pointer",
-              form: { class: "inline m-0 p-0", data: { turbo_frame: "_top", turbo_confirm: t("inbox_items.delete_permanently_confirm") } } %>
-      </div>
+      <%# #1730 (Hans): In der Card stehen diese Icons jetzt in der
+          Werkzeugleiste (inbox_items/_blade_card); in der Vollansicht, die
+          keine Leiste hat, bleiben sie hier. %>
+      <% unless local_assigns[:in_stack] %>
+        <div class="flex items-center gap-1 shrink-0 text-slate-500 ml-1">
+          <% if item.status != "archived" %>
+            <%= ui_button_to :posteingang_archivieren, archive_inbox_item_path(item), method: :post,
+                  class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900 bg-transparent border-0 cursor-pointer",
+                  form: { class: "inline m-0 p-0", data: { turbo_frame: "_top" } } %>
+          <% end %>
+          <%= ui_button_to :posteingang_endgueltig_loeschen, inbox_item_path(item), method: :delete,
+                class: "p-1 rounded hover:bg-rose-50 hover:text-rose-700 bg-transparent border-0 cursor-pointer",
+                form: { class: "inline m-0 p-0", data: { turbo_frame: "_top", turbo_confirm: t("inbox_items.delete_permanently_confirm") } } %>
+        </div>
+      <% end %>
     </header>
 
     <%# Quelle + Zeitstempel als kleine Meta-Zeile direkt unter dem Header. %>

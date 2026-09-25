@@ -100,33 +100,31 @@
             class: "p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0" %>
 
       <%# Neue Rechnung / neues Angebot: Vordialog zur Typwahl. %>
-      <div data-controller="popover" data-popover-fixed-value="true" class="relative inline-block">
-        <%# #703 (Hans): einheitliches circle-plus-Icon. %>
-        <%= ui_button :rechnung_neu, size: "w-4 h-4",
-              data: { action: "click->popover#toggle" },
-              class: "p-1 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 shrink-0" %>
-        <div data-popover-target="content"
-             class="hidden absolute right-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded shadow-lg py-1 min-w-52">
-          <div class="px-3 py-1 text-[11px] uppercase tracking-wide text-slate-400"><%= t("invoices.list.new_invoice") %></div>
-          <% labels.each do |k, lbl| %>
-            <%# #871 (Hans): Turbo aktiv lassen — die create-Antwort hängt das
-                neue Blade als turbo_stream an den AKTUELLEN Stack an. %>
-            <%= ui_button_to :rechnung_art_anlegen, invoices_path(kind: k), method: :post,
-                  title: lbl, form: { class: "block" },
-                  class: "w-full text-left flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 text-sm text-slate-700" do %>
-              <span class="w-5 flex justify-center text-slate-500"><%= icon "file_text" %></span><%= lbl %>
-            <% end %>
-          <% end %>
-          <%# #946: Eingangsrechnung manuell erfassen (fremder Beleg, ohne
-              Dokument-Import) — direction:eingehend, Nummer kommt vom Aussteller. %>
-          <%= ui_button_to :eingangsrechnung_erfassen, invoices_path(kind: "rechnung", direction: "eingehend"), method: :post,
-                form: { class: "block" },
+      <%# #1720 (aus immoOS #1717; Hans dort): Die Auswahl klappt IN der Card
+          auf statt als Popup darüber — so verdeckt sie die Liste nicht. %>
+      <% neu_menue = capture do %>
+        <% labels.each do |k, lbl| %>
+          <%# #871 (Hans): Turbo aktiv lassen — die create-Antwort hängt das
+              neue Blade als turbo_stream an den AKTUELLEN Stack an. %>
+          <%= ui_button_to :rechnung_art_anlegen, invoices_path(kind: k), method: :post,
+                title: lbl, form: { class: "block" },
                 class: "w-full text-left flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 text-sm text-slate-700" do %>
-            <span class="w-5 flex justify-center text-slate-500"><%= icon "inbox" %></span><%= t("invoices.list.new_incoming") %>
+            <span class="w-5 flex justify-center text-slate-500"><%= icon "file_text" %></span><%= lbl %>
           <% end %>
-        </div>
-      </div>
+        <% end %>
+        <%# #946: Eingangsrechnung manuell erfassen (fremder Beleg, ohne
+            Dokument-Import) — direction:eingehend, Nummer kommt vom Aussteller. %>
+        <%= ui_button_to :eingangsrechnung_erfassen, invoices_path(kind: "rechnung", direction: "eingehend"), method: :post,
+              form: { class: "block" },
+              class: "w-full text-left flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 text-sm text-slate-700" do %>
+          <span class="w-5 flex justify-center text-slate-500"><%= icon "inbox" %></span><%= t("invoices.list.new_incoming") %>
+        <% end %>
+      <% end %>
+      <%= render "shared/aufklapp_knopf", knopf: :rechnung_neu, ziel: "invoices_new_menu",
+            class: "p-1 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 bg-transparent border-0 cursor-pointer shrink-0" %>
     </div>
+    <%= render "shared/aufklapp_panel", id: "invoices_new_menu", ueberschrift: t("invoices.list.new_invoice"),
+          inhalt: neu_menue, class: "my-2 -mx-1" %>
 
     <% if invoices.empty? %>
       <p class="text-sm text-slate-400 italic py-3"><%= active_filter ? t("invoices.list.empty_filtered") : t("invoices.list.empty") %></p>

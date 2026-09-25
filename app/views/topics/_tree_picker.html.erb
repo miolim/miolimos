@@ -28,19 +28,21 @@
         <% end %>
       </span>
     <% end %>
-    <details class="relative inline-block ml-auto">
-      <%# #1672: Beschriftung war hartkodiert deutsch. %>
-      <%= ui_button :gliederung_anlegen_klappen, tag: :summary,
-            class: "list-none px-2 py-0.5 rounded border border-slate-200 text-slate-500 hover:bg-slate-50 cursor-pointer" %>
-      <div class="absolute right-0 top-7 z-30 bg-white border border-slate-200 rounded shadow-lg p-2 w-56">
-        <%= form_with url: topic_trees_path(topic.slug), method: :post, local: false, class: "space-y-1" do %>
-          <%= hidden_field_tag :kind, new_kind %>
-          <%= hidden_field_tag :tab, tab %>
-          <%= text_field_tag :name, nil, placeholder: t("topics.tree_name_placeholder"),
-                autocomplete: "off",
-                class: "w-full text-xs rounded border border-slate-200 px-2 py-1" %>
-        <% end %>
-      </div>
-    </details>
+    <%# #1672: Beschriftung war hartkodiert deutsch.
+        #1720 (aus immoOS #1717): Das Formular klappt unter der Reiterzeile in
+        der Card auf statt als Popup darüber. %>
+    <% neue_gliederung = capture do %>
+      <%= form_with url: topic_trees_path(topic.slug), method: :post, local: false, class: "space-y-1" do %>
+        <%= hidden_field_tag :kind, new_kind %>
+        <%= hidden_field_tag :tab, tab %>
+        <%= text_field_tag :name, nil, placeholder: t("topics.tree_name_placeholder"),
+              autocomplete: "off",
+              class: "w-full text-xs rounded border border-slate-200 px-2 py-1" %>
+      <% end %>
+    <% end %>
+    <%= render "shared/aufklapp_knopf", knopf: :gliederung_anlegen_klappen,
+          ziel: "tree_new_#{topic.id}_#{new_kind}",
+          class: "ml-auto shrink-0 px-2 py-0.5 rounded border border-slate-200 text-slate-500 hover:bg-slate-50 bg-transparent cursor-pointer" %>
   </div>
+  <%= render "shared/aufklapp_panel", id: "tree_new_#{topic.id}_#{new_kind}", inhalt: neue_gliederung %>
 <% end %>

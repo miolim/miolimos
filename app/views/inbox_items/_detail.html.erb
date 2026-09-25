@@ -212,9 +212,9 @@
         mehr (KI/Source ist erzeugt, ein nachträglicher Title-Change am
         Inbox-Item ändert daran nichts mehr). %>
     <% if %w[pending failed].include?(item.status) %>
-      <details class="rounded border border-slate-200 bg-white">
-        <%= ui_button :posteingang_eintrag_bearbeiten, tag: :summary,
-              class: "px-3 py-2 text-xs text-slate-500 cursor-pointer hover:text-slate-900" %>
+      <%# #1720 (aus immoOS #1717): klappt in der Card auf, mit demselben
+          Baustein wie die übrigen Formulare. %>
+      <% eintrag_form = capture do %>
         <%= form_with model: item, url: inbox_item_path(item), method: :patch,
               local: true, class: "px-3 pb-3 space-y-2" do |f| %>
           <%= f.text_field :title, value: item.display_title, placeholder: t("inbox_items.title_placeholder"),
@@ -239,7 +239,11 @@
                   class: "text-xs px-2 py-1 rounded bg-slate-700 text-white hover:bg-slate-800 cursor-pointer" %>
           </div>
         <% end %>
-      </details>
+      <% end %>
+      <%= render "shared/aufklapp_knopf", knopf: :posteingang_eintrag_bearbeiten,
+            ziel: "inbox_edit_#{item.id}",
+            class: "px-3 py-2 text-xs text-slate-500 hover:text-slate-900 bg-transparent border-0 cursor-pointer" %>
+      <%= render "shared/aufklapp_panel", id: "inbox_edit_#{item.id}", inhalt: eintrag_form %>
     <% end %>
   </article>
 <% end %>

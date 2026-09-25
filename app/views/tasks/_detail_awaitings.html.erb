@@ -4,19 +4,9 @@
     Beschreibung + Nachfass-Datum. Bestehende Wartepunkte erscheinen
     als kompakte Liste darunter (analog zu chips_position: :below). %>
 <% awaitings = task.awaitings.open.by_urgency %>
-<details class="space-y-2 group">
-  <%# #603 (Hans): Trigger-Look wie die übrigen Picker — kein dauerhaft
-      sichtbarer Eingabeschlitz; Klick klappt die Dialog-Form auf. %>
-  <%= ui_button :wartepunkt_aus_aufgabe_klappen, tag: :summary, class: "cursor-pointer list-none" do %>
-    <%# #603 R4: Hover hebt die Zeile hervor + zeigt den Text; min-h-7
-        gegen Höhen-Springen. %>
-    <div class="group/erow min-h-7 flex items-center gap-3 text-xs rounded px-1.5 -mx-1.5 hover:bg-slate-50">
-      <span class="shrink-0 text-slate-400 [&_svg]:w-4 [&_svg]:h-4 group-hover/erow:text-slate-700">
-        <%= icon "waiting" %>
-      </span>
-      <span class="erow-hover-label hidden group-hover/erow:inline text-slate-400 select-none"><%= t("tasks.create_awaiting") %></span>
-    </div>
-  <% end %>
+<%# #1720 (aus immoOS #1717): Das Formular klappt in der Card auf — derselbe
+    Baustein wie überall, und der Hilfe-Zeiger kann es öffnen. %>
+<% wartepunkt_form = capture do %>
   <%= form_with url: create_awaiting_task_path(task), method: :post, local: true,
         class: "pl-6 space-y-2" do |f| %>
     <div>
@@ -32,7 +22,23 @@
     <%= ui_button :wartepunkt_aus_aufgabe_anlegen, type: :submit,
           class: "text-xs px-3 py-1.5 rounded bg-amber-600 text-white hover:bg-amber-700 cursor-pointer" %>
   <% end %>
-</details>
+<% end %>
+<% wartepunkt_trigger = capture do %>
+    <%# #603 R4: Hover hebt die Zeile hervor + zeigt den Text; min-h-7
+        gegen Höhen-Springen. %>
+    <div class="group/erow min-h-7 flex items-center gap-3 text-xs rounded px-1.5 -mx-1.5 hover:bg-slate-50">
+      <span class="shrink-0 text-slate-400 [&_svg]:w-4 [&_svg]:h-4 group-hover/erow:text-slate-700">
+        <%= icon "waiting" %>
+      </span>
+      <span class="erow-hover-label hidden group-hover/erow:inline text-slate-400 select-none"><%= t("tasks.create_awaiting") %></span>
+    </div>
+<% end %>
+<div class="space-y-2">
+  <%= render "shared/aufklapp_knopf", knopf: :wartepunkt_aus_aufgabe_klappen,
+        ziel: "task_awaiting_#{task.id}", beschriftung: wartepunkt_trigger,
+        class: "w-full text-left bg-transparent border-0 p-0 cursor-pointer" %>
+  <%= render "shared/aufklapp_panel", id: "task_awaiting_#{task.id}", inhalt: wartepunkt_form, class: "ml-6 my-2" %>
+</div>
 
 <% if awaitings.any? %>
   <ul class="pl-6 text-[13px]">

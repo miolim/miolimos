@@ -93,34 +93,32 @@
             class: "p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0" %>
 
       <%# Neues Dokument: Vordialog zur Typwahl (vorerst nur Brief aktiv). %>
-      <div data-controller="popover" data-popover-fixed-value="true" class="relative inline-block">
-        <%# #703 (Hans): einheitliches circle-plus-Icon. %>
-        <%= ui_button :dokument_neu, size: "w-4 h-4",
-              data: { action: "click->popover#toggle" },
-              class: "p-1 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 shrink-0" %>
-        <div data-popover-target="content"
-             class="hidden absolute right-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded shadow-lg py-1 min-w-52">
-          <div class="px-3 py-1 text-[11px] uppercase tracking-wide text-slate-400"><%= t("documents.list.new_document") %></div>
-          <% labels.each do |k, lbl| %>
-            <% if DocumentsController::CREATABLE_KINDS.include?(k) %>
-              <%# #871 (Hans): Turbo aktiv lassen, damit die create-Antwort als
-                  turbo_stream das neue Dokument-Blade an den AKTUELLEN Stack
-                  anhängt (wie Aufgabe/Wartepunkt/KI), statt per Voll-Navigation
-                  einen neuen Stack aufzubauen. %>
-              <%= ui_button_to :dokument_art_anlegen, documents_path(kind: k), method: :post,
-                    title: lbl, form: { class: "block" },
-                    class: "w-full text-left flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 text-sm text-slate-700" do %>
-                <span class="w-5 flex justify-center text-slate-500"><%= icon "file_text" %></span><%= lbl %>
-              <% end %>
-            <% else %>
-              <div class="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-300 cursor-not-allowed" title="<%= t("documents.list.coming_soon") %>">
-                <span class="w-5 flex justify-center"><%= icon "file_text" %></span><%= lbl %> <span class="text-[10px]"><%= t("documents.list.coming_soon_paren") %></span>
-              </div>
+      <%# #1720 (aus immoOS #1717; Hans dort): Die Auswahl klappt IN der Card
+          auf statt als Popup darüber — so verdeckt sie die Liste nicht. %>
+      <% neu_menue = capture do %>
+        <% labels.each do |k, lbl| %>
+          <% if DocumentsController::CREATABLE_KINDS.include?(k) %>
+            <%# #871 (Hans): Turbo aktiv lassen, damit die create-Antwort als
+                turbo_stream das neue Dokument-Blade an den AKTUELLEN Stack
+                anhängt (wie Aufgabe/Wartepunkt/KI), statt per Voll-Navigation
+                einen neuen Stack aufzubauen. %>
+            <%= ui_button_to :dokument_art_anlegen, documents_path(kind: k), method: :post,
+                  title: lbl, form: { class: "block" },
+                  class: "w-full text-left flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 text-sm text-slate-700" do %>
+              <span class="w-5 flex justify-center text-slate-500"><%= icon "file_text" %></span><%= lbl %>
             <% end %>
+          <% else %>
+            <div class="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-300 cursor-not-allowed" title="<%= t("documents.list.coming_soon") %>">
+              <span class="w-5 flex justify-center"><%= icon "file_text" %></span><%= lbl %> <span class="text-[10px]"><%= t("documents.list.coming_soon_paren") %></span>
+            </div>
           <% end %>
-        </div>
-      </div>
+        <% end %>
+      <% end %>
+      <%= render "shared/aufklapp_knopf", knopf: :dokument_neu, ziel: "documents_new_menu",
+            class: "p-1 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 bg-transparent border-0 cursor-pointer shrink-0" %>
     </div>
+    <%= render "shared/aufklapp_panel", id: "documents_new_menu", ueberschrift: t("documents.list.new_document"),
+          inhalt: neu_menue, class: "my-2 -mx-1" %>
 
     <% if docs.empty? %>
       <p class="text-sm text-slate-400 italic py-3"><%= active_filter ? t("documents.list.empty_filtered") : t("documents.list.empty") %></p>

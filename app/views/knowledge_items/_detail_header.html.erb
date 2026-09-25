@@ -11,6 +11,32 @@
     #863: Entitäts-Icons links (entity_actions-Slot), Card-Icons rechts.
     Card-Aktionen (Duplizieren/Reload/Fokus) nur im Stack; Schließen nur im
     Preview (im Edit-Modus dient das Cancel-X unten). %>
+<%# #1720: Das Formular „aus URL ergänzen" wird hier vorbereitet — eine
+    innerhalb des entity_actions-Blocks zugewiesene Variable gilt nur dort. %>
+<% aus_url = capture do %>
+  <%= form_with url: complete_from_url_knowledge_item_path(item.uuid, in_stack: in_stack ? 1 : nil),
+        method: :post, data: { turbo: true }, class: "flex items-center gap-1" do %>
+    <input type="url" name="url" required
+           placeholder="<%= t('knowledge.detail.complete_from_url_placeholder') %>"
+           class="flex-1 min-w-0 rounded border border-slate-200 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400">
+    <%= ui_button :aus_url_ergaenzen_start, type: :submit, class: "shrink-0 text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer" %>
+  <% end %>
+  
+  <%# #1250 (Hans): zweiter Weg im selben Popover — kopierten Text
+      einfügen (E-Mail-Signatur, Visitenkarte) statt eine Seite zu
+      holen. Eigenes Formular, damit das `required` der URL-Zeile
+      den Text-Weg nicht blockiert. %>
+  <div class="mt-2 pt-2 border-t border-slate-100">
+    <div class="text-[11px] text-slate-500 mb-1"><%= t("knowledge.detail.complete_from_text_label") %></div>
+    <%= form_with url: complete_from_url_knowledge_item_path(item.uuid, in_stack: in_stack ? 1 : nil),
+          method: :post, data: { turbo: true }, class: "flex flex-col gap-1" do %>
+      <textarea name="text" rows="4" required
+                placeholder="<%= t('knowledge.detail.complete_from_text_placeholder') %>"
+                class="w-full rounded border border-slate-200 px-2 py-1 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
+      <%= ui_button :aus_text_ergaenzen_start, type: :submit, class: "self-end text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer" %>
+    <% end %>
+  </div>
+<% end %>
 <%= render "shared/blade_toolbar",
       uuid: item.uuid,
       toolbar_class: "-mx-4 -mt-4 px-4 pt-2 pb-2 bg-white",
@@ -83,45 +109,13 @@
       <%# #761 (Hans, 2026-06-23): Kontaktdaten aus einer URL ergänzen —
           nur an Personen/Organisationen. Das Formular postet per
           Turbo-Stream und ersetzt danach das Detail. %>
-      <%# #1093 (Hans, 2026-07-22): war ein natives <details> mit
-          absolut positioniertem Panel (z-20). Das steckte im
-          overflow-Container der Blade-Card fest: das Panel wurde
-          abgeschnitten bzw. von der darüberliegenden Card verdeckt, und
-          der Absenden-Button ließ sich nicht treffen. Jetzt derselbe
-          fixed-Popover wie alle anderen Card-Werkzeuge (#260) — der
-          hängt sein Panel per position:fixed an den Trigger und wird von
-          keinem overflow beschnitten. %>
+      <%# #1720 (aus immoOS #1717; Hans dort): „Diese Pop-Up Formulare sind
+          schwierig mit der Hilfe-Card anzusprechen." Das Formular lag zuletzt
+          als fixed-Popover über der Card (#1093/#260); jetzt klappt es IN der
+          Card auf, verdeckt nichts und bleibt offen, bis man es schließt. %>
       <% if item.item_type.in?(%w[person organization]) %>
-        <div data-controller="popover" data-popover-fixed-value="true" class="relative inline-block">
-          <%= ui_button :aus_url_ergaenzen, size: "w-4 h-4",
-                data: { action: "click->popover#toggle" },
-                class: "p-1 rounded hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer" %>
-          <div data-popover-target="content"
-               class="hidden absolute right-0 top-full mt-1 z-50 w-80 bg-white border border-slate-200 rounded shadow-lg p-2">
-            <%= form_with url: complete_from_url_knowledge_item_path(item.uuid, in_stack: in_stack ? 1 : nil),
-                  method: :post, data: { turbo: true }, class: "flex items-center gap-1" do %>
-              <input type="url" name="url" required
-                     placeholder="<%= t('knowledge.detail.complete_from_url_placeholder') %>"
-                     class="flex-1 min-w-0 rounded border border-slate-200 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400">
-              <%= ui_button :aus_url_ergaenzen_start, type: :submit, class: "shrink-0 text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer" %>
-            <% end %>
-
-            <%# #1250 (Hans): zweiter Weg im selben Popover — kopierten Text
-                einfügen (E-Mail-Signatur, Visitenkarte) statt eine Seite zu
-                holen. Eigenes Formular, damit das `required` der URL-Zeile
-                den Text-Weg nicht blockiert. %>
-            <div class="mt-2 pt-2 border-t border-slate-100">
-              <div class="text-[11px] text-slate-500 mb-1"><%= t("knowledge.detail.complete_from_text_label") %></div>
-              <%= form_with url: complete_from_url_knowledge_item_path(item.uuid, in_stack: in_stack ? 1 : nil),
-                    method: :post, data: { turbo: true }, class: "flex flex-col gap-1" do %>
-                <textarea name="text" rows="4" required
-                          placeholder="<%= t('knowledge.detail.complete_from_text_placeholder') %>"
-                          class="w-full rounded border border-slate-200 px-2 py-1 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
-                <%= ui_button :aus_text_ergaenzen_start, type: :submit, class: "self-end text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer" %>
-              <% end %>
-            </div>
-          </div>
-        </div>
+        <%= render "shared/aufklapp_knopf", knopf: :aus_url_ergaenzen, ziel: "ki_complete_#{item.uuid}",
+              class: "p-1 rounded hover:bg-emerald-50 hover:text-emerald-700 bg-transparent border-0 cursor-pointer" %>
       <% end %>
       <%= ui_link :ki_bearbeiten, edit_knowledge_item_path(item.uuid, in_stack: in_stack ? 1 : nil),
             class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900" %>
@@ -136,6 +130,11 @@
             class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900" %>
     <% end %>
 <% } %>
+<%# #1720: Das Formular zum Knopf „aus URL ergänzen" — im Fluss der Card,
+    unter der Werkzeugleiste. %>
+<% if item.item_type.in?(%w[person organization]) %>
+  <%= render "shared/aufklapp_panel", id: "ki_complete_#{item.uuid}", inhalt: aus_url %>
+<% end %>
 
 <%# Zeile 2: Title-Input, sticky, mit Umbruch. Type-Icon links.
     #652: sticky-offset misst die Höhe (auch zweizeilig) für die

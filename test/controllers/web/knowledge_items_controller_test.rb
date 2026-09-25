@@ -1216,7 +1216,7 @@ class KnowledgeItemsControllerTest < ActionDispatch::IntegrationTest
   # overflow-Container der Blade-Card — Panel abgeschnitten/verdeckt, der
   # Absenden-Button nicht treffbar. Es muss am fixed-Popover (#260) haengen,
   # der sein Panel per position:fixed aus dem overflow herausholt.
-  test "Kontaktdaten-aus-URL: Werkzeug oeffnet einen fixed-Popover, kein <details>" do
+  test "Kontaktdaten-aus-URL: Werkzeug klappt ein Formular in der Card auf (#1720)" do
     person = FileProxy.create(actor: @hans, title: "Popover-Test", item_type: :person, content: "",
                               topics: [], contacts: [], tags: [])
     get "/knowledge_items/#{person.uuid}/detail_pane",
@@ -1229,11 +1229,15 @@ class KnowledgeItemsControllerTest < ActionDispatch::IntegrationTest
     # und Reihenfolge-unabhaengig.
     body = CGI.unescapeHTML(@response.body)
     title = I18n.t("knowledge.detail.complete_from_url")
-    # Trigger ist ein popover#toggle-Button, kein <summary>
-    assert_match(/<button[^>]*title="#{Regexp.escape(title)}"[^>]*data-action="click->popover#toggle"/, body)
+    # #1720 (aus immoOS #1717): Der Trigger ist ein Knopf, der ein Panel IN der
+    # Card auf- und zuklappt — kein <summary>, kein Popover über der Card mehr.
+    knopf = body[/<button[^>]*title="#{Regexp.escape(title)}"[^>]*>/]
+    assert knopf, "Knopf fehlt: #{title}"
+    assert_includes knopf, %(aria-controls="ki_complete_#{person.uuid}")
     refute_match(/<summary[^>]*#{Regexp.escape(title)}/, body)
-    # und das Panel ist der Popover-Content mit dem Formular darin
-    assert_match(%r{data-popover-target="content"[^>]*>\s*<form[^>]*complete_from_url}, body)
+    # und das Panel steht im Fluss der Card, mit dem Formular darin
+    assert_match(%r{id="ki_complete_#{person.uuid}"[^>]*data-bereich-formular}, body)
+    assert_match(%r{<form[^>]*complete_from_url}, body)
   end
 
   # #761 (Hans, 2026-06-23): optionale URL im Person-Quick-Add — ist sie

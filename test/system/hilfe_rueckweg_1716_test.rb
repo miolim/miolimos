@@ -1,23 +1,23 @@
 require "application_system_test_case"
 
-# immoOS #1716 (Hans): „Wenn die Hilfe Card geöffnet ist, bekommen alle Marker,
+# #1720 (aus immoOS #1716; Hans dort): „Wenn die Hilfe Card geöffnet ist, bekommen alle Marker,
 # die in der Hilfe-Card erwähnt werden, einen leichten blauen
 # Hintergrundschatten, wenn ich die UMSCHALT-Taste gedrückt halte. Dann kann ich
 # diese Marker auf der Inhalts-Card anklicken und sie werden auf der Hilfe-Card
 # entsprechend in den Fokus gescrollt und gehighlighted."
 #
 # Die Tasten kommen als DOM-Ereignisse — gemessen wird, was Hans sieht: der
-# Schein auf der Grundstücks-Card und die Hervorhebung in der Hilfe.
+# Schein auf der Nachbar-Card und die Hervorhebung in der Hilfe.
 class HilfeRueckweg1716Test < ApplicationSystemTestCase
   setup do
     @hans = create_human(name: "Hans Groth")
-    %w[Property Building Unit KnowledgeItem HelpCard Task].each { |rt| grant(@hans, rt, %w[read create update delete]) }
-    @property = Property.create!(label: "Ahornallee 1")
-    HelpCard.create!(key: "property.details",
-                     user_body: "Erst :feld:real_estate.fields.label:, dann nochmal :feld:real_estate.fields.label:.")
+    %w[KnowledgeItem HelpCard Task].each { |rt| grant(@hans, rt, %w[read create update delete]) }
+    HelpCard.create!(key: "list:tasks",
+                     user_body: "Erst :feld:tasks.list_search_placeholder:, dann nochmal :feld:tasks.list_search_placeholder:.")
     login_as(@hans)
-    visit "/properties?stack=property:#{@property.id},help:property.details"
-    assert_selector "[data-hilfe-schluessel='real_estate.fields.label']", count: 2, wait: 20
+    page.driver.resize_window(1600, 900)
+    visit "/tasks?stack=list:tasks,help:list:tasks"
+    assert_selector "[data-hilfe-schluessel='tasks.list_search_placeholder']", count: 2, wait: 20
   end
 
   def taste(art)
@@ -46,7 +46,7 @@ class HilfeRueckweg1716Test < ApplicationSystemTestCase
   def gezeigte_stelle
     page.evaluate_script(<<~JS)
       (() => {
-        const alle = [...document.querySelectorAll("[data-hilfe-schluessel='real_estate.fields.label']")];
+        const alle = [...document.querySelectorAll("[data-hilfe-schluessel='tasks.list_search_placeholder']")];
         return alle.findIndex((el) => el.classList.contains('hilfe-gezeigt'));
       })()
     JS
@@ -56,8 +56,8 @@ class HilfeRueckweg1716Test < ApplicationSystemTestCase
     assert_empty leuchtend, "ohne Umschalt leuchtet nichts"
 
     taste("keydown")
-    assert_equal ["real_estate.fields.label"], leuchtend,
-                 "die Beschriftung auf der Grundstücks-Card muss leuchten — einmal, auch bei zwei Erwähnungen"
+    assert_equal ["tasks.list_search_placeholder"], leuchtend,
+                 "die Stelle auf der Nachbar-Card muss leuchten — einmal, auch bei zwei Erwähnungen"
 
     taste("keyup")
     assert_empty leuchtend

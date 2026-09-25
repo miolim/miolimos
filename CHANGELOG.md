@@ -17,6 +17,23 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Forms open inside the card instead of floating above it (#1720, from immoOS
+  #1717). New building blocks: `shared/section_header` takes a `formular:`
+  that unfolds under the heading, `shared/bereich_formular(_knopf)` does the
+  same for list headers, and `shared/aufklapp_knopf` + `shared/aufklapp_panel`
+  connect a button anywhere in a card to its panel. Converted: adding an inbox
+  entry, importing into a topic, adding a child node in the work tree,
+  creating a task from an awaiting, creating an awaiting from a mail, and
+  completing a contact from a URL or pasted text. The help pointer opens a
+  folded form before it highlights.
+- The help card tells administrators when a text only exists on this instance
+  or was changed here (#1720, from immoOS #1666), `:ui:` markers also render
+  controls that have no symbol (#1720, from immoOS #1683), the labelling mode
+  names a tab instead of its bare symbol, every settings card has its own help
+  entry (#1720, from immoOS #1688), and holding Shift highlights the places
+  the open help mentions — Shift+click jumps to the mention (#1720, from
+  immoOS #1716).
+
 - Letters and NDAs can name a signatory (#1692). When the issuer is an
   organisation, a “Signatory” field offers the people affiliated with it
   together with their position (one click sets both), or any person can be
@@ -41,6 +58,22 @@ release is cut, this section is renamed to the new version and a fresh
   no “Save” button.
 
 ### Fixed
+
+- Marker symbols in help texts are coloured again in reading mode (#1720,
+  from immoOS #1711): a later `color: inherit` cancelled the indigo.
+- Help opened from the question mark follows the tab again (#1720, from
+  immoOS #1686) — the button's key carries the tab after the first click.
+- The help pointer no longer highlights the wrong card (#1720, from immoOS
+  #1716): each search stage now runs across all cards before the next,
+  weaker one; with a list open next to the card, a plain word in that list
+  used to win against the heading carrying the key.
+- A 404 under `/assets/` is sent with `no-store` (#1720, from immoOS #1718).
+  Without a cache header a CDN applies its own browser TTL, so a file that
+  is missing for a moment — `bin/deploy` clears `public/assets` before
+  precompiling — stays missing in the browser for hours.
+- The portal button on a committed version says whether the version is
+  already in the portal (#1720, reported as immoOS #1719): `title:` was
+  given twice, so the visible caption was lost.
 
 - The sender line of the letterhead no longer breaks between street and
   house number or between postcode and city (#1693); it wraps only at the

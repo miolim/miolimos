@@ -543,4 +543,37 @@ class Inbox::Processors::WebClipTest < ActiveSupport::TestCase
     assert_includes body, "Der Untertitel", "der Untertitel ist Inhalt, kein Beiwerk"
     assert_includes body, "Der Fliesstext"
   end
+  # #1727 (Fund neben Hans' Meldung #1727): Ein Web-Clip auf ein PDF endete mit
+  # „invalid byte sequence in UTF-8" — eine Meldung, aus der niemand schließen
+  # kann, was zu tun ist. Und kaputte Bytes in einer echten Seite sollen den
+  # Clip nicht abbrechen.
+  test "#1727: Web-Clip auf ein PDF sagt, dass die Adresse keine Webseite liefert" do
+    antwort = SafeHttp::Antwort.new(body: "%PDF-1.7\x80\x81", uri: URI.parse("https://example.org/x.pdf"),
+                                    content_type: "application/pdf")
+    mit_safe_http(antwort) do
+      fehler = assert_raises(RuntimeError) { @proc.send(:fetch_html, "https://example.org/x.pdf") }
+      assert_match(/application\/pdf/, fehler.message)
+      assert_match(/HTML/, fehler.message)
+    end
+  end
+
+  test "#1727: kaputte Bytes in einer HTML-Seite brechen den Clip nicht ab" do
+    antwort = SafeHttp::Antwort.new(body: (+"<title>Hallo \xC3\x28 Welt</title>").force_encoding("ASCII-8BIT"),
+                                    uri: URI.parse("https://example.org/x"), content_type: "text/html; charset=utf-8")
+    mit_safe_http(antwort) do
+      html = @proc.send(:fetch_html, "https://example.org/x")
+      assert html.valid_encoding?, "der Text muss danach gültiges UTF-8 sein"
+      assert_equal "Hallo ( Welt", @proc.send(:extract_title, html).sub("  ", " ")
+    end
+  end
+
+  # Ersetzt SafeHttp.get für den Block (kein minitest/mock, #1675-Lektion).
+  def mit_safe_http(antwort)
+    SafeHttp.singleton_class.send(:alias_method, :echtes_get, :get)
+    SafeHttp.define_singleton_method(:get) { |*, **| antwort }
+    yield
+  ensure
+    SafeHttp.define_singleton_method(:get, SafeHttp.method(:echtes_get).unbind)
+    SafeHttp.singleton_class.send(:remove_method, :echtes_get)
+  end
 end

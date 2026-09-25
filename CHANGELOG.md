@@ -66,6 +66,9 @@ release is cut, this section is renamed to the new version and a fresh
   resolver; since 0.7.0 the fetch bound to that first address and failed with
   `ENETUNREACH`. Checked addresses are now tried in turn, IPv4 first — only a
   connection failure moves on, a server's answer always counts.
+- A web clip of an address that serves a PDF or an image now says so instead
+  of failing with “invalid byte sequence in UTF-8” (#1727); broken bytes in a
+  real page are scrubbed rather than breaking the clip.
 - Marker symbols in help texts are coloured again in reading mode (#1720,
   from immoOS #1711): a later `color: inherit` cancelled the indigo.
 - Help opened from the question mark follows the tab again (#1720, from

@@ -112,9 +112,18 @@ module Inbox
       # #1675: über SafeHttp — interne Adressen gesperrt (auch als Ziel einer
       # Weiterleitung), Größengrenze, relative Weiterleitungen (#1462) aufgelöst.
       def fetch_html(url, max_redirects: 5)
-        SafeHttp.get(url, headers: { "User-Agent" => "miolimOS/1.0 (+webclip)" },
-                     open_timeout: 5, read_timeout: 10, max_redirects: max_redirects)
-                .body.force_encoding("UTF-8")
+        antwort = SafeHttp.get(url, headers: { "User-Agent" => "miolimOS/1.0 (+webclip)" },
+                               open_timeout: 5, read_timeout: 10, max_redirects: max_redirects)
+        # #1727 (Fund neben Hans' Meldung): Zeigt die Adresse auf ein PDF oder
+        # ein Bild, kam „invalid byte sequence in UTF-8" aus der Textsuche —
+        # eine Fehlermeldung, die nichts sagt. Jetzt sagt sie, was los ist.
+        art = antwort.content_type.to_s.split(";").first.to_s.strip
+        if art.present? && !art.start_with?("text/", "application/xhtml")
+          raise "Die Adresse liefert #{art}, keine Webseite — ein Web-Clip braucht HTML."
+        end
+        # Ein Server darf trotz text/html kaputte Bytes schicken; `scrub` wirft
+        # sie weg, statt später irgendwo mitten im Text zu scheitern.
+        antwort.body.force_encoding("UTF-8").scrub("")
       rescue SafeHttp::Error => e
         raise e.message
       end

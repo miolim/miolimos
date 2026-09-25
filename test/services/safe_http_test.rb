@@ -26,6 +26,47 @@ class SafeHttpTest < ActiveSupport::TestCase
     end
   end
 
+  # Ersetzt die Auflösung für den Block — ohne minitest/mock (#1675-Lektion).
+  def mit_adressen(adressen)
+    SafeHttp.singleton_class.send(:alias_method, :echtes_pruefe_ziel!, :pruefe_ziel!)
+    SafeHttp.define_singleton_method(:pruefe_ziel!) { |_host| adressen }
+    yield
+  ensure
+    SafeHttp.define_singleton_method(:pruefe_ziel!, SafeHttp.method(:echtes_pruefe_ziel!).unbind)
+    SafeHttp.singleton_class.send(:remove_method, :echtes_pruefe_ziel!)
+  end
+
+  # #1727 (Hans: „Errno::ENETUNREACH … 2606:4700:4401::6812:2418"): Viele Namen
+  # lösen auf IPv6 UND IPv4 auf, und der Auflöser nennt IPv6 zuerst. Hat die
+  # Maschine keine IPv6-Route, scheiterte der ganze Abruf — obwohl die Seite
+  # über IPv4 erreichbar ist.
+  test "#1727: IPv4 zuerst, und eine nicht erreichbare Adresse blockiert den Abruf nicht" do
+    assert_equal ["93.184.216.34", "2606:2800:220:1::1"],
+                 SafeHttp.send(:sortiert, ["2606:2800:220:1::1", "93.184.216.34"]),
+                 "IPv4 wird zuerst probiert"
+
+    mit_server do |basis|
+      port = URI.parse(basis).port
+      # Erste Adresse ist eine Dokumentations-Adresse ohne Route, zweite der
+      # Testserver — der Abruf muss trotzdem gelingen.
+      mit_adressen(["2001:db8::1", "127.0.0.1"]) do
+        SafeHttp.intern_erlaubt do
+          antwort = SafeHttp.get("http://127.0.0.1:#{port}/seite", open_timeout: 2)
+          assert_includes antwort.body, "Hallo"
+        end
+      end
+    end
+  end
+
+  test "#1727: ist keine Adresse erreichbar, sagt der Fehler genau das" do
+    mit_adressen(["2001:db8::1"]) do
+      SafeHttp.intern_erlaubt do
+        fehler = assert_raises(SafeHttp::Error) { SafeHttp.get("http://example.invalid/x", open_timeout: 2) }
+        assert_match(/nicht erreichbar/, fehler.message)
+      end
+    end
+  end
+
   test "oeffentliche Adressen gelten nicht als gesperrt" do
     refute SafeHttp.gesperrt?("93.184.216.34")
     refute SafeHttp.gesperrt?("2606:2800:220:1:248:1893:25c8:1946")

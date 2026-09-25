@@ -61,19 +61,31 @@ class SafeHttp
       raise Error, "Zu viele Redirects für #{url}"
     end
 
-    # Die öffentliche IP, mit der verbunden werden darf — oder Blocked.
+    # Die öffentlichen IPs, mit denen verbunden werden darf — oder Blocked.
+    #
+    # #1727 (Hans: „Errno::ENETUNREACH … 2606:4700:4401::6812:2418"): Es wird
+    # die LISTE geliefert, nicht die erste Adresse. Viele Namen lösen auf IPv6
+    # UND IPv4 auf, und der Auflöser nennt IPv6 zuerst; hat die Maschine keine
+    # IPv6-Route, scheiterte der Abruf, obwohl die Seite über IPv4 erreichbar
+    # ist. Ein gewöhnlicher Browser probiert der Reihe nach — das tun wir auch
+    # (anfrage), IPv4 zuerst, weil hier genau daran gescheitert wurde.
     def pruefe_ziel!(host)
       adressen = begin
-        IPAddr.new(host) && [host]
+        IPAddr.new(host) && [ host ]
       rescue IPAddr::InvalidAddressError
         Resolv.getaddresses(host)
       end
       raise Error, "Adresse nicht auflösbar: #{host}" if adressen.empty?
-      return adressen.first if Thread.current[:safe_http_intern]
+      return sortiert(adressen) if Thread.current[:safe_http_intern]
 
       verboten = adressen.find { |a| gesperrt?(a) }
       raise Blocked, "#{host} zeigt auf eine interne Adresse (#{verboten}) und wird nicht abgerufen" if verboten
-      adressen.first
+      sortiert(adressen)
+    end
+
+    # IPv4 zuerst, sonst die Reihenfolge des Auflösers (#1727).
+    def sortiert(adressen)
+      adressen.partition { |a| a.to_s.include?(".") && !a.to_s.include?(":") }.flatten
     end
 
     def gesperrt?(adresse)
@@ -97,10 +109,29 @@ class SafeHttp
       raise Error, "Ungültige Adresse: #{e.message}"
     end
 
+    # #1727: Adressen der Reihe nach probieren. Weiter geht es nur bei einem
+    # VERBINDUNGS-Fehler (keine Route, abgewiesen, Zeitüberschreitung beim
+    # Verbinden) — antwortet der Server, zählt seine Antwort, auch eine schlechte.
+    VERBINDUNG_GESCHEITERT = [ Errno::ENETUNREACH, Errno::EHOSTUNREACH, Errno::ECONNREFUSED,
+                               Errno::ENETDOWN, Errno::EADDRNOTAVAIL, Net::OpenTimeout,
+                               SocketError ].freeze
+
     def anfrage(uri, headers, open_timeout, read_timeout, max_bytes)
       host = uri.host.to_s.delete_prefix("[").delete_suffix("]")
+      adressen = pruefe_ziel!(host)            # nur GEPRÜFTE Adressen
+      letzter = nil
+      adressen.each_with_index do |adresse, i|
+        return versuch(uri, host, adresse, headers, open_timeout, read_timeout, max_bytes)
+      rescue *VERBINDUNG_GESCHEITERT => e
+        letzter = e
+        Rails.logger.info("SafeHttp: #{host} über #{adresse} nicht erreichbar (#{e.class}); nächste Adresse") if i + 1 < adressen.size
+      end
+      raise Error, "#{host} ist nicht erreichbar (#{letzter&.class}: #{letzter&.message})"
+    end
+
+    def versuch(uri, host, adresse, headers, open_timeout, read_timeout, max_bytes)
       http = Net::HTTP.new(host, uri.port)
-      http.ipaddr       = pruefe_ziel!(host)   # mit der GEPRÜFTEN Adresse verbinden
+      http.ipaddr       = adresse
       http.use_ssl      = uri.scheme == "https"
       http.open_timeout = open_timeout
       http.read_timeout = read_timeout

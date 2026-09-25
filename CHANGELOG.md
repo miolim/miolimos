@@ -61,6 +61,11 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Fetching a web address falls back to IPv4 when the machine has no IPv6
+  route (#1727). Names that resolve to both are listed IPv6-first by the
+  resolver; since 0.7.0 the fetch bound to that first address and failed with
+  `ENETUNREACH`. Checked addresses are now tried in turn, IPv4 first — only a
+  connection failure moves on, a server's answer always counts.
 - Marker symbols in help texts are coloured again in reading mode (#1720,
   from immoOS #1711): a later `color: inherit` cancelled the indigo.
 - Help opened from the question mark follows the tab again (#1720, from

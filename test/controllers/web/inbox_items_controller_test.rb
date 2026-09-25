@@ -239,7 +239,10 @@ class InboxItemsControllerTest < ActionDispatch::IntegrationTest
     topic = Topic.create!(name: "Import-Thema", slug: "import-#{SecureRandom.hex(3)}", creator: @hans)
     get "/topics/#{topic.slug}/list_card"
     assert_response :success
-    assert_includes @response.body, "data-topic-inbox-import"
+    # #1720 (aus immoOS #1717): Das Formular ist kein Popover mehr, sondern
+    # klappt unter der Werkzeugleiste in der Card auf.
+    assert_includes @response.body, %Q(id="topic_inbox_import_#{topic.id}")
+    assert_includes @response.body, "data-bereich-formular"
     assert_includes @response.body, %Q(value="#{topic.slug}")
     refute_includes @response.body, %Q(<span class="text-xs font-mono text-slate-500 mr-1">#{topic.slug}</span>)
 

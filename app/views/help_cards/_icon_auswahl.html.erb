@@ -24,11 +24,12 @@
 
   <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide pt-1"><%= t("hilfe.icons.bedienelemente") %></div>
   <div class="flex flex-wrap gap-1">
-    <%# #1677: Upstream führt im Katalog auch Bedienelemente OHNE Symbol (reine
-        Textknöpfe) — die lassen sich nicht als Symbol zitieren und fehlen hier. %>
+    <%# immoOS #1683: Der Katalog führt auch Bedienelemente OHNE Symbol (reine
+        Textknöpfe). Sie stehen hier mit ihrem Namen — der Marker rendert sie
+        ebenso (MarkdownHelper#hilfe_ui_text). Bis #1683 fehlten sie in der
+        Auswahl UND blieben im Text als Rohform stehen. %>
     <% UiElemente.elemente.each do |schluessel, eintrag| %>
-      <% next if eintrag[:icon].blank? %>
-      <% beschriftung = t(eintrag[:label], default: schluessel) %>
+      <% beschriftung = t(eintrag[:label].to_s, default: schluessel) %>
       <button type="button" data-icon-picker-target="eintrag"
               data-marker=":ui:<%= schluessel %>:"
               data-suchtext="<%= "#{schluessel} #{beschriftung}".downcase %>"
@@ -37,7 +38,7 @@
               class="flex items-center gap-1 px-1.5 py-1 rounded border border-slate-200
                      bg-white hover:bg-sky-50 hover:border-sky-300 cursor-pointer
                      text-slate-600 text-[11px] [&_svg]:w-4 [&_svg]:h-4">
-        <%= icon(eintrag[:icon]) %><span><%= beschriftung %></span>
+        <%= icon(eintrag[:icon]) if eintrag[:icon].present? %><span><%= beschriftung %></span>
       </button>
     <% end %>
   </div>

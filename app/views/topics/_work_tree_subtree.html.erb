@@ -109,18 +109,18 @@
                       blade_link_kind_value: "tree_focus", blade_link_id_value: node.id },
               class: "shrink-0 p-1 rounded text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 bg-transparent border-0 cursor-pointer" %>
         <%# #592: Kind per Titel anlegen/verknüpfen. %>
-        <details class="relative inline-block shrink-0">
-          <%= ui_button :kind_element_anlegen, tag: :summary, size: "w-4 h-4",
-                class: "list-none px-1 text-slate-400 hover:text-emerald-700 cursor-pointer inline-flex" %>
-          <div class="absolute right-0 top-5 z-30 bg-white border border-slate-200 rounded shadow-lg p-2 w-56">
-            <%= form_with url: topic_work_nodes_path(topic.slug), method: :post, local: false do %>
-              <%= hidden_field_tag :parent_id, node.id %>
-              <%= text_field_tag :title, nil, placeholder: t("topics.node_title_placeholder"),
-                    autocomplete: "off", list: "tree-ki-suggestions-#{topic.id}",
-                    class: "w-full text-xs rounded border border-slate-200 px-2 py-1" %>
-            <% end %>
-          </div>
-        </details>
+        <%# #1720 (aus immoOS #1717): klappt IN der Card auf statt als Popup darüber. %>
+        <% kind_panel = capture do %>
+          <%= form_with url: topic_work_nodes_path(topic.slug), method: :post, local: false do %>
+            <%= hidden_field_tag :parent_id, node.id %>
+            <%= text_field_tag :title, nil, placeholder: t("topics.node_title_placeholder"),
+                  autocomplete: "off", list: "tree-ki-suggestions-#{topic.id}",
+                  class: "w-full text-xs rounded border border-slate-200 px-2 py-1" %>
+          <% end %>
+        <% end %>
+        <%= render "shared/aufklapp_knopf", knopf: :kind_element_anlegen, ziel: "kind_form_#{node.id}",
+              class: "px-1 text-slate-400 hover:text-emerald-700 bg-transparent border-0 cursor-pointer inline-flex shrink-0" %>
+        <%= render "shared/aufklapp_panel", id: "kind_form_#{node.id}", inhalt: kind_panel, klick_stoppen: true %>
         <%= ui_button :knoten_entfernen, size: "w-3.5 h-3.5",
               data: { action: "click->work-tree#remove" },
               class: "shrink-0 p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" %>

@@ -120,18 +120,8 @@ module HelpCardSync
 
     HelpCard.where.not(program_body: [nil, ""]).order(:key).each do |karte|
       gesehen << karte.key
-      pfad = verzeichnis.join(dateiname(karte.key))
-      unless pfad.exist?
-        bericht[:nur_datenbank] << karte.key
-        next
-      end
-      next if pfad.read.strip == karte.program_body.to_s.strip
-
-      if digest(karte.program_body) == karte.program_digest
-        bericht[:programm_neuer] << karte.key
-      else
-        bericht[:vor_ort_geaendert] << karte.key
-      end
+      fall = stand(karte)
+      bericht[fall] << karte.key if fall
     end
 
     dateien.each do |pfad|
@@ -140,6 +130,26 @@ module HelpCardSync
     end
     bericht
   end
+
+  # immoOS #1666 (Hans: „a) bitte"): derselbe Befund für EINE Karte — die
+  # Hilfe-Card zeigt ihn Administratoren an Ort und Stelle. Wer den Text
+  # schreibt, sieht damit sofort, dass er noch nicht bei den anderen Instanzen
+  # ist; die Abfrage oben hängt an den Läufen des Agenten, dieser Hinweis nicht.
+  #
+  # → :vor_ort_geaendert, :nur_datenbank, :programm_neuer oder nil (einig bzw.
+  #   keine Erklärung vorhanden).
+  def self.stand(karte)
+    return nil if karte.nil? || karte.program_body.blank?
+
+    pfad = verzeichnis.join(dateiname(karte.key))
+    return :nur_datenbank unless pfad.exist?
+    return nil if pfad.read.strip == karte.program_body.to_s.strip
+
+    digest(karte.program_body) == karte.program_digest ? :programm_neuer : :vor_ort_geaendert
+  end
+
+  # Die beiden Fälle, die jemand anfassen muss.
+  HANDLUNG = %i[vor_ort_geaendert nur_datenbank].freeze
 
   # Nur die Fälle, die jemand anfassen muss.
   def self.rueckstand?

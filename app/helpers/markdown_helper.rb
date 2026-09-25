@@ -109,6 +109,14 @@ module MarkdownHelper
   def hilfe_marker_html(marker)
     if (m = ICON_MARKER_RE.match(marker))
       art, schluessel = m[1], m[2]
+      # immoOS #1683 (Hans): „:ui:liste_ansicht_umschalten: wird nicht
+      # gerendert." Der Katalog führt auch Bedienelemente OHNE Symbol — reine
+      # Textknöpfe, seit #1680 die Mehrzahl. Sie lassen sich nicht als Symbol
+      # zitieren, wohl aber mit ihrem NAMEN: So steht der Befehl im Text, wie
+      # er im Katalog heißt, und der Klick zeigt wie bei jedem :ui:-Marker auf
+      # den Knopf (`data-ui-icon` trägt jedes Bedienelement).
+      return hilfe_ui_text(schluessel) if art == "ui" && UiElemente.kennt?(schluessel) && UiElemente.icon_fuer(schluessel).blank?
+
       name  = art == "ui" ? UiElemente.icon_fuer(schluessel) : schluessel
       return nil unless name && icon_vorhanden?(name)
 
@@ -133,6 +141,15 @@ module MarkdownHelper
         %(<strong class="hilfe-bezeichnung hilfe-feld hilfe-zeigbar" #{ziel}>#{sicher}</strong>)
       end
     end
+  end
+
+  # Ein Bedienelement ohne Symbol: sein Name, gesetzt wie eine Feldbezeichnung.
+  def hilfe_ui_text(schluessel)
+    text = UiElemente.label_fuer(schluessel).presence && t(UiElemente.label_fuer(schluessel), default: "")
+    return nil if text.blank?
+
+    %(<strong class="hilfe-bezeichnung hilfe-feld hilfe-zeigbar" data-hilfe-art="ui" ) +
+      %(data-hilfe-schluessel="#{ERB::Util.html_escape(schluessel)}">#{ERB::Util.html_escape(text)}</strong>)
   end
 
   def icon_vorhanden?(name)

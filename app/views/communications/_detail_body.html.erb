@@ -13,27 +13,26 @@
           class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900 bg-transparent border-0 cursor-pointer" %>
 
     <%# Wartepunkt — Icon öffnet ein kleines Formular (Worauf? + Datum). %>
-    <details class="relative">
-      <%= ui_button :wartepunkt_aus_mail, tag: :summary,
-            class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900 cursor-pointer list-none inline-flex" %>
-      <div class="absolute z-30 right-0 mt-1 w-80 bg-white border border-slate-200 rounded shadow-lg p-3 text-left">
-        <%= form_with url: create_awaiting_communication_path(comm), method: :post, local: true, class: "space-y-2", data: { turbo_frame: "_top" } do |f| %>
-          <div>
-            <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.title_label") %></label>
-            <%= f.text_area :description, rows: 2,
-                  value: "Antwort auf: #{comm.subject.presence || t("communications.no_subject")}",
-                  class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.follow_up_at") %></label>
-            <%= f.date_field :follow_up_at, value: (Date.today + 7),
-                  class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
-          </div>
-          <%= ui_button :mail_wartepunkt_anlegen, type: :submit,
-                class: "text-xs px-3 py-1.5 rounded bg-amber-600 text-white hover:bg-amber-700 cursor-pointer" %>
-        <% end %>
-      </div>
-    </details>
+    <%# #1720 (aus immoOS #1717): klappt IN der Card auf statt als Popup darüber. %>
+    <% mail_wartepunkt = capture do %>
+      <%= form_with url: create_awaiting_communication_path(comm), method: :post, local: true, class: "space-y-2", data: { turbo_frame: "_top" } do |f| %>
+        <div>
+          <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.title_label") %></label>
+          <%= f.text_area :description, rows: 2,
+                value: "Antwort auf: #{comm.subject.presence || t("communications.no_subject")}",
+                class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.follow_up_at") %></label>
+          <%= f.date_field :follow_up_at, value: (Date.today + 7),
+                class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
+        </div>
+        <%= ui_button :mail_wartepunkt_anlegen, type: :submit,
+              class: "text-xs px-3 py-1.5 rounded bg-amber-600 text-white hover:bg-amber-700 cursor-pointer" %>
+      <% end %>
+    <% end %>
+    <%= render "shared/aufklapp_knopf", knopf: :wartepunkt_aus_mail, ziel: "comm_awaiting_form",
+          class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900 bg-transparent border-0 cursor-pointer inline-flex" %>
 
     <%# In Gmail öffnen %>
     <% if gmail %>
@@ -59,6 +58,8 @@
           title: t("communications.remove_title"),
           class: "p-1 rounded hover:bg-rose-50 hover:text-rose-700 bg-transparent border-0 cursor-pointer" %>
   </div>
+  <%# #1720: Das Formular steht unter der Knopfzeile, im Fluss der Card. %>
+  <%= render "shared/aufklapp_panel", id: "comm_awaiting_form", inhalt: mail_wartepunkt %>
 
   <%# Betreffzeile — ohne Icons (#696). %>
   <div class="flex items-start gap-3">

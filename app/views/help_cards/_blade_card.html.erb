@@ -42,6 +42,17 @@
             rows: 4, darf_schreiben: !current_actor&.guest?, frame_id: frame_id,
             leer_text: t("hilfe.notiz_leer") %>
 
+      <%# immoOS #1666 (Hans: „a) bitte"): Wer die Erklärung ändern darf, sieht
+          hier, dass sein Stand noch nicht im Programm steht — also noch nicht
+          bei den anderen Instanzen ist. Innerhalb des Frames, damit der Hinweis
+          nach dem Speichern sofort erscheint. %>
+      <% if darf_programm && HelpCardSync::HANDLUNG.include?(hilfe_stand = HelpCardSync.stand(help)) %>
+        <p data-hilfe-stand="<%= hilfe_stand %>"
+           class="text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+          <%= t("hilfe.rueckstand.#{hilfe_stand}") %>
+        </p>
+      <% end %>
+
       <%# ── Unten: die Erklärung des Programms ──────────────────────── %>
       <%= render "help_cards/bereich", help: help, bereich: "program", first: false,
             titel: t("hilfe.programm_bereich"), platzhalter: t("hilfe.programm_platzhalter"),

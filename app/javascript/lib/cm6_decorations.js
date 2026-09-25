@@ -169,7 +169,12 @@ class HilfeMarkerWidget extends WidgetType {
   toDOM() {
     const el = document.createElement("span")
     el.title = `:${this.art}:${this.schluessel}:`
-    if (this.art === "ui" || this.art === "icon") {
+    // immoOS #1683: Ein Bedienelement ohne Symbol kommt als { text } — es
+    // steht dann mit seinem Namen da, gesetzt wie eine Feldbezeichnung.
+    if (this.inhalt && typeof this.inhalt === "object") {
+      el.className = "cm6-hilfe-feld"
+      el.textContent = this.inhalt.text
+    } else if (this.art === "ui" || this.art === "icon") {
       el.className = "cm6-hilfe-symbol"
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
       svg.setAttribute("viewBox", "0 0 24 24")

@@ -1,0 +1,19 @@
+<%# #1720 (aus immoOS #1717 c)): Das Panel zu shared/aufklapp_knopf — im Fluss der Card,
+    anfangs zu. Gleiche Markierung wie das Anlege-Formular eines Bereichs
+    (`data-bereich-formular`): Abbrechen schließt mit
+    "this.closest('[data-bereich-formular]').hidden = true", und der Hilfe-Zeiger
+    klappt es auf, wenn ein Marker auf ein Feld darin zeigt.
+
+    Locals: id, inhalt (HTML), ueberschrift (optional), class (optional,
+            Abstände; Vorgabe "my-2"), daten (optional: weitere data-Attribute,
+            z. B. { soll_edit_target: "form" }),
+            klick_stoppen (true, wenn die Zeile darüber selbst beim Klick eine
+            Card öffnet — sonst öffnete jeder Klick ins Formular sie). %>
+<div id="<%= id %>" data-bereich-formular hidden <%= tag.attributes(data: local_assigns[:daten]) if local_assigns[:daten] %>
+     <%= 'onclick="event.stopPropagation()"'.html_safe if local_assigns[:klick_stoppen] %>
+     class="<%= local_assigns[:class].presence || "my-2" %> rounded border border-slate-200 bg-slate-50 p-3 text-xs text-left font-normal normal-case cursor-default">
+  <% if local_assigns[:ueberschrift].present? %>
+    <div class="font-semibold text-[13px] text-slate-700 mb-2"><%= ueberschrift %></div>
+  <% end %>
+  <%= inhalt %>
+</div>

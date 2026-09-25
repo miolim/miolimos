@@ -64,8 +64,12 @@ class HelpCardsController < ApplicationController
     # nichts (gemessen am 18.09.).
     elemente = params[:elemente].to_s.split(",").first(60).grep(UiElemente::SCHLUESSEL_RE)
 
+    # immoOS #1683: Ein Bedienelement OHNE Symbol (reiner Textknopf) zeigt der
+    # Editor mit seinem Namen — wie der Server es im Lesemodus tut.
+    ohne_symbol = elemente.select { |e| UiElemente.kennt?(e) && UiElemente.icon_fuer(e).blank? }
     render json: { symbole: namen.index_with { |n| svg_inhalt(n) }.compact,
-                   elemente: elemente.index_with { |e| svg_inhalt(UiElemente.icon_fuer(e)) }.compact }
+                   elemente: elemente.index_with { |e| svg_inhalt(UiElemente.icon_fuer(e)) }.compact,
+                   beschriftungen: ohne_symbol.index_with { |e| I18nBeschriftungen.text(UiElemente.label_fuer(e)) }.compact }
   end
 
   # GET /help/:key/card

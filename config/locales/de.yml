@@ -571,6 +571,15 @@ de:
     spine_leer: "Hilfe — noch nichts hinterlegt"
     spine_vorhanden: "Hilfe zu dieser Karte"
     bezug_mit_reiter: "%{art} · Reiter %{reiter}"
+    # #1720 (aus immoOS #1688): Jede Einstellungs-Card hat ihre eigene Hilfe —
+    # so heißt sie im Titel.
+    bezug_einstellung: "%{art} · %{seite}"
+    bezug_einstellung_unterseite: "%{art} · %{seite} (Einzelansicht)"
+    # #1720 (aus immoOS #1666): Hinweis in der Hilfe-Card, nur für Administratoren
+    # (HelpCardSync.stand).
+    rueckstand:
+      vor_ort_geaendert: "Vor Ort geändert – dieser Stand ist noch nicht im Programm und damit noch nicht auf den anderen Instanzen."
+      nur_datenbank: "Nur auf dieser Instanz – diese Erklärung ist noch nicht ins Programm übernommen; die anderen Instanzen kennen sie nicht."
     # Wie die Karten-Art in der Hilfe heißt. Fehlt ein Eintrag, steht dort die
     # technische Art — ein Fork ergänzt hier seine eigenen Karten.
     arten:
@@ -2739,6 +2748,9 @@ de:
     search:  "Suchen"
 
   shared:
+    # #1720 (aus immoOS #1717): Titel des aufklappbaren Anlege-Formulars eines
+    # Bereichs (shared/bereich_formular).
+    bereich_hinzufuegen: "%{bereich} hinzufügen"
     preview:
       label: "👁 Vorschau:"
       readonly: "Du siehst miolimOS als %{name} — nur lesen."

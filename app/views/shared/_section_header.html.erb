@@ -10,7 +10,15 @@
                capture erzeugtes grünes Plus / Formular), rechts ausgerichtet
       first  — true beim ersten Bereich eines Tabs (kein Trenner darüber)
       meta   — optionales Inline-HTML direkt nach dem Titel/Zähler (links,
-               z. B. Flächen-Aufschlüsselung, Status-Badge) %>
+               z. B. Flächen-Aufschlüsselung, Status-Badge)
+      formular        — #1720: das Anlege-Formular des Bereichs (per capture).
+                        Es klappt UNTER dem Titel auf und schiebt den Inhalt
+                        nach unten, statt als Popover darüberzuliegen.
+      formular_knopf  — Katalog-Schlüssel des grünen Plus (ui_button)
+      formular_titel  — Bereichsname in „… hinzufügen" (Vorgabe: title)
+      formular_ueberschrift — freie Überschrift statt „… hinzufügen" (#1717 c,
+                        z. B. „Adresse bearbeiten")
+      formular_offen  — true: das Formular steht offen (Fehlermeldung darin) %>
 <% unless local_assigns[:first] %>
   <hr class="border-slate-300 my-3">
 <% end %>
@@ -19,14 +27,31 @@
     „Adresse"); von außen sind sie nicht zu unterscheiden. Für den
     Beschriftungs-Modus steht der Schlüssel deshalb im Markup — geraten wird
     nur noch dort, wo er fehlt. %>
-<div class="flex items-center gap-2 mb-2">
+<%# #1720: data-bereich-kopf — das Plus findet darüber sein Formular (das
+    nächste Geschwister). %>
+<div class="flex items-center gap-2 mb-2" data-bereich-kopf>
   <h3 class="font-semibold text-[15px] text-slate-800 leading-tight"
       <%= tag.attributes("data-i18n-key": local_assigns[:i18n_key]) if local_assigns[:i18n_key].present? %>><%= title %></h3>
   <% if local_assigns[:count].present? || local_assigns[:count] == 0 %>
     <span class="text-slate-400 tabular-nums text-sm">(<%= count %>)</span>
   <% end %>
   <% if local_assigns[:meta].present? %><%= meta %><% end %>
-  <% if local_assigns[:add].present? %>
-    <div class="ml-auto flex items-center"><%= add %></div>
+  <% if local_assigns[:add].present? || local_assigns[:formular].present? %>
+    <div class="ml-auto flex items-center gap-1">
+      <%= add if local_assigns[:add].present? %>
+      <% if local_assigns[:formular].present? %>
+        <%= render "shared/bereich_formular_knopf", knopf: formular_knopf %>
+      <% end %>
+    </div>
   <% end %>
 </div>
+<%# #1720 (aus immoOS #1717; Hans dort): „Diese Pop-Up Formulare sind schwierig mit der
+    Hilfe-Card anzusprechen. Sollten wir einen grundsätzlich anderen Weg für die
+    Formulare wählen, etwa als aufklappbaren Teil der Card selbst?" — Das
+    Formular steht im Fluss der Card (wie die Zahlungsregeln, #1568): Es
+    verdeckt nichts, verschwindet nicht hinter der nächsten Card (#1200), geht
+    beim Wegklicken nicht zu, und der Hilfe-Zeiger kann es aufklappen. %>
+<% if local_assigns[:formular].present? %>
+  <%= render "shared/bereich_formular", titel: local_assigns[:formular_titel].presence || title, formular: formular,
+        ueberschrift: local_assigns[:formular_ueberschrift], offen: local_assigns[:formular_offen] %>
+<% end %>

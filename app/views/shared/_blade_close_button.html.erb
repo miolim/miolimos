@@ -19,6 +19,10 @@
 <%# #1032 (Hans): Desktop-Klick öffnet ein Menü (Diese Card schließen /
     Diese Card und alle rechts davon schließen); mobil schließt der Klick
     weiterhin direkt. Beides in blade-stack#closeCardMenu. %>
+<%# immoOS #1708 (Hans): das Fragezeichen zwischen Verlauf und Schließen-Kreuz,
+    gleich groß und gleich weit wie die beiden (w-4, mb-1, p-0.5). Nur Spines,
+    die ihre Stack-Kennung mitgeben, tragen es (die Neu-Card nicht). %>
+<%= hilfe_spine_button(local_assigns[:stack_id]) if local_assigns[:stack_id].present? %>
 <%= ui_button :karte_schliessen, size: "w-4 h-4",
       "aria-label": t("shared.close_button.close"),
       data: { action: "click->blade-stack#closeCardMenu" },

@@ -48,6 +48,7 @@ export default class extends Controller {
     // auf einer verborgenen Stelle sieht aus wie gar keine. Also erst den
     // Reiter öffnen, in dem die Stelle liegt.
     this._reiterOeffnen(ziel)
+    this._aufklappen(ziel)
     ziel.scrollIntoView({ block: "center", behavior: "smooth" })
     ziel.classList.add("hilfe-gezeigt")
     clearTimeout(this._timer)
@@ -78,6 +79,23 @@ export default class extends Controller {
     window.Stimulus?.getControllerForElementAndIdentifier(wurzel, "simple-tabs")?.zeige(panel.dataset.name)
   }
 
+  // #1720 (aus immoOS #1717; Hans dort): „Diese Pop-Up Formulare sind schwierig mit der
+  // Hilfe-Card anzusprechen." Zeigt ein Marker auf ein Feld in einem
+  // zugeklappten Anlege-Formular (shared/section_header formular:) oder in
+  // einem geschlossenen Popup (<details>), wird es erst geöffnet — wie ein
+  // verborgener Reiter. Eine Markierung auf Unsichtbarem sieht aus wie keine.
+  _aufklappen(el) {
+    const formular = el.closest?.("[data-bereich-formular]")
+    if (formular) formular.hidden = false
+    // Zeigt der Marker auf das Plus selbst (das <summary>), bleibt das Popup zu —
+    // gemeint ist der Knopf, nicht sein Formular.
+    let details = el.closest?.("details:not([open])")
+    while (details) {
+      if (!el.closest("summary")?.parentElement?.isSameNode(details)) details.open = true
+      details = details.parentElement?.closest("details:not([open])")
+    }
+  }
+
   // #1658 R16 (Hans): „Wenn es zwei identische Icons auf einer Karte gibt, kann
   // nicht das spezifische hervorgehoben werden … Wenn man in der Hilfe auf
   // eines klickt, wird nichts hervorgehoben." Sichtbares zuerst: Von mehreren
@@ -89,10 +107,105 @@ export default class extends Controller {
     return el.getClientRects().length > 0
   }
 
+  // immoOS #1716 (Hans): „Wenn die Hilfe Card geöffnet ist, bekommen alle
+  // Marker, die in der Hilfe-Card erwähnt werden, einen leichten blauen
+  // Hintergrundschatten, wenn ich die UMSCHALT-Taste gedrückt halte. Dann kann
+  // ich diese Marker auf der Inhalts-Card anklicken und sie werden auf der
+  // Hilfe-Card entsprechend in den Fokus gescrollt und gehighlighted."
+  //
+  // Die Rückrichtung ist dieselbe Suche wie `zeigen`, nur für alle Marker auf
+  // einmal. Umschalt+Klick ist sonst das Öffnen-Menü (#1674) — auf einem
+  // leuchtenden Element gewinnt der Sprung in die Hilfe (Hans: „Dann a) bitte").
+  // Deshalb hängen Maus und Klick am WINDOW in der Capture-Phase: Sie kommen
+  // vor jedem Handler der Card an.
+  connect() {
+    this._tasteRunter = (e) => {
+      if (e.key === "Shift" && !e.repeat && !this._inEingabe(e.target)) this._rueckwegAn()
+    }
+    this._tasteHoch = (e) => { if (e.key === "Shift") this._rueckwegAus() }
+    this._fensterWeg = () => this._rueckwegAus()
+    // Umschalt+Maus zieht sonst eine Textauswahl auf — das geschieht schon beim
+    // Drücken, nicht erst beim Klick (#1509).
+    this._mausRunter = (e) => {
+      if (!this._rueckwegZiel(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    this._klick = (e) => {
+      const ziel = this._rueckwegZiel(e)
+      if (!ziel) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      this._inDerHilfeZeigen(ziel)
+    }
+    document.addEventListener("keydown", this._tasteRunter, true)
+    document.addEventListener("keyup", this._tasteHoch, true)
+    window.addEventListener("blur", this._fensterWeg)
+    window.addEventListener("mousedown", this._mausRunter, true)
+    window.addEventListener("click", this._klick, true)
+  }
+
   // Wird die Hilfe-Card geschlossen, darf draußen nichts markiert bleiben.
   disconnect() {
     clearTimeout(this._timer)
     this._aufraeumen()
+    this._rueckwegAus()
+    document.removeEventListener("keydown", this._tasteRunter, true)
+    document.removeEventListener("keyup", this._tasteHoch, true)
+    window.removeEventListener("blur", this._fensterWeg)
+    window.removeEventListener("mousedown", this._mausRunter, true)
+    window.removeEventListener("click", this._klick, true)
+  }
+
+  // Beim Tippen ist Umschalt die Großschreibung, kein Befehl.
+  _inEingabe(el) {
+    return !!el?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']")
+  }
+
+  // Jedes sichtbare Ziel bekommt den Schein; gemerkt wird, welche Marker der
+  // Hilfe es erwähnen — ein Symbol kann an mehreren Stellen im Text stehen.
+  _rueckwegAn() {
+    this._rueckwegAus()
+    const ziele = new Map()
+    this.element.querySelectorAll("[data-hilfe-schluessel]").forEach((marker) => {
+      const ziel = this._finden(marker.dataset.hilfeArt, marker.dataset.hilfeSchluessel,
+                                marker.textContent.trim())
+      // Was man nicht sieht (anderer Reiter), leuchtet nicht — erwähnt die
+      // Hilfe den Reiter selbst, leuchtet eben der.
+      if (!ziel || !this._sichtbar(ziel)) return
+      if (!ziele.has(ziel)) ziele.set(ziel, [])
+      ziele.get(ziel).push(marker)
+    })
+    ziele.forEach((_, ziel) => ziel.classList.add("hilfe-rueckweg"))
+    this._ziele = ziele
+  }
+
+  _rueckwegAus() {
+    this._ziele?.forEach((_, ziel) => ziel.classList.remove("hilfe-rueckweg"))
+    this._ziele = null
+  }
+
+  // Das leuchtende Element DIESER Hilfe unter dem Mauszeiger — nur mit Umschalt.
+  _rueckwegZiel(e) {
+    if (!e.shiftKey || !this._ziele || e.button !== 0) return null
+    let el = e.target?.closest?.(".hilfe-rueckweg")
+    while (el && !this._ziele.has(el)) el = el.parentElement?.closest(".hilfe-rueckweg")
+    return el
+  }
+
+  // Ein weiterer Klick auf dasselbe Ziel springt zur nächsten Erwähnung.
+  _inDerHilfeZeigen(ziel) {
+    const marker = this._ziele.get(ziel)
+    this._stelle = this._stelle || new WeakMap()
+    const i = this._stelle.get(ziel) || 0
+    this._stelle.set(ziel, (i + 1) % marker.length)
+
+    this._aufraeumen()
+    const stelle = marker[i % marker.length]
+    stelle.scrollIntoView({ block: "center", behavior: "smooth" })
+    stelle.classList.add("hilfe-gezeigt")
+    clearTimeout(this._timer)
+    this._timer = setTimeout(() => this._aufraeumen(), this.dauerValue)
   }
 
   // Kurze Meldung im Toast-Stapel — dasselbe Muster wie im Beschriftungs-Modus.

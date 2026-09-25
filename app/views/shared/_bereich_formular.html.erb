@@ -1,0 +1,22 @@
+<%# #1720 (aus immoOS #1717; Hans dort): „Diese Pop-Up Formulare sind schwierig mit der
+    Hilfe-Card anzusprechen. Sollten wir einen grundsätzlich anderen Weg für die
+    Formulare wählen, etwa als aufklappbaren Teil der Card selbst?" — Das
+    Anlege-Formular steht im Fluss der Card (wie die Zahlungsregeln, #1568): Es
+    verdeckt nichts, verschwindet nicht hinter der nächsten Card (#1200), geht
+    beim Wegklicken nicht zu, und der Hilfe-Zeiger kann es aufklappen.
+
+    Steht DIREKT hinter dem Kopf mit `data-bereich-kopf`; dessen Plus
+    (shared/bereich_formular_knopf) klappt es auf und zu. Abbrechen im Formular:
+    onclick "this.closest('[data-bereich-formular]').hidden = true".
+
+    Locals: titel (Bereichsname für „… hinzufügen"), formular (HTML),
+            ueberschrift (optional: freie Überschrift statt „… hinzufügen",
+            z. B. „Adresse bearbeiten"), offen (true: steht offen, etwa nach
+            einer abgelehnten Eingabe — sonst sähe man die Meldung nicht). %>
+<div data-bereich-formular <%= "hidden" unless local_assigns[:offen] %>
+     class="mb-3 rounded border border-slate-200 bg-slate-50 p-3 text-xs">
+  <div class="font-semibold text-[13px] text-slate-700 mb-2">
+    <%= local_assigns[:ueberschrift].presence || t("shared.bereich_hinzufuegen", bereich: titel) %>
+  </div>
+  <%= formular %>
+</div>

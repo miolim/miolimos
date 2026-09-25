@@ -131,25 +131,25 @@
         ✓ <%= t("awaitings.resolve") %>
       <% end %>
 
-      <details class="relative">
-        <%= ui_button :wartepunkt_aufgabe_erstellen, tag: :summary,
-              class: "text-xs rounded bg-slate-700 text-white px-3 py-1.5 hover:bg-slate-800 cursor-pointer list-none" do %>
-          + <%= t("awaitings.create_task") %>
+      <%# #1720 (aus immoOS #1717): klappt IN der Card auf statt als Popup darüber. %>
+      <% folgeaufgabe = capture do %>
+        <%= form_with url: create_task_awaiting_path(awaiting), method: :post, local: true,
+              data: { turbo_frame: "_top" }, class: "space-y-2" do |f| %>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.new_task_title") %></label>
+            <%= f.text_field :title, autofocus: true, required: true,
+                  value: "Folgeaufgabe: #{awaiting.title.truncate(40)}",
+                  class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
+          </div>
+          <%= ui_button :wartepunkt_aufgabe_anlegen, type: :submit,
+                class: "text-xs px-3 py-1.5 rounded bg-slate-700 text-white hover:bg-slate-800 cursor-pointer" %>
         <% end %>
-        <div class="absolute z-10 left-0 mt-1 w-80 bg-white border border-slate-200 rounded shadow-lg p-3">
-          <%= form_with url: create_task_awaiting_path(awaiting), method: :post, local: true,
-                data: { turbo_frame: "_top" }, class: "space-y-2" do |f| %>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.new_task_title") %></label>
-              <%= f.text_field :title, autofocus: true, required: true,
-                    value: "Folgeaufgabe: #{awaiting.title.truncate(40)}",
-                    class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
-            </div>
-            <%= ui_button :wartepunkt_aufgabe_anlegen, type: :submit,
-                  class: "text-xs px-3 py-1.5 rounded bg-slate-700 text-white hover:bg-slate-800 cursor-pointer" %>
-          <% end %>
-        </div>
-      </details>
+      <% end %>
+      <%= render "shared/aufklapp_knopf", knopf: :wartepunkt_aufgabe_erstellen, ziel: "awaiting_task_form",
+            class: "text-xs rounded bg-slate-700 text-white px-3 py-1.5 hover:bg-slate-800 cursor-pointer border-0",
+            beschriftung: "+ #{t("awaitings.create_task")}" %>
     </div>
+    <%# #1720: Das Formular steht unter der Knopfzeile, im Fluss der Card. %>
+    <%= render "shared/aufklapp_panel", id: "awaiting_task_form", inhalt: folgeaufgabe %>
   <% end %>
 </div>

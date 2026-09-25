@@ -48,7 +48,8 @@
   <%# #919: optionale Indikatoren am Spine-Fuss, direkt UEBER dem
       Schliessen-Kreuz (z.B. Task-Entwurfs-Stift). Nicht-interaktiv. %>
   <%= local_assigns[:footer_actions] %>
-  <%# #1677 (aus immoOS #1658): das Fragezeichen — Hilfe zu dieser Karten-Art. %>
-  <%= hilfe_spine_button(stack_id) %>
-  <%= render "shared/blade_close_button" %>
+  <%# #1677 (aus immoOS #1658): das Fragezeichen — Hilfe zu dieser Karten-Art.
+      immoOS #1708 (Hans): es steht jetzt ZWISCHEN Verlauf und Schließen-Kreuz,
+      deshalb im Fuß-Partial (dort kennt man die Reihenfolge). %>
+  <%= render "shared/blade_close_button", stack_id: stack_id %>
 </aside>

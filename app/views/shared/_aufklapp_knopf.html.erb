@@ -1,0 +1,19 @@
+<%# #1720 (aus immoOS #1717 c); Hans dort: „Lassen sich die anderen Popups auch umstellen?" —
+    „Ja, wie vorgeschlagen."): Knopf, der ein Panel IN der Card auf- und
+    zuklappt (shared/aufklapp_panel mit derselben `ziel`-ID) — für Bearbeiten in
+    einer Zeile, Aktions-Dialoge und Uploads. Das Panel steht, wo es inhaltlich
+    hingehört (unter der Zeile, unter der Knopfzeile); die ID verbindet beide.
+
+    Locals: knopf (Katalog-Schlüssel), ziel (Panel-ID),
+            size (Vorgabe "w-4 h-4"), class (Vorgabe: grünes Plus-Aussehen),
+            beschriftung (optional: Block-Inhalt statt Symbol, per capture). %>
+<% klasse = local_assigns[:class].presence || "p-1 rounded text-emerald-600 hover:bg-emerald-50 bg-transparent border-0 cursor-pointer shrink-0" %>
+<% umschalten = "const f=document.getElementById('#{ziel}'); if(f){f.hidden=!f.hidden; " \
+                "if(!f.hidden){f.querySelector('input:not([type=hidden]),select,textarea')?.focus()}}" %>
+<% if local_assigns[:beschriftung].present? %>
+  <%= ui_button knopf, size: local_assigns[:size] || "w-4 h-4", onclick: umschalten, class: klasse,
+        "aria-controls": ziel do %><%= beschriftung %><% end %>
+<% else %>
+  <%= ui_button knopf, size: local_assigns[:size] || "w-4 h-4", onclick: umschalten, class: klasse,
+        "aria-controls": ziel %>
+<% end %>

@@ -8,7 +8,7 @@
 // angefragt. Ist die Antwort da, meldet ein Ereignis „neu zeichnen" — dasselbe
 // Muster wie bei den Wikilink-Titeln (`cm6:wikilink-resolved`).
 const symbole = new Map()       // Icon-Name        → SVG-Inhalt (oder null)
-const elemente = new Map()      // Bedienelement    → SVG-Inhalt (oder null)
+const elemente = new Map()      // Bedienelement    → SVG-Inhalt, { text } oder null
 const bezeichnungen = new Map() // i18n-Schlüssel   → Text (oder null)
 const laeuft = new Set()
 
@@ -40,8 +40,19 @@ export function symbol(name) {
 
 // `:ui:blade_copy:` nennt eine Funktion; welches Symbol sie trägt, weiß nur
 // das Verzeichnis auf dem Server.
+//
+// immoOS #1683: Ein Bedienelement OHNE Symbol (reiner Textknopf) liefert der
+// Server mit seinem Namen — dann steht hier `{ text }` statt des SVG-Inhalts.
 export function elementSymbol(schluessel) {
   return elemente.get(schluessel) ?? null
+}
+
+// Aus der Antwort von /help/symbole?elemente=…: Symbole als SVG-Text,
+// Textknöpfe als { text }. Eigene Funktion, damit sie sich ohne Netz prüfen lässt.
+export function elementeAuspacken(daten) {
+  const texte = Object.fromEntries(
+    Object.entries(daten.beschriftungen || {}).map(([k, text]) => [k, { text }]))
+  return { ...texte, ...(daten.elemente || {}) }
 }
 
 export function bezeichnung(key) {
@@ -60,7 +71,7 @@ export function nachladen({ symbolNamen = [], elementSchluessel = [], textSchlue
   }
   if (elementSchluessel.length) {
     holen((e) => `/help/symbole?elemente=${encodeURIComponent(e.join(","))}`,
-          elementSchluessel, elemente, (d) => d.elemente || {})
+          elementSchluessel, elemente, elementeAuspacken)
   }
   if (textSchluessel.length) {
     holen((k) => `/help/bezeichnungen?keys=${encodeURIComponent(k.join(","))}`,

@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { markerOhneNachfrage, markerArt } from "lib/hilfe_marker_fuer"
 
 // #704 (Hans, 2026-06-15): Interface-Kommunikationshilfe — ein
 // „Beschriftungs-Modus". Schalter an: Mouse-Over hebt das Element/den
@@ -128,17 +129,9 @@ export default class extends Controller {
 
   // Bedienelement, Symbol und benannte Überschrift stehen im Markup — dafür
   // braucht es niemanden.
+  // immoOS #1683: Die Reihenfolge steht an EINER Stelle (lib/hilfe_marker_fuer).
   _markerOhneNachfrage(ziel) {
-    const ui = ziel.closest?.("[data-ui-icon]") || ziel.querySelector?.("[data-ui-icon]")
-    if (ui) return `:ui:${ui.dataset.uiIcon}:`
-    const symbol = ziel.closest?.("[data-icon]") || ziel.querySelector?.("[data-icon]")
-    if (symbol) return `:icon:${symbol.dataset.icon}:`
-    // #1658 R9: Abschnittsüberschriften nennen ihren Schlüssel selbst. Der
-    // Nachschlag über den Text könnte hier nur raten — „Adresse" gibt es im
-    // Programm zweimal, und die Karte benutzt den einen, nicht den anderen.
-    const ueberschrift = ziel.closest?.("[data-i18n-key]") || ziel.querySelector?.("[data-i18n-key]")
-    if (ueberschrift) return `:${this._markerArt(ueberschrift)}:${ueberschrift.dataset.i18nKey}:`
-    return null
+    return markerOhneNachfrage(ziel)
   }
 
   // Beschriftungen: nachschlagen, gebündelt und gemerkt. Beim Überfahren
@@ -183,17 +176,12 @@ export default class extends Controller {
     // der Card kopieren kann … um sie in der Hilfe einzusetzen?" Trägt das
     // angeklickte Element ein registriertes Bedienelement-Icon, kopieren wir
     // dessen Marker statt des Beschriftungspfads — fertig zum Einfügen.
-    const iconEl = e.target.closest?.("[data-ui-icon]") || e.target.querySelector?.("[data-ui-icon]")
-    if (iconEl) { await this._fertig(`:ui:${iconEl.dataset.uiIcon}:`); return }
-
-    // #1658 R7: Symbole ohne registrierte Funktion — dann wenigstens das Bild
-    // selbst, statt auf den Beschriftungspfad zurückzufallen.
-    const symbol = e.target.closest?.("[data-icon]") || e.target.querySelector?.("[data-icon]")
-    if (symbol) { await this._fertig(`:icon:${symbol.dataset.icon}:`); return }
-
-    // #1658 R9: Überschrift mit hinterlegtem Schlüssel — exakt statt geraten.
-    const ueberschrift = e.target.closest?.("[data-i18n-key]") || e.target.querySelector?.("[data-i18n-key]")
-    if (ueberschrift) { await this._fertig(`:${this._markerArt(ueberschrift)}:${ueberschrift.dataset.i18nKey}:`); return }
+    // immoOS #1683: … in der Reihenfolge Bedienelement → benanntes Element,
+    // in dem der Klick liegt (Reiter!) → Symbol → benanntes Element darunter.
+    // Dieselbe Funktion wie beim Überfahren, damit Tooltip und Kopie nie
+    // Verschiedenes sagen.
+    const direkt = markerOhneNachfrage(e.target)
+    if (direkt) { await this._fertig(direkt); return }
 
     // #1658 R6: Feld- und Abschnittsbeschriftungen. Der Schlüssel steht nicht
     // im Markup — der Server schlägt ihn zum sichtbaren Text nach, gewichtet
@@ -218,7 +206,7 @@ export default class extends Controller {
   // Schlüssel tragen, stimmte das für Felder nicht mehr. Überschriften und
   // <summary> sind Bereiche, alles andere ist ein Feld.
   _markerArt(element) {
-    return element.closest?.("h1, h2, h3, h4, summary") ? "bereich" : "feld"
+    return markerArt(element)
   }
 
   async _beschriftungsMarker(ziel, { still = false } = {}) {

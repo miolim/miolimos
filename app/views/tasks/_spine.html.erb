@@ -16,7 +16,9 @@
      task.replies.where(published_at: nil, creator_id: current_actor&.id).exists? %>
 <%# #919 (Hans, 2026-07-09): Stift gefuellt (`fill: currentColor`), damit der
     Entwurf-Indikator kraeftiger wirkt. amber bleibt. %>
-<% draft_pencil = capture do %><span class="shrink-0 mb-1 p-0.5 text-amber-500"
+<%# immoOS #1708 (Hans): `spine-entwurf-icon` — auf der fokussierten Card bleibt
+    der Stift amber, wie das Status-Icon (Ausnahme von der Schwarz-Regel). %>
+<% draft_pencil = capture do %><span class="spine-entwurf-icon shrink-0 mb-1 p-0.5 text-amber-500"
         title="<%= t('tasks.spine_draft') %>" aria-label="<%= t('tasks.spine_draft') %>"><%= icon "pencil", size: "w-4 h-4", fill: "currentColor" %></span><% end if draft %>
 <%# #919 (Hans, 2026-07-09): Status-Icons vereinheitlicht auf square-Familie:
     offen/WIP = `square` (grau bzw. orange), erledigt = `square-check-big` (gruen).

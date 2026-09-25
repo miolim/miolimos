@@ -569,22 +569,33 @@ html[data-tastenmodus="verschieben"].dark .stack-card[data-active="true"] .stack
 .hilfe-symbol { vertical-align: -0.125em; }
 
 /* #1658 R11 (Hans): Marker im Hilfetext zeigen auf die Stelle im Programm.
-   Dass sie anklickbar sind, muss man sehen — aber leise: gepunktete Linie
-   statt Link-Unterstreichung, damit der Fließtext ruhig bleibt. */
-.hilfe-zeigbar { cursor: pointer; text-decoration: underline dotted currentColor; text-underline-offset: 3px; }
-.hilfe-zeigbar:hover { text-decoration-style: solid; }
-/* #1658 R15 (Hans): „Der Rahmen um die Icons in den Hilfetexten soll weg."
-   Er sollte zeigen, dass das Symbol anklickbar ist, machte den Fließtext aber
-   unruhig — bei mehreren Symbolen in einem Absatz sah es aus wie ein Formular.
-   Der Hinweis bleibt, aber erst beim Darüberfahren. */
-svg.hilfe-zeigbar { text-decoration: none; border-radius: 2px; }
-svg.hilfe-zeigbar:hover { background: rgba(79, 70, 229, 0.12); }
+   #1720 (aus immoOS #1682, Hans dort): „Bitte die Unterstreichungen und die
+   Mouse-Over Änderungen der Marker in den Hilfetexten entfernen. Dass der
+   Mauszeiger zur Hand wird, ist ausreichend." — Die gepunktete Linie (R11) und
+   der Hintergrund hinter Symbolen beim Darüberfahren (R15) sind damit weg;
+   dass ein Marker anklickbar ist, sagt allein der Zeiger. Farbe und
+   Schriftschnitt bleiben (.hilfe-bezeichnung) — sie kennzeichnen das Zitat vom
+   Bildschirm, nicht den Klick. */
+.hilfe-zeigbar { cursor: pointer; }
 
 /* #1658 R12 (Hans): „Das Hinscrollen und das Pulsieren reichen aus." Die
    Markierung verblasst am Ende von selbst, statt stehen zu bleiben. */
 .hilfe-gezeigt {
   border-radius: 3px;
   animation: hilfe-gezeigt-puls 0.9s ease-out 2, hilfe-gezeigt-rahmen 2.5s ease-out forwards;
+}
+/* immoOS #1716 (Hans): „… einen leichten blauen Hintergrundschatten, wenn ich
+   die UMSCHALT-Taste gedrückt halte." Die Stellen, die die offene Hilfe
+   erwähnt — nur solange Umschalt gehalten wird (hilfe-zeiger-Controller). */
+.hilfe-rueckweg {
+  border-radius: 3px;
+  cursor: pointer;
+  background-color: rgba(59, 130, 246, 0.08);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35), 0 0 10px 2px rgba(59, 130, 246, 0.30);
+}
+.dark .hilfe-rueckweg {
+  background-color: rgba(96, 165, 250, 0.12);
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.45), 0 0 10px 2px rgba(96, 165, 250, 0.35);
 }
 @keyframes hilfe-gezeigt-rahmen {
   0%   { outline: 2px solid #4f46e5; outline-offset: 2px; }
@@ -656,15 +667,22 @@ svg.hilfe-zeigbar:hover { background: rgba(79, 70, 229, 0.12); }
 .stack-card[data-active="true"] .stack-spine .spine-status-icon.text-emerald-600,
 .stack-card[data-active="true"] .stack-spine .spine-status-icon.text-emerald-600 * { color: #059669; }  /* emerald-600 */
 
-/* #1658 (immoOS) R3 (Hans): „Vielleicht kann man das Icon noch etwas anders
-   anzeigen, wenn tatsächlich Text enthalten ist." Genau dieser Unterschied
-   verschwand auf der aktiven Card — die Schwarz-Regel oben übermalte ihn,
-   und die aktive Card ist die, auf die man schaut. Das Fragezeichen trägt
-   deshalb dieselbe Ausnahme wie die Status-Icons. */
-.stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.text-sky-600,
-.stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.text-sky-600 * { color: #0284c7; }  /* sky-600 */
-.stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.text-slate-300,
-.stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.text-slate-300 * { color: #cbd5e1; }  /* slate-300 */
+/* immoOS #1708 (Hans): Der Entwurfs-Stift einer Aufgabe bleibt auf der
+   fokussierten Card amber — „so wie aktuell das Fragezeichen" (Ausnahme von
+   der Schwarz-Regel, wie die Status-Icons). */
+.stack-card[data-active="true"] .stack-spine .spine-entwurf-icon,
+.stack-card[data-active="true"] .stack-spine .spine-entwurf-icon * { color: #f59e0b; }  /* amber-500 */
+
+/* #1658 (immoOS) R3 → immoOS #1708 (Hans): Das Fragezeichen erscheint NUR auf
+   dem fokussierten Spine — dort weiß, wenn es Hilfe gibt, schwarz, wenn nicht.
+   Auf den übrigen Spines ist es weg: Man sieht es genau dort, wo man hinschaut.
+   Gilt hell wie dunkel (schwarz ist auch auf dem dunklen 700er-Spine lesbar). */
+.stack-card:not([data-active="true"]) .stack-spine .spine-hilfe-icon { display: none; }
+.stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.spine-hilfe-vorhanden,
+.stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.spine-hilfe-vorhanden * { color: #fff; }
+.stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.spine-hilfe-leer,
+.stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.spine-hilfe-leer * { color: #000; }
+.stack-card[data-active="true"] .stack-spine .spine-hilfe-icon:hover { background: rgba(255, 255, 255, 0.35); }
 
 /* #1412 (Hans): Der Instanz-Zaehler behaelt seine weisse Schrift, auch auf
    der fokussierten Card. Die #913-Regel oben faerbt ALLE Spine-Inhalte
@@ -1014,13 +1032,10 @@ html.dark .theme-icon-sun  { display: flex; }
   color: #fff;
 }
 
-/* #1658 (immoOS) R3: Das Fragezeichen behält auch im Dark-Mode seinen
-   Unterschied — er ist sein ganzer Zweck. Auf dem kräftigen aktiven Spine
-   hellere Töne als im Light-Mode, sonst säuft das Blau ab. */
-.dark .stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.text-sky-600,
-.dark .stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.text-sky-600 * { color: #7dd3fc; }  /* sky-300 */
-.dark .stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.text-slate-300,
-.dark .stack-card[data-active="true"] .stack-spine .spine-hilfe-icon.text-slate-300 * { color: #94a3b8; }  /* slate-400 */
+/* immoOS #1708: das Fragezeichen ist hell wie dunkel weiß/schwarz (s. oben);
+   der Entwurfs-Stift bleibt auch dunkel amber. */
+.dark .stack-card[data-active="true"] .stack-spine .spine-entwurf-icon,
+.dark .stack-card[data-active="true"] .stack-spine .spine-entwurf-icon * { color: #f59e0b; }
 
 /* Markdown-Code/Pre nutzen bg-slate-100 (jetzt #1e293b) — leicht abheben. */
 .dark .markdown-body code,

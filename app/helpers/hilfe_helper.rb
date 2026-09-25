@@ -18,6 +18,17 @@ module HilfeHelper
     id = stack_id.to_s
     return id if id.start_with?("list:") && id.count(":") == 1
 
+    # immoOS #1688 (Hans): „Es ist immer /help/settings, egal welche Card der
+    # Einstellungen man ausgewählt hat. Es sollte eine eigene Hilfe für jede
+    # Einstellungscard geben." — Bei den Einstellungen steht hinter dem
+    # Doppelpunkt keine Datensatz-Nummer, sondern der NAME der Seite
+    # (`settings:betrkv_defaults`); er gehört zur Art. Die Unterkarten einer
+    # Seite (`settingssub:users:5:edit` — Formular, Einzelansicht) teilen sich
+    # EINE Hilfe je Seite: Das Formular ist für jeden Benutzer dasselbe.
+    if (seite = id.match(/\A(settings|settingssub):([a-z0-9_]+)/))
+      return "#{seite[1]}:#{seite[2]}"
+    end
+
     art = id.split(":").first.to_s
     # Eine UUID als erster Teil heißt: Wissens-Card ohne eigene Art.
     art = "ki" if art.match?(/\A[0-9a-f]{8}-[0-9a-f]{4}-/)
@@ -35,13 +46,16 @@ module HilfeHelper
     return nil if key.blank? || OHNE_HILFE.include?(key.split(".").first)
 
     gefuellt = hilfe_schluessel_mit_inhalt.include?(key)
-    klasse = gefuellt ? "text-sky-600 hover:text-sky-700 hover:bg-sky-50" : "text-slate-300 hover:text-slate-500 hover:bg-slate-200"
+    # immoOS #1708 (Hans): nur auf dem FOKUSSIERTEN Spine sichtbar (CSS), dort
+    # weiß mit Hilfe, schwarz ohne — die Marker-Klassen tragen den Zustand,
+    # gefärbt wird in application.css bei den anderen Spine-Ausnahmen.
+    klasse = gefuellt ? "spine-hilfe-vorhanden" : "spine-hilfe-leer"
     titel = t(gefuellt ? "hilfe.spine_vorhanden" : "hilfe.spine_leer")
 
     button_tag(type: "button", title: titel, "aria-label": titel,
                data: { controller: "help-link", "help-link-kind-value": "help",
                        "help-link-id-value": key, action: "click->help-link#append" },
-               class: "spine-hilfe-icon shrink-0 p-0.5 rounded cursor-pointer bg-transparent border-0 #{klasse} [&_svg]:w-3.5 [&_svg]:h-3.5") do
+               class: "spine-hilfe-icon shrink-0 mb-1 p-0.5 rounded cursor-pointer bg-transparent border-0 #{klasse} [&_svg]:w-4 [&_svg]:h-4") do
       ui_icon(:hilfe)
     end
   end
@@ -76,10 +90,21 @@ module HilfeHelper
   end
 
   # Wozu die Hilfe gehört — in der Hilfe-Card unter der Überschrift.
+  # #1688: „Einstellungen · Betriebskosten-Standards" — der Seitenname kommt aus
+  # dem Verzeichnis der Einstellungsseiten, nicht aus einer zweiten Liste hier.
+  def hilfe_einstellung_label(basis)
+    art, seite = basis.to_s.split(":", 2)
+    return nil unless %w[settings settingssub].include?(art) && seite.present?
+
+    name = Settings::BladesController::PAGES.dig(seite, :label) || seite.humanize
+    t(art == "settingssub" ? "hilfe.bezug_einstellung_unterseite" : "hilfe.bezug_einstellung",
+      art: t("hilfe.arten.settings"), seite: name)
+  end
+
   def hilfe_bezug_label(key)
     basis = HelpCard.basis_schluessel(key)
     reiter = key.to_s.split(".")[1]
-    name = t("hilfe.arten.#{basis.tr(":", "_")}", default: basis)
+    name = hilfe_einstellung_label(basis) || t("hilfe.arten.#{basis.tr(":", "_")}", default: basis)
     return name if reiter.blank?
 
     t("hilfe.bezug_mit_reiter", art: name, reiter: hilfe_reiter_label(reiter, basis))

@@ -17,6 +17,15 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Help texts have a draft stage (#1737, from immoOS #1734). Texts shipped with
+  the program arrive as drafts: only administrators see them, marked as such,
+  with the changes against the published version and the published version
+  itself one click away. “Save and publish” releases a text for everyone,
+  “Save as draft” keeps it back. A card whose help has a waiting draft carries
+  a dot on the question mark. Published texts live in `db/help/`, drafts in
+  `db/help/entwuerfe/`; `help:import` never overwrites what was published,
+  discarded or edited on the instance, and withdraws a published text when its
+  file is gone.
 - Forms open inside the card instead of floating above it (#1720, from immoOS
   #1717). New building blocks: `shared/section_header` takes a `formular:`
   that unfolds under the heading, `shared/bereich_formular(_knopf)` does the

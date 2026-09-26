@@ -944,7 +944,11 @@ CREATE TABLE public.help_cards (
     program_body text,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    program_digest character varying
+    program_digest character varying,
+    entwurf_body text,
+    entwurf_digest character varying,
+    entwurf_at timestamp(6) without time zone,
+    entwurf_actor_id bigint
 );
 
 
@@ -4587,6 +4591,13 @@ CREATE INDEX index_events_on_topic_id ON public.events USING btree (topic_id);
 
 
 --
+-- Name: index_help_cards_on_entwurf_actor_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_help_cards_on_entwurf_actor_id ON public.help_cards USING btree (entwurf_actor_id);
+
+
+--
 -- Name: index_help_cards_on_key; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6275,6 +6286,14 @@ ALTER TABLE ONLY public.time_segments
 
 
 --
+-- Name: help_cards fk_rails_9893be53a8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.help_cards
+    ADD CONSTRAINT fk_rails_9893be53a8 FOREIGN KEY (entwurf_actor_id) REFERENCES public.actors(id);
+
+
+--
 -- Name: inbox_item_topics fk_rails_99e85481a5; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6585,6 +6604,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20260926120000'),
 ('20260923183000'),
 ('20260923172000'),
 ('20260923163000'),

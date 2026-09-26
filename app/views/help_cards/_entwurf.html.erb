@@ -1,0 +1,61 @@
+<%# immoOS #1734 (Hans): „Die Texte, die Du geschrieben hast, würden zunächst im
+    Entwurfsmodus stehen und dann erst durch meine Freigabe für die anderen
+    Nutzer sichtbar werden."
+
+    Nur für Administratoren: der Entwurf, deutlich markiert, darunter die
+    Änderungen gegenüber der veröffentlichten Fassung und diese selbst.
+    Veröffentlichen/Verwerfen stehen neben der Markierung — nicht im
+    Schreibfeld, damit man freigeben kann, ohne zu bearbeiten.
+
+    Locals: help, frame_id. %>
+<% wann = help.entwurf_at && l(help.entwurf_at.to_date, format: :default) %>
+<div data-hilfe-entwurf class="space-y-2">
+  <div class="rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[12px] text-amber-900 space-y-1">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="font-semibold"><%= t("hilfe.entwurf.markierung") %></span>
+      <% if wann %>
+        <span class="text-amber-700 text-[11px]">
+          <%= help.entwurf_actor ? t("hilfe.entwurf.von", wer: help.entwurf_actor.name, wann: wann)
+                                 : t("hilfe.entwurf.aus_repository", wann: wann) %>
+        </span>
+      <% end %>
+      <span class="ml-auto flex items-center gap-1">
+        <%= ui_button_to :hilfe_veroeffentlichen, help_veroeffentlichen_path(key: help.key), method: :post,
+              form: { class: "inline", data: { turbo_frame: frame_id } },
+              title: t("hilfe.entwurf.veroeffentlichen_title"),
+              class: "text-[11px] px-2 py-0.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 border-0 cursor-pointer" do %><%= t("hilfe.entwurf.veroeffentlichen") %><% end %>
+        <%= ui_button_to :hilfe_entwurf_verwerfen, help_entwurf_path(key: help.key), method: :delete,
+              form: { class: "inline", data: { turbo_frame: frame_id, turbo_confirm: t("hilfe.entwurf.verwerfen_confirm") } },
+              title: t("hilfe.entwurf.verwerfen_title"),
+              class: "text-[11px] px-2 py-0.5 rounded border border-slate-300 text-slate-600 bg-white hover:bg-slate-50 cursor-pointer" do %><%= t("hilfe.entwurf.verwerfen") %><% end %>
+      </span>
+    </div>
+    <% if help.program_body.blank? %>
+      <p class="text-[11px] text-amber-700"><%= t("hilfe.entwurf.noch_nicht_veroeffentlicht") %></p>
+    <% end %>
+  </div>
+
+  <div class="markdown-body text-[13px]">
+    <%= render_inline_markdown(help.entwurf_body, hilfe_marker: true) %>
+  </div>
+
+  <% if help.program_body.present? %>
+    <details class="text-[11px]">
+      <%= ui_button :hilfe_entwurf_aenderungen_klappen, tag: :summary,
+            class: "cursor-pointer select-none text-slate-500 hover:text-slate-700" %>
+      <div class="mt-1 rounded border border-slate-200 bg-white font-mono text-[11px] leading-snug overflow-x-auto">
+        <% hilfe_zeilen_diff(help.program_body, help.entwurf_body).each do |art, zeile| %>
+          <div class="px-1.5 whitespace-pre-wrap <%= { neu: "bg-emerald-50 text-emerald-900", weg: "bg-rose-50 text-rose-800 line-through", gleich: "text-slate-400" }[art] %>"
+               data-diff="<%= art %>"><%= { neu: "+ ", weg: "− ", gleich: "  " }[art] %><%= zeile.presence || " " %></div>
+        <% end %>
+      </div>
+    </details>
+    <details class="text-[11px]">
+      <%= ui_button :hilfe_veroeffentlichte_fassung_klappen, tag: :summary,
+            class: "cursor-pointer select-none text-slate-500 hover:text-slate-700" %>
+      <div class="mt-1 markdown-body text-[13px] opacity-70">
+        <%= render_inline_markdown(help.program_body, hilfe_marker: true) %>
+      </div>
+    </details>
+  <% end %>
+</div>

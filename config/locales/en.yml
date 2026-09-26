@@ -566,6 +566,22 @@ en:
     noch_leer: "No explanation yet."
     spine_leer: "Help — nothing here yet"
     spine_vorhanden: "Help for this card"
+    # #1737 (from immoOS #1734): draft and publication.
+    entwurf:
+      markierung: "Draft, not yet published"
+      von: "%{wer}, %{wann}"
+      aus_repository: "supplied by the program, %{wann}"
+      veroeffentlichen: "Publish"
+      veroeffentlichen_title: "Release the draft: from now on everyone sees it."
+      verwerfen: "Discard"
+      verwerfen_title: "Delete the draft; the published version stays."
+      verwerfen_confirm: "Really discard the draft?"
+      aenderungen: "Changes compared with the published version"
+      veroeffentlichte_fassung: "Published version"
+      noch_nicht_veroeffentlicht: "Nothing published yet; other users see no explanation here."
+      als_entwurf_speichern: "Save as draft"
+      speichern_veroeffentlichen: "Save and publish"
+      spine: "Help for this card · draft awaiting release"
     bezug_mit_reiter: "%{art} · tab %{reiter}"
     # #1720 (from immoOS #1688): every settings card has its own help entry.
     bezug_einstellung: "%{art} · %{seite}"

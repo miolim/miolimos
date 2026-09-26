@@ -173,8 +173,11 @@ Rails.application.routes.draw do
   get   "help/symbole",       to: "help_cards#symbole",       as: :help_symbole
   get   "help/:key/card", to: "help_cards#card",   as: :help_card,  constraints: { key: %r{[a-z0-9_:.]+} }
   patch "help/:key",      to: "help_cards#update", as: :help,       constraints: { key: %r{[a-z0-9_:.]+} }
+  # immoOS #1734: Entwurf freigeben / verwerfen.
+  post   "help/:key/veroeffentlichen", to: "help_cards#veroeffentlichen", as: :help_veroeffentlichen, constraints: { key: %r{[a-z0-9_:.]+} }
+  delete "help/:key/entwurf",          to: "help_cards#entwurf_verwerfen", as: :help_entwurf, constraints: { key: %r{[a-z0-9_:.]+} }
   # Eine eigene, lesbare Adresse je Hilfe (für „Link kopieren").
-  get   "help/:key",      to: "help_cards#show",   as: :help_seite, constraints: { key: %r{[a-z0-9_:.]+} }
+  get "help/:key",      to: "help_cards#show",   as: :help_seite, constraints: { key: %r{[a-z0-9_:.]+} }
   # #393 (Hans, 2026-05-28): Bulk-Mark-as-read fuer alle ungelesenen
   # Reply-KIs der angegebenen Tasks. Setzt einen ActorView-Stempel pro
   # Task, sodass das Dashboard sie nicht mehr als unread zaehlt.

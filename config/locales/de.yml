@@ -570,6 +570,22 @@ de:
     noch_leer: "Hier steht noch keine Erklärung."
     spine_leer: "Hilfe — noch nichts hinterlegt"
     spine_vorhanden: "Hilfe zu dieser Karte"
+    # #1737 (aus immoOS #1734; Hans dort): Entwurf und Veröffentlichung.
+    entwurf:
+      markierung: "Entwurf, noch nicht veröffentlicht"
+      von: "%{wer}, %{wann}"
+      aus_repository: "vom Programm geliefert, %{wann}"
+      veroeffentlichen: "Veröffentlichen"
+      veroeffentlichen_title: "Den Entwurf freigeben: Ab jetzt sehen ihn alle."
+      verwerfen: "Verwerfen"
+      verwerfen_title: "Den Entwurf löschen; die veröffentlichte Fassung bleibt."
+      verwerfen_confirm: "Entwurf wirklich verwerfen?"
+      aenderungen: "Änderungen gegenüber der veröffentlichten Fassung"
+      veroeffentlichte_fassung: "Veröffentlichte Fassung"
+      noch_nicht_veroeffentlicht: "Bisher ist nichts veröffentlicht; andere Nutzer sehen hier noch keine Erklärung."
+      als_entwurf_speichern: "Als Entwurf speichern"
+      speichern_veroeffentlichen: "Speichern und veröffentlichen"
+      spine: "Hilfe zu dieser Karte · Entwurf wartet auf Freigabe"
     bezug_mit_reiter: "%{art} · Reiter %{reiter}"
     # #1720 (aus immoOS #1688): Jede Einstellungs-Card hat ihre eigene Hilfe —
     # so heißt sie im Titel.

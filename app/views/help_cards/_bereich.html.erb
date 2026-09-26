@@ -16,6 +16,12 @@
     Locals: help, bereich ("user"/"program"), titel, platzhalter, rows,
             darf_schreiben, leer_text, frame_id, first. %>
 <% text = bereich == "program" ? help.program_body : help.user_body %>
+<%# #1737 (aus immoOS #1734; Hans dort): Liegt ein Entwurf, sehen ihn
+    Administratoren (sie dürfen hier schreiben) an Stelle der veröffentlichten
+    Fassung — bearbeitet wird dann der Entwurf. Alle anderen lesen nur die
+    veröffentlichte. %>
+<% entwurf_sichtbar = bereich == "program" && darf_schreiben && help.entwurf? %>
+<% bearbeitet = entwurf_sichtbar ? help.entwurf_body : text %>
 <% feld_id = "help_#{bereich}_#{help.key.gsub(/[^a-z0-9_]/, "_")}" %>
 
 <div data-controller="description-toggle" data-description-toggle-mode-value="preview">
@@ -31,7 +37,7 @@
       </button>
       <%# Das Häkchen beendet die Bearbeitung und speichert. mousedown statt
           click: sonst zieht der Browser erst den Fokus aus dem Feld. %>
-      <%= ui_button :hilfe_fertig, size: "w-4 h-4",
+      <%= ui_button (bereich == "program" ? :hilfe_speichern_veroeffentlichen : :hilfe_fertig), size: "w-4 h-4",
             data: { action: "mousedown->description-toggle#save", description_toggle_target: "saveBtn" },
             class: "hidden p-0.5 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 bg-transparent border-0 cursor-pointer" %>
     <% end %>
@@ -39,7 +45,9 @@
   <%= render "shared/section_header", title: titel, first: first, add: knoepfe %>
 
   <div data-description-toggle-target="preview">
-    <% if text.present? %>
+    <% if entwurf_sichtbar %>
+      <%= render "help_cards/entwurf", help: help, frame_id: frame_id %>
+    <% elsif text.present? %>
       <div class="markdown-body text-[13px]">
         <%= render_inline_markdown(text, hilfe_marker: true) %>
       </div>
@@ -69,13 +77,18 @@
                   data-cm6-editor-target="textarea"
                   data-action="input->dirty-mark#mark"
                   class="w-full text-[13px] bg-white border border-slate-200 rounded px-2 py-1
-                         min-h-24 resize-y [field-sizing:content]"><%= text %></textarea>
+                         min-h-24 resize-y [field-sizing:content]"><%= bearbeitet %></textarea>
         <ul data-wikilink-autocomplete-target="list"
             class="hidden absolute z-10 bg-white border border-slate-200 rounded shadow-lg max-h-64 overflow-y-auto"></ul>
       </div>
       <p class="text-[11px] text-slate-400 mt-1"><%= t("hilfe.markdown_hinweis") %></p>
       <% if bereich == "program" %>
         <p class="text-[11px] text-slate-400"><%= t("hilfe.programm_hinweis_admin") %></p>
+        <%# #1737 (aus immoOS #1734, Hans' Entscheidung a): Das Häkchen
+            veröffentlicht; dieser Knopf hält den Text als Entwurf zurück —
+            für längere Überarbeitungen. %>
+        <%= ui_button :hilfe_als_entwurf_speichern, type: :submit, name: "als_entwurf", value: "1",
+              class: "mt-1 text-[11px] px-2 py-0.5 rounded border border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100 cursor-pointer" %>
       <% end %>
       <%# #1658: Symbole einsetzen, ohne Namen zu kennen. Die Liste lädt erst
           beim Aufklappen — 130 Symbole gehören nicht in jede Card. %>

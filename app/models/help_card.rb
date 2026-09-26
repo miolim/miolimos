@@ -16,20 +16,56 @@ class HelpCard < ApplicationRecord
 
   validates :key, presence: true, uniqueness: true, format: { with: KEY_RE }
 
+  # immoOS #1734 (Hans): Entwurf und Veröffentlichung. `program_body` ist die
+  # veröffentlichte Fassung, `entwurf_body` der Entwurf daneben — sichtbar nur
+  # für Administratoren, bis er veröffentlicht wird.
+  belongs_to :entwurf_actor, class_name: "Actor", optional: true
+
   scope :mit_inhalt, -> {
     where("COALESCE(user_body, '') <> '' OR COALESCE(program_body, '') <> ''")
   }
+  scope :mit_entwurf, -> { where("COALESCE(entwurf_body, '') <> ''") }
 
   def self.fuer(key) = find_or_initialize_by(key: key.to_s)
 
   # Alle Schlüssel mit Inhalt — für die Anzeige des Fragezeichens im Rücken.
-  # Eine Abfrage je Seitenaufbau, nicht eine je Card.
-  def self.schluessel_mit_inhalt = mit_inhalt.pluck(:key).to_set
+  # Eine Abfrage je Seitenaufbau, nicht eine je Card. #1734: Wer Entwürfe sehen
+  # darf, sieht das Fragezeichen auch bei einer Hilfe, die nur als Entwurf besteht.
+  def self.schluessel_mit_inhalt(entwuerfe: false)
+    rel = entwuerfe ? mit_inhalt.or(mit_entwurf) : mit_inhalt
+    rel.pluck(:key).to_set
+  end
+
+  def self.schluessel_mit_entwurf = mit_entwurf.pluck(:key).to_set
 
   # #1658 (Hans): „Vielleicht kann man das Icon noch etwas anders anzeigen, wenn
   # tatsächlich Text enthalten ist — damit man nicht ständig umsonst nach der
   # Hilfe schaut."
-  def inhalt? = user_body.present? || program_body.present?
+  def inhalt? = user_body.present? || program_body.present? || entwurf?
+
+  def entwurf? = entwurf_body.present?
+
+  # „Als Entwurf speichern" — der Entwurf ersetzt einen vorhandenen, die
+  # veröffentlichte Fassung bleibt stehen. Ist er gleich der veröffentlichten,
+  # gibt es nichts freizugeben.
+  def entwurf_speichern(text, actor)
+    if text.to_s.strip == program_body.to_s.strip
+      entwurf_verwerfen
+    else
+      assign_attributes(entwurf_body: text, entwurf_at: Time.current, entwurf_actor: actor)
+    end
+  end
+
+  # Speichern ohne Entwurf heißt: sofort veröffentlicht (Hans, #1734 a). Ein
+  # liegender Entwurf ist damit erledigt — er wurde ja gerade bearbeitet.
+  def veroeffentlichen(text = entwurf_body)
+    assign_attributes(program_body: text)
+    entwurf_verwerfen
+  end
+
+  def entwurf_verwerfen
+    assign_attributes(entwurf_body: nil, entwurf_at: nil, entwurf_actor: nil)
+  end
 
   # Die Karten-ART ohne Reiter. Gebraucht für das Fragezeichen im Rücken: Der
   # Server rendert es, ohne den offenen Reiter zu kennen, und zieht die

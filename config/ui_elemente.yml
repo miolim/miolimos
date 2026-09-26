@@ -1490,6 +1490,20 @@ hilfe:
 bearbeiten:
   icon: pencil
   label: hilfe.bearbeiten
+# #1737 (aus immoOS #1734): Hilfetexte als Entwurf — Freigabe durch Administratoren.
+hilfe_veroeffentlichen:
+  label: hilfe.entwurf.veroeffentlichen
+hilfe_entwurf_verwerfen:
+  label: hilfe.entwurf.verwerfen
+hilfe_als_entwurf_speichern:
+  label: hilfe.entwurf.als_entwurf_speichern
+hilfe_speichern_veroeffentlichen:
+  icon: check
+  label: hilfe.entwurf.speichern_veroeffentlichen
+hilfe_entwurf_aenderungen_klappen:
+  label: hilfe.entwurf.aenderungen
+hilfe_veroeffentlichte_fassung_klappen:
+  label: hilfe.entwurf.veroeffentlichte_fassung
 hilfe_fertig:
   icon: check
   label: hilfe.fertig

@@ -88,8 +88,15 @@ class HelpCardsController < ApplicationController
     # nicht. Im Fork gibt es die Gast-Rolle an dieser Stelle nicht.
     return head(:forbidden) if current_actor.respond_to?(:guest?) && current_actor.guest?
 
-    @help.assign_attributes(bereich == "program" ? { program_body: params[:text] }
-                                                 : { user_body: params[:text] })
+    # immoOS #1734 (Hans: a) „mit ‚Als Entwurf speichern'"): Der Programm-Text
+    # wird beim Speichern veröffentlicht; mit dem zweiten Knopf bleibt er Entwurf.
+    if bereich == "program" && params[:als_entwurf].present?
+      @help.entwurf_speichern(params[:text], current_actor)
+    elsif bereich == "program"
+      @help.veroeffentlichen(params[:text])
+    else
+      @help.user_body = params[:text]
+    end
     # Eine Hilfe ohne jeden Inhalt braucht keine Zeile — sie entsteht beim
     # ersten Schreiben und verschwindet, wenn beide Bereiche leer sind.
     if @help.inhalt?
@@ -99,6 +106,27 @@ class HelpCardsController < ApplicationController
     end
     # Nach dem Speichern steht wieder die Darstellung da — wie bei Aufgaben
     # und Antworten (#1658 R4). Das Ergebnis sehen ist der Sinn des Schreibens.
+    render partial: "help_cards/blade_card", locals: { help: @help }, layout: false
+  end
+
+  # immoOS #1734: den Entwurf freigeben bzw. verwerfen — nur Administratoren.
+  def veroeffentlichen
+    return head(:forbidden) unless current_actor.admin?
+
+    @help.veroeffentlichen if @help.entwurf?
+    @help.save! if @help.persisted? || @help.inhalt?
+    render partial: "help_cards/blade_card", locals: { help: @help }, layout: false
+  end
+
+  def entwurf_verwerfen
+    return head(:forbidden) unless current_actor.admin?
+
+    @help.entwurf_verwerfen
+    if @help.inhalt?
+      @help.save!
+    elsif @help.persisted?
+      @help.destroy!
+    end
     render partial: "help_cards/blade_card", locals: { help: @help }, layout: false
   end
 

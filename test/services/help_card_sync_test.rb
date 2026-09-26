@@ -124,7 +124,9 @@ class HelpCardSyncTest < ActiveSupport::TestCase
   # Name kein gültiger Schlüssel ist, käme nie in der Oberfläche an — und zwar
   # stillschweigend.
   test "jede mitgelieferte Erklärung traegt einen gueltigen Schluessel" do
-    dateien = Dir.glob(Rails.root.join("db/help/*.md"))
+    # #1737 (aus immoOS #1734): Veröffentlichte Texte liegen in db/help/,
+    # Entwürfe in db/help/entwuerfe/ — geprüft werden beide.
+    dateien = Dir.glob(Rails.root.join("db/help/**/*.md"))
     assert_operator dateien.size, :>, 0, "db/help ist leer"
     dateien.each do |pfad|
       key = HelpCardSync.schluessel_aus_dateiname(pfad)

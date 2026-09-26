@@ -46,18 +46,61 @@ module HilfeHelper
     return nil if key.blank? || OHNE_HILFE.include?(key.split(".").first)
 
     gefuellt = hilfe_schluessel_mit_inhalt.include?(key)
+    # #1737 (aus immoOS #1734; Hans dort): Ein wartender Entwurf trägt einen
+    # Punkt — nur für Administratoren, die ihn freigeben können.
+    entwurf = hilfe_schluessel_mit_entwurf.include?(key)
     # immoOS #1708 (Hans): nur auf dem FOKUSSIERTEN Spine sichtbar (CSS), dort
     # weiß mit Hilfe, schwarz ohne — die Marker-Klassen tragen den Zustand,
     # gefärbt wird in application.css bei den anderen Spine-Ausnahmen.
     klasse = gefuellt ? "spine-hilfe-vorhanden" : "spine-hilfe-leer"
-    titel = t(gefuellt ? "hilfe.spine_vorhanden" : "hilfe.spine_leer")
+    titel = t(entwurf ? "hilfe.entwurf.spine" : (gefuellt ? "hilfe.spine_vorhanden" : "hilfe.spine_leer"))
 
     button_tag(type: "button", title: titel, "aria-label": titel,
                data: { controller: "help-link", "help-link-kind-value": "help",
-                       "help-link-id-value": key, action: "click->help-link#append" },
-               class: "spine-hilfe-icon shrink-0 mb-1 p-0.5 rounded cursor-pointer bg-transparent border-0 #{klasse} [&_svg]:w-4 [&_svg]:h-4") do
-      ui_icon(:hilfe)
+                       "help-link-id-value": key, action: "click->help-link#append", hilfe_entwurf: (entwurf || nil) },
+               class: "spine-hilfe-icon relative shrink-0 mb-1 p-0.5 rounded cursor-pointer bg-transparent border-0 #{klasse} [&_svg]:w-4 [&_svg]:h-4") do
+      safe_join([ ui_icon(:hilfe),
+                  (tag.span(class: "absolute top-0 right-0 w-1.5 h-1.5 rounded-full bg-amber-500 pointer-events-none") if entwurf) ].compact)
     end
+  end
+
+  # #1737 (aus immoOS #1734): zeilenweiser Vergleich veröffentlicht → Entwurf,
+  # für die Freigabe. → [[:gleich | :neu | :weg, zeile], …]. Längste gemeinsame
+  # Teilfolge; Hilfetexte sind kurz, die quadratische Tabelle ist billig.
+  def hilfe_zeilen_diff(alt, neu)
+    a = alt.to_s.split("\n")
+    b = neu.to_s.split("\n")
+    l = Array.new(a.size + 1) { Array.new(b.size + 1, 0) }
+    (a.size - 1).downto(0) do |i|
+      (b.size - 1).downto(0) do |j|
+        l[i][j] = a[i] == b[j] ? l[i + 1][j + 1] + 1 : [l[i + 1][j], l[i][j + 1]].max
+      end
+    end
+    i = j = 0
+    ergebnis = []
+    while i < a.size && j < b.size
+      if a[i] == b[j]
+        ergebnis << [:gleich, a[i]]
+        i += 1
+        j += 1
+      elsif l[i + 1][j] >= l[i][j + 1]
+        ergebnis << [:weg, a[i]]
+        i += 1
+      else
+        ergebnis << [:neu, b[j]]
+        j += 1
+      end
+    end
+    ergebnis + a[i..].map { |z| [:weg, z] } + b[j..].map { |z| [:neu, z] }
+  end
+
+  # #1737 (aus immoOS #1734): Entwürfe sieht nur, wer sie freigeben darf.
+  def hilfe_entwuerfe_sichtbar? = (respond_to?(:current_actor) && current_actor&.admin?) || false
+
+  def hilfe_schluessel_mit_entwurf
+    return Set.new unless hilfe_entwuerfe_sichtbar?
+
+    @hilfe_schluessel_mit_entwurf ||= HelpCard.schluessel_mit_entwurf.map { |k| HelpCard.basis_schluessel(k) }.to_set
   end
 
   # Eine Abfrage je Seitenaufbau statt einer je Card.
@@ -68,7 +111,7 @@ module HilfeHelper
   # einem ihrer Reiter.
   def hilfe_schluessel_mit_inhalt
     @hilfe_schluessel_mit_inhalt ||=
-      HelpCard.schluessel_mit_inhalt.map { |k| HelpCard.basis_schluessel(k) }.to_set
+      HelpCard.schluessel_mit_inhalt(entwuerfe: hilfe_entwuerfe_sichtbar?).map { |k| HelpCard.basis_schluessel(k) }.to_set
   end
 
   # Der Reiter heißt in der Hilfe, wie er auf der Karte heißt:

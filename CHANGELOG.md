@@ -68,6 +68,16 @@ release is cut, this section is renamed to the new version and a fresh
   warning. Free fields save themselves when a row is complete or removed —
   no “Save” button.
 
+- A contact's IBAN is a bank account, not an identifier (#1850, from immoOS
+  #1491). Entering "IBAN" as an identifier label is rejected with a message
+  saying where it belongs; the payment-slip form, the document importer and the
+  Operations API all read and write the bank account instead. The API now
+  returns `bank_accounts` alongside `identifiers`. Existing IBAN identifiers
+  were moved to bank accounts before the labels were removed — none were lost.
+
+- `Llm::ChatClient` can send an image (#1850, from immoOS #1826): pass
+  `image_bytes:` and `image_type:`, the same way `pdf_bytes:` already worked.
+
 - The task API can set topics (#1838). `POST /api/v1/tasks` and `PATCH
   /api/v1/tasks/:id` accept `topic_ids`, given as slugs or numeric ids; the
   response lists the topics that were actually attached. Until now a task
@@ -75,6 +85,25 @@ release is cut, this section is renamed to the new version and a fresh
   request to the nested endpoint, which only understood numeric ids.
 
 ### Fixed
+
+- An answer from Claude is no longer lost behind a thinking block (#1850, from
+  immoOS #1826). `Llm::ChatClient` read `content[0]`; newer models put a
+  thinking block there first, so the caller silently received an empty string —
+  no error, no message, just nothing. The first *text* block now counts.
+
+- Each entry list remembers its own stack again (#1850, from immoOS #1744).
+  "Knowledge" and "Persons" both live under `/knowledge_items` and shared a
+  single slot, and an address carrying `?stack=` always won, so a remembered
+  stack never came back. Closing the whole stack now also clears the list's
+  slot — otherwise the stack just closed would return on the next visit.
+
+- Clicking a link to a card that is already open now moves the focus there
+  (#1850, from immoOS #1786), instead of only scrolling to it.
+
+- Rows in the knowledge, person, topic and source lists are highlighted again
+  while their card is open (#1850, from immoOS #1788). These lists open cards
+  through a different mechanism than the highlighter knew about, so their rows
+  were never coloured.
 
 - Attaching a topic over the API now obeys the same visibility rule as the web
   forms (#1838, rule from #1675). `POST /api/v1/tasks/:id/topics` previously
@@ -145,6 +174,14 @@ release is cut, this section is renamed to the new version and a fresh
   broke the line in the info block.
 
 ### Changed
+
+- Input fields inside the collapsible forms are white, the form itself stays
+  grey, and checkboxes without a colour of their own are grey rather than
+  browser-blue (#1850, from immoOS #1791 and #1763). Both are base rules, so an
+  explicit class on the element still wins.
+
+- A section marker in a help text (`:bereich:`) is bold only, no longer bold
+  and italic (#1850, from immoOS #1746) — in reading mode and in the editor.
 
 - The inbox entry card has the standard card toolbar (#1730): archive and
   delete moved out of the heading, the usual dashboard/duplicate/reload/focus/

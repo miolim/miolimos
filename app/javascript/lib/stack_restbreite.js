@@ -1,6 +1,5 @@
 // #1851 (Hans): „Es soll möglich sein, Cards so zu öffnen, dass sie die ganze
-// Fenster-Breite nutzen." Erster Schritt ist der Knopf an der Card — er rechnet
-// einmal aus, was im Stapel gerade frei ist, und setzt das als Breite.
+// Fenster-Breite nutzen."
 //
 // Die Rechnung steht hier als reine Funktion (ohne DOM), damit sie ohne
 // Build-Schritt prüfbar ist — dieselbe Teilung wie bei blade_stack_close.js
@@ -8,39 +7,14 @@
 //
 // Die Regel, die Hans beschrieben hat:
 //   • Die Card nimmt den Platz, den die anderen übrig lassen.
-//   • Steht rechts noch etwas, hängt sie am Rücken der ersten folgenden Card —
-//     die folgenden stehen also so weit rechts außen wie möglich.
+//   • Cards RECHTS hängen am rechten Rand und belegen nur ihren Rücken — „so
+//     dass die Fenster-Breite-Card den maximalen Platz nutzen kann".
 //   • Unter die Standardbreite geht es nicht: Ist weniger Platz da, behält sie
 //     diese. Dann scrollt der Stapel wie bisher.
 
 // Absolute Untergrenze — darunter ist eine Card kein Inhalt mehr, sondern ein
 // Streifen. Entspricht der Grenze, die der Zieh-Griff schon zieht.
 export const MIN_BREITE = 280
-
-// breiten:   Breiten ALLER offenen Cards in Pixel, in Stapelreihenfolge
-// index:     welche davon ausgedehnt werden soll
-// container: nutzbare Breite des Stapels in Pixel
-// standard:  Standardbreite dieser Kartenart (Untergrenze, s.o.)
-export function restbreite({ breiten, index, container, standard }) {
-  if (!Array.isArray(breiten) || index < 0 || index >= breiten.length) return null
-  if (!(container > 0)) return null
-
-  const andere = breiten.reduce((summe, b, i) => (i === index ? summe : summe + b), 0)
-  const frei = container - andere
-
-  // Untergrenze: die Standardbreite dieser Kartenart, aber nie unter MIN_BREITE
-  // (eine Kartenart ohne gepflegte Breite hätte sonst gar keinen Boden).
-  const boden = Math.max(MIN_BREITE, Math.round(standard) || 0)
-  return Math.max(boden, Math.round(frei))
-}
-
-// Lohnt sich der Knopf überhaupt? Ist die Card schon so breit wie der freie
-// Platz, soll der Klick nichts tun — sonst wackelt das Layout ohne Wirkung.
-export function lohntSich({ breiten, index, container, standard }) {
-  const ziel = restbreite({ breiten, index, container, standard })
-  if (ziel === null) return false
-  return Math.abs(ziel - breiten[index]) > 1
-}
 
 // #1851 Stufe 2: Die Einstellung je Kartenart. Vor jedem Neu-Layout bekommen
 // die elastischen Cards den Platz, den die festen übrig lassen.
@@ -53,14 +27,29 @@ export function lohntSich({ breiten, index, container, standard }) {
 //     dann wie bisher (Hans: „wenn weniger Platz als für die Standardbreite
 //     vorhanden ist, behält sie die Standardbreite").
 //
+// #1851 R2 (Hans): „Ich kann die rechten Cards nicht nach rechts auf die
+// Spines zusammenscrollen lassen, so dass die Card wieder volle Breite hat."
+//
+// Der Fehler lag in der Rechnung: Cards RECHTS der elastischen wurden mit
+// ihrer vollen Breite abgezogen. Dabei sagt die Aufgabe ausdrücklich, dass sie
+// „am rechten Bildschirmrand hängen, so dass die Fenster-Breite-Card den
+// maximalen Platz nutzen kann" — sie belegen also nur ihren Rücken-Platz, und
+// der Rest des Stapels wird scrollbar. Cards LINKS stehen dagegen wirklich im
+// Weg und zählen voll.
+//
 // eintraege: [{ fest: <px>|null, boden: <px> }] in Stapelreihenfolge.
 //            `fest` = Breite einer gewöhnlichen Card; null = elastisch.
+// spine:     Platz, den eine Card rechts der elastischen behält (Rückenbreite).
 // Rückgabe:  Array der Zielbreiten (null, wo nichts zu setzen ist).
-export function verteileFreienPlatz({ eintraege, container }) {
+export function verteileFreienPlatz({ eintraege, container, spine = 28 }) {
   const elastisch = eintraege.filter(e => e.fest == null)
   if (elastisch.length === 0) return eintraege.map(() => null)
 
-  const festeSumme = eintraege.reduce((s, e) => s + (e.fest ?? 0), 0)
+  const letzteElastische = eintraege.map(e => e.fest).lastIndexOf(null)
+  const festeSumme = eintraege.reduce((summe, e, i) => {
+    if (e.fest == null) return summe
+    return summe + (i > letzteElastische ? spine : e.fest)
+  }, 0)
   const boeden     = elastisch.reduce((s, e) => s + bodenVon(e), 0)
   const frei       = (container || 0) - festeSumme
 

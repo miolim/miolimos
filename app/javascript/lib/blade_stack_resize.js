@@ -5,7 +5,7 @@
 //
 // Enthaltene Methoden: aufRestbreite (#1851) · _isDesktop · _cardKind · _applySavedWidth · _setWidthInstant · _setupResizeForCard · _startResize · _resizeMove · _resizeUp · _resetResize · _adoptWidthAsDefault
 
-import { restbreite, lohntSich, verteileFreienPlatz, MIN_BREITE } from "lib/stack_restbreite"
+import { verteileFreienPlatz, MIN_BREITE } from "lib/stack_restbreite"
 
 export const BladeStackResizeMixin = {
 // #1851 (Hans): „Es soll möglich sein, Cards so zu öffnen, dass sie die ganze
@@ -96,7 +96,10 @@ _verteileFreienPlatz(cards) {
 
   const ziele = verteileFreienPlatz({
     eintraege,
-    container: this.containerTarget.clientWidth
+    container: this.containerTarget.clientWidth,
+    // #1851 R2: Cards rechts der elastischen hängen am rechten Rand und
+    // belegen nur ihren Rücken — der Rest des Stapels wird scrollbar.
+    spine: this.constructor.SPINE_STEP
   })
   ziele.forEach((px, i) => {
     // #1851: Die Markierung sagt der Fokusansicht, dass diese Card dort auf

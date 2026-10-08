@@ -1,71 +1,47 @@
-// #1851 (Hans): „Cards auf ganzer (Rest-)Breite öffnen." Erster Schritt ist
-// der Knopf an der Card — er rechnet einmal aus, was im Stapel gerade frei
-// ist. Die Rechnung steht als reine Funktion, hier geprüft ohne DOM.
+// #1851 (Hans): „Cards auf ganzer (Rest-)Breite öffnen." Kartenarten mit dem
+// Häkchen nehmen den Platz, den die anderen übrig lassen — Cards links zählen
+// voll, Cards rechts nur mit ihrem Rücken. Die Rechnung steht als reine
+// Funktion, hier geprüft ohne DOM.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { restbreite, lohntSich, verteileFreienPlatz, MIN_BREITE } from "../../app/javascript/lib/stack_restbreite.js"
+import { verteileFreienPlatz, MIN_BREITE } from "../../app/javascript/lib/stack_restbreite.js"
 
-// Ein typischer Stapel: Liste (960) + zwei Cards (576) in einem 1920er Fenster.
-const STAPEL = { breiten: [ 960, 576, 576 ], container: 1920, standard: 576 }
 
-test("die Card nimmt, was die anderen uebrig lassen", () => {
-  // 1920 - 960 - 576 = 384 … aber unter der Standardbreite, also 576.
-  assert.equal(restbreite({ ...STAPEL, index: 2 }), 576)
-  // Breiteres Fenster: 2560 - 960 - 576 = 1024.
-  assert.equal(restbreite({ ...STAPEL, container: 2560, index: 2 }), 1024)
-})
-
-test("auch eine Card MITTEN im Stapel bekommt den freien Platz", () => {
-  assert.equal(restbreite({ ...STAPEL, container: 2560, index: 1 }), 2560 - 960 - 576)
-})
-
-test("die einzige Card im Stapel bekommt das ganze Fenster", () => {
-  assert.equal(restbreite({ breiten: [ 576 ], index: 0, container: 1920, standard: 576 }), 1920)
-})
-
-// Hans: „Neben der Mindestbreite gibt es noch eine Standardbreite, die nicht
-// unterschritten wird."
-test("die Standardbreite ist der Boden — darunter geht es nicht", () => {
-  // Enges Fenster, viele Cards: rechnerisch bliebe fast nichts.
-  const eng = { breiten: [ 960, 576, 576, 576 ], index: 3, container: 1280, standard: 576 }
-  assert.equal(restbreite(eng), 576, "faellt auf die Standardbreite zurueck")
-})
-
-test("ohne gepflegte Standardbreite greift die absolute Untergrenze", () => {
-  const ohne = { breiten: [ 1800, 576 ], index: 1, container: 1920, standard: 0 }
-  assert.equal(restbreite(ohne), MIN_BREITE)
-})
-
-test("unsinnige Eingaben ergeben nichts, statt etwas Falsches", () => {
-  assert.equal(restbreite({ breiten: [ 576 ], index: 5, container: 1920, standard: 576 }), null)
-  assert.equal(restbreite({ breiten: [ 576 ], index: -1, container: 1920, standard: 576 }), null)
-  assert.equal(restbreite({ breiten: [ 576 ], index: 0, container: 0, standard: 576 }), null)
-  assert.equal(restbreite({ breiten: null, index: 0, container: 1920, standard: 576 }), null)
-})
-
-// Ohne diese Prüfung würde der Knopf das Layout neu rechnen, ohne etwas zu
-// ändern — die Card zuckt, und nichts passiert.
-test("der Knopf lohnt nur, wenn sich die Breite wirklich aendert", () => {
-  const breit = { breiten: [ 960, 960 ], index: 1, container: 1920, standard: 576 }
-  assert.equal(restbreite(breit), 960, "Vorbedingung: sie ist schon genau so breit")
-  assert.equal(lohntSich(breit), false)
-
-  assert.equal(lohntSich({ ...STAPEL, container: 2560, index: 2 }), true)
-})
-
-test("ein Pixel Abweichung gilt noch nicht als Aenderung (Rundung)", () => {
-  const fast = { breiten: [ 960, 959 ], index: 1, container: 1920, standard: 576 }
-  assert.equal(lohntSich(fast), false)
-})
-
-// ── Stufe 2: die Einstellung je Kartenart ────────────────────────────────
-
-test("eine elastische Card bekommt, was die festen uebrig lassen", () => {
+test("eine elastische Card bekommt, was die Cards LINKS uebrig lassen", () => {
   const ziele = verteileFreienPlatz({
     eintraege: [ { fest: 672, boden: 0 }, { fest: null, boden: 576 } ],
     container: 1942
   })
   assert.deepEqual(ziele, [ null, 1270 ])
+})
+
+// #1851 R2 (Hans): „Ich kann die rechten Cards nicht nach rechts auf die
+// Spines zusammenscrollen lassen, so dass die Card wieder volle Breite hat."
+// Cards RECHTS hängen am Rand und belegen nur ihren Rücken — vorher wurden
+// sie mit voller Breite abgezogen, und die Card fiel auf ihre Standardbreite.
+test("Cards RECHTS zaehlen nur mit ihrem Ruecken", () => {
+  // Hans' Stapel: Themenliste (elastisch) + zwei Wissens-Cards à 736
+  const ziele = verteileFreienPlatz({
+    eintraege: [ { fest: null, boden: 672 }, { fest: 736, boden: 0 }, { fest: 736, boden: 0 } ],
+    container: 1662
+  })
+  assert.deepEqual(ziele, [ 1606, null, null ], "1662 minus zweimal Rücken (28)")
+})
+
+test("links voll, rechts nur Ruecken — gemischt", () => {
+  const ziele = verteileFreienPlatz({
+    eintraege: [ { fest: 400, boden: 0 }, { fest: null, boden: 300 }, { fest: 700, boden: 0 } ],
+    container: 1600
+  })
+  assert.deepEqual(ziele, [ null, 1172, null ], "1600 - 400 (links voll) - 28 (rechts Rücken)")
+})
+
+test("der Ruecken-Platz laesst sich einstellen", () => {
+  const ziele = verteileFreienPlatz({
+    eintraege: [ { fest: null, boden: 300 }, { fest: 700, boden: 0 } ],
+    container: 1000, spine: 40
+  })
+  assert.deepEqual(ziele, [ 960, null ])
 })
 
 test("zwei elastische Cards teilen sich den Platz", () => {

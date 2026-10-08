@@ -334,23 +334,39 @@ module Inbox
         invoice
       end
 
-      # Absender matchen: erst über starke Identifier (USt-IdNr, IBAN),
-      # dann Titel (case-insensitive); sonst Org-KI + Identifier anlegen.
+      # Absender matchen: erst über starke Merkmale (USt-IdNr als Kennung,
+      # IBAN als Bankverbindung), dann Titel (case-insensitive); sonst Org-KI
+      # anlegen.
+      #
+      # #1850 (aus immoOS #1491): Die IBAN wird als Bankverbindung geführt,
+      # nicht als Kennung. Diese Stelle war einer der Wege, über die IBANs
+      # trotz zweier Aufräumrunden immer wieder unter den Kennungen landeten.
       def match_or_create_org(sender, actor:)
         name = sender["name"].to_s.strip
         if (ki = match_by_identifier("USt-IdNr", sender["vat_id"]) ||
-                 match_by_identifier("IBAN", sender["iban"]) ||
+                 match_by_iban(sender["iban"]) ||
                  match_org(name))
           return ki
         end
         return nil if name.blank?
         ki = FileProxy.create(actor: actor, title: name, item_type: :organization, content: "")
-        pos = 0
-        { "USt-IdNr" => sender["vat_id"], "IBAN" => sender["iban"] }.each do |label, value|
-          next if value.to_s.strip.blank?
-          ki.identifiers.create!(label: label, value: value.to_s.strip, position: pos += 1)
+        if sender["vat_id"].to_s.strip.present?
+          ki.identifiers.create!(label: "USt-IdNr", value: sender["vat_id"].to_s.strip, position: 1)
+        end
+        if sender["iban"].to_s.strip.present?
+          ki.bank_accounts.create!(iban: sender["iban"].to_s.strip, position: 1)
         end
         ki
+      end
+
+      # #1850: dasselbe Leerzeichen-tolerante Suchen wie bei den Kennungen
+      # (#941) — IBANs werden oft gruppiert gepflegt („DE89 3704 …").
+      def match_by_iban(value)
+        v = value.to_s.gsub(/\s+/, "")
+        return nil if v.blank?
+        konto = BankAccount.where("REPLACE(iban, ' ', '') ILIKE ?", v)
+                           .detect { |b| b.knowledge_item&.item_type.in?(%w[person organization]) }
+        konto&.knowledge_item
       end
 
       def match_by_identifier(label_pattern, value)

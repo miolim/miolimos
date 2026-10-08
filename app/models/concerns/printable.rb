@@ -120,9 +120,19 @@ module Printable
           .map { |i| [i.label, i.value] }
   end
 
-  # IBAN des Ausstellers (für den Zahlungsblock). Optional BIC.
-  def issuer_iban = issuer&.identifiers&.to_a&.find { |i| i.label.to_s =~ /iban/i }&.value
-  def issuer_bic  = issuer&.identifiers&.to_a&.find { |i| i.label.to_s =~ /\bbic\b|swift/i }&.value
+  # Bankverbindung des Ausstellers (für den Zahlungsblock).
+  #
+  # #1850 (aus immoOS #1491): Gelesen wird die Bankverbindung (BankAccount,
+  # #786), nicht mehr die Kennungen — dort stehen IBAN, BIC und Kreditinstitut
+  # zusammen, und seit dieser Aufgabe ist das auch der einzige erlaubte Ort
+  # (Identifier lässt kein IBAN-Label mehr zu).
+  #
+  # Der BIC kommt aus DERSELBEN Verbindung wie die IBAN: Beide getrennt zu
+  # suchen hieße, bei zwei Konten den BIC des einen unter die IBAN des anderen
+  # zu setzen.
+  def issuer_konto = issuer&.bank_accounts&.ordered&.find { |b| b.iban.present? }
+  def issuer_iban  = issuer_konto&.iban
+  def issuer_bic   = issuer_konto&.bic
 
   # #995: kann diese Entität frankiert werden? Nur Dokumente mit
   # DIN-Fenster-Geometrie (Marke sitzt im Anschriftfeld); Entitäten

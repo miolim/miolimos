@@ -150,7 +150,7 @@ class Inbox::Processors::DocumentImportTest < ActiveSupport::TestCase
     existing = KnowledgeItem.create!(uuid: SecureRandom.uuid, title: "Stadtwerke Konto-Match",
                                      item_type: :organization, file_path: "x/swk-#{SecureRandom.hex(3)}.md",
                                      content_hash: "h", body: "")
-    existing.identifiers.create!(label: "IBAN", value: "DE02 1203 0000 0000 2020 51", position: 0)
+    existing.bank_accounts.create!(iban: "DE02 1203 0000 0000 2020 51")
 
     extraction = JSON.parse(LLM_EXTRACTION.to_json)
     extraction["sender"]["vat_id"] = nil   # nur die IBAN kann matchen

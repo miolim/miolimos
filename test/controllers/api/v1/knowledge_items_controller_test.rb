@@ -411,7 +411,7 @@ class Api::V1::KnowledgeItemsControllerTest < ActionDispatch::IntegrationTest
     person.postal_addresses.create!(kind: "liegenschaft", line1: "Hauptstr. 1",
                                     postal_code: "12345", city: "Berlin")
     person.contact_points.create!(kind: "phone", value: "+49 30 123")
-    person.identifiers.create!(label: "IBAN", value: "DE123")
+    person.bank_accounts.create!(iban: "DE123")
 
     get "/api/v1/knowledge_items/#{person.uuid}", headers: @headers
     assert_response :success
@@ -420,7 +420,9 @@ class Api::V1::KnowledgeItemsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Hauptstr. 1", data["postal_addresses"].first["line1"]
     assert_equal "Berlin",      data["postal_addresses"].first["city"]
     assert_equal "+49 30 123",  data["contact_points"].first["value"]
-    assert_equal "DE123",       data["identifiers"].first["value"]
+    # #1850: die IBAN steht jetzt unter bank_accounts, nicht mehr unter identifiers
+    assert_equal "DE123",       data["bank_accounts"].first["iban"]
+    assert_empty data["identifiers"], "und gerade nicht als Kennung"
 
     # Wie der Agent einem Wikilink folgt: index mit title-Filter.
     get "/api/v1/knowledge_items?title=Adressperson", headers: @headers
@@ -516,7 +518,7 @@ class Api::V1::KnowledgeItemsControllerTest < ActionDispatch::IntegrationTest
       params: {
         postal_addresses: [{ kind: "liegenschaft", line1: "Weg 2", postal_code: "10115", city: "Berlin" }],
         contact_points:   [{ kind: "email", value: "a@b.de" }, { kind: "phone", value: "+49 1" }],
-        identifiers:      [{ label: "IBAN", value: "DE99" }]
+        identifiers:      [{ label: "Kundennummer", value: "DE99" }]
       }, headers: @headers, as: :json
     assert_response :success
     person.reload

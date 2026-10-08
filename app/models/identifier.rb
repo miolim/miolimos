@@ -16,11 +16,35 @@ class Identifier < ApplicationRecord
     "USt-IdNr", "Steuernummer", "Steuer-IdNr",
     "Registergericht", "Handelsregisternummer",
     "Gläubiger-Identifikationsnummer", "Kundennummer", "Vertragsnummer",
-    "Versichertennummer", "Mitgliedsnummer", "Personalnummer", "ORCID", "IBAN"
+    # #1850 (aus immoOS #1491): „IBAN" stand hier als Vorschlag — also als
+    # Einladung, sie doch als Kennung zu erfassen. Sie gehört an die
+    # Bankverbindung.
+    "Versichertennummer", "Mitgliedsnummer", "Personalnummer", "ORCID"
   ].freeze
 
   validates :label, presence: true
   validates :value, presence: true
+  validate  :iban_gehoert_an_die_bankverbindung
 
   scope :ordered, -> { order(:position, :id) }
+  # Alle Kennungen, die dennoch eine IBAN sind — für die Bestandsprüfung.
+  scope :ibans,   -> { where("label ILIKE ?", "%iban%") }
+
+  # #1850 (aus immoOS #1491, Hans): „Irgendwann hatten wir die IBAN aus den
+  # IDs/Kennungen entfernt, damit sie nur noch als Bankverbindung erfasst
+  # werden. Das hat sich aber wieder eingeschlichen."
+  #
+  # Eine Kontoverbindung ist kein Namensschild. Sie hat eigene Felder (BIC,
+  # Kreditinstitut, Inhaber), einen eigenen Ort (BankAccount, #786) — und wenn
+  # sie an zwei Stellen stehen kann, driften die beiden. Die Regel steht
+  # deshalb HIER, wo keine Schreibstelle vorbeikommt, statt an jeder einzelnen.
+  def self.iban_label?(label) = label.to_s.gsub(/[^A-Za-z]/, "").downcase.include?("iban")
+
+  private
+
+  def iban_gehoert_an_die_bankverbindung
+    return unless self.class.iban_label?(label)
+
+    errors.add(:label, :iban_als_bankverbindung)
+  end
 end

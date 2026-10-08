@@ -21,7 +21,7 @@ class GiroCodesControllerTest < ActionDispatch::IntegrationTest
 
   test "Formular listet nur Kontakte mit hinterlegter IBAN" do
     with = make_contact("Giro-Empfaenger AG", :organization)
-    Identifier.create!(knowledge_item: with, label: "IBAN", value: "DE14120300001054082779")
+    BankAccount.create!(knowledge_item: with, iban: "DE14120300001054082779")
     make_contact("Ohne-Konto GmbH", :organization)
 
     get "/ueberweisung"
@@ -32,7 +32,7 @@ class GiroCodesControllerTest < ActionDispatch::IntegrationTest
 
   test "Kontakt + Betrag + Zweck rendert GiroCode-SVG mit IBAN" do
     ki = make_contact("Zahlungsempfaenger", :person)
-    Identifier.create!(knowledge_item: ki, label: "IBAN", value: "DE14120300001054082779")
+    BankAccount.create!(knowledge_item: ki, iban: "DE14120300001054082779")
 
     get "/ueberweisung", params: { contact_uuid: ki.uuid, amount: "49,90", purpose: "Rechnung 2026-1" }
     assert_response :success
@@ -59,23 +59,37 @@ class GiroCodesControllerTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "hinterlegen"
   end
 
-  test "save_iban legt IBAN als Identifier am Kontakt an" do
+  # #1850 (aus immoOS #1491): hinterlegt wird eine Bankverbindung, keine
+  # Kennung — diese Stelle war der Weg, ueber den IBANs trotz zweier
+  # Aufraeumrunden immer wieder unter den Kennungen landeten.
+  test "save_iban legt die IBAN als Bankverbindung am Kontakt an" do
     ki = make_contact("Hinterleg Person", :person)
-    assert_nil ki.identifiers.find { |i| i.label.casecmp?("IBAN") }
+    assert_empty ki.bank_accounts
     post "/ueberweisung/iban", params: { contact_uuid: ki.uuid, iban: "DE14 1203 0000 1054 0827 79" }
     assert_response :redirect
-    idf = ki.reload.identifiers.find { |i| i.label.casecmp?("IBAN") }
-    assert idf, "IBAN-Identifier sollte angelegt sein"
-    assert_equal "DE14120300001054082779", idf.value # normalisiert (ohne Leerzeichen)
+    konto = ki.reload.bank_accounts.first
+    assert konto, "Bankverbindung sollte angelegt sein"
+    assert_equal "DE14120300001054082779", konto.iban # normalisiert (ohne Leerzeichen)
+    assert_empty ki.identifiers, "und gerade KEINE Kennung"
   end
 
-  test "save_iban aktualisiert bestehende IBAN statt zu duplizieren" do
+  test "save_iban aktualisiert die bestehende Verbindung statt zu duplizieren" do
     ki = make_contact("Update Person", :person)
-    Identifier.create!(knowledge_item: ki, label: "IBAN", value: "DE00000000000000000000")
+    BankAccount.create!(knowledge_item: ki, iban: "DE00000000000000000000")
     post "/ueberweisung/iban", params: { contact_uuid: ki.uuid, iban: "DE14120300001054082779" }
     assert_response :redirect
-    ibans = ki.reload.identifiers.select { |i| i.label.casecmp?("IBAN") }
-    assert_equal 1, ibans.size
-    assert_equal "DE14120300001054082779", ibans.first.value
+    konten = ki.reload.bank_accounts.to_a
+    assert_equal 1, konten.size
+    assert_equal "DE14120300001054082779", konten.first.iban
+  end
+
+  test "der BIC landet in DERSELBEN Verbindung wie die IBAN" do
+    ki = make_contact("BIC Person", :person)
+    post "/ueberweisung/iban", params: { contact_uuid: ki.uuid,
+                                         iban: "DE14120300001054082779", bic: "BYLADEM1001" }
+    assert_response :redirect
+    konto = ki.reload.bank_accounts.first
+    assert_equal "DE14120300001054082779", konto.iban
+    assert_equal "BYLADEM1001", konto.bic
   end
 end

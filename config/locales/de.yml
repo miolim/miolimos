@@ -2701,6 +2701,8 @@ de:
         # #1337 Schnitt 2: Tilgung gegen Bankumsatz.
         ueber_umsatz:     "übersteigt den noch nicht verteilten Rest des Umsatzes"
         falsche_richtung: "muss dieselbe Geldrichtung haben wie der Umsatz"
+        # #1850 (aus immoOS #1491): eine Kontoverbindung gehört nicht unter die Kennungen.
+        iban_als_bankverbindung: "„IBAN“ ist keine Kennung — eine Kontoverbindung gehört mit BIC und Kreditinstitut unter „Bankverbindungen“"
         restrict_dependent_destroy:
           has_one:  "Konnte nicht gelöscht werden, weil ein abhängiger %{record} existiert."
           has_many: "Konnte nicht gelöscht werden, weil abhängige %{record} existieren."

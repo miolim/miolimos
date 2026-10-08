@@ -15,7 +15,7 @@ class InvoiceEInvoiceEndpointsTest < ActionDispatch::IntegrationTest
                                     item_type: :organization, file_path: "x/aussteller.md",
                                     content_hash: "h", body: "")
     @issuer.identifiers.create!(label: "USt-IdNr", value: "DE123456789", position: 0)
-    @issuer.identifiers.create!(label: "IBAN", value: "DE89370400440532013000", position: 1)
+    @issuer.bank_accounts.create!(iban: "DE89370400440532013000")
     @issuer.postal_addresses.create!(line1: "Musterweg 1", postal_code: "20095",
                                      city: "Hamburg", country: "Deutschland", billing: true)
     @recipient = KnowledgeItem.create!(uuid: SecureRandom.uuid, title: "Kunde AG",

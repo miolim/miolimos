@@ -22,7 +22,13 @@ module Api
           contact_points: k.contact_points.map { |c|
             { kind: c.kind, label: c.label.presence, value: c.value } },
           identifiers: k.identifiers.map { |i|
-            { label: i.label, value: i.value } }
+            { label: i.label, value: i.value } },
+          # #1850 (aus immoOS #1491): Die IBAN ist keine Kennung mehr, sondern
+          # eine Bankverbindung — ohne diesen Zweig wäre sie über die API
+          # unsichtbar geworden.
+          bank_accounts: k.bank_accounts.map { |b|
+            { label: b.label.presence, iban: b.iban, bic: b.bic.presence,
+              bank_name: b.bank_name.presence, holder: b.holder.presence } }
         }
       end
 
@@ -33,7 +39,7 @@ module Api
         # #708: Kontakt-Assoziationen preloaden — der Serializer liefert sie
         # jetzt mit (sonst N+1 über die Liste).
         scope = visible(KnowledgeItem).where(deleted_at: nil)
-                  .includes(:postal_addresses, :contact_points, :identifiers)
+                  .includes(:postal_addresses, :contact_points, :identifiers, :bank_accounts)
         scope = scope.where(item_type: params[:item_type]) if params[:item_type].present?
         if params[:topic_slug].present?
           scope = scope.joins(:topics).where(topics: { slug: params[:topic_slug] })

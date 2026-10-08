@@ -343,7 +343,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     iss = FileProxy.create(actor: @hans, title: "Meine GmbH", item_type: :organization, content: "")
     FileProxy.update(actor: @hans, knowledge_item: iss, issuer: true)
     iss.identifiers.create!(label: "USt-IdNr", value: "DE123456789", position: 0)
-    iss.identifiers.create!(label: "IBAN",     value: "DE89370400440532013000", position: 1)
+    iss.bank_accounts.create!(iban: "DE89370400440532013000")
 
     post "/invoices", params: { kind: "rechnung" }
     invoice = Invoice.order(:id).last

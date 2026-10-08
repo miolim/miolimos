@@ -6,8 +6,9 @@
 # update fürs IBAN-Hinterlegen) statt einer eigenen Ressource.
 class GiroCodesController < ApplicationController
   def show
-    iban_uuids = Identifier.where("LOWER(label) LIKE ?", "%iban%")
-                           .select(:knowledge_item_uuid)
+    # #1850 (aus immoOS #1491): Wer eine Bankverbindung hat, steht zur Wahl —
+    # nicht mehr, wer eine Kennung namens „IBAN" trägt.
+    iban_uuids = BankAccount.where.not(iban: [ nil, "" ]).select(:knowledge_item_uuid)
     @contacts = KnowledgeItem.persons_and_orgs
                              .where(uuid: iban_uuids)
                              .order(:title)
@@ -24,10 +25,13 @@ class GiroCodesController < ApplicationController
       return
     end
 
-    ids          = @contact.identifiers.to_a
+    # #1850 (aus immoOS #1491): Gelesen wird die Bankverbindung, nicht mehr
+    # eine Kennung namens „IBAN". Der BIC kommt aus DERSELBEN Verbindung —
+    # zwei getrennte Kennungen konnten auseinanderlaufen.
+    konto        = @contact.bank_accounts.ordered.find { |b| b.iban.present? }
     @name        = @contact.title
-    @stored_iban = ids.find { |i| i.label.to_s.downcase.include?("iban") }&.value
-    @stored_bic  = ids.find { |i| i.label.to_s.downcase.match?(/\bbic\b|swift/) }&.value
+    @stored_iban = konto&.iban
+    @stored_bic  = konto&.bic
     # Im Feld hat der getippte Wert (params) Vorrang vor dem hinterlegten.
     @iban = params[:iban].presence || @stored_iban
     @bic  = params[:bic].presence  || @stored_bic
@@ -55,30 +59,27 @@ class GiroCodesController < ApplicationController
   end
 
   # #625 (Hans): IBAN (und ggf. BIC) direkt aus dem Formular am Kontakt
-  # hinterlegen — als Identifier „IBAN"/„BIC". POST → Capability update.
+  # hinterlegen. POST → Capability update.
+  #
+  # #1850 (aus immoOS #1491): als Bankverbindung, nicht mehr als Kennungen
+  # „IBAN"/„BIC". Diese Stelle war genau der Weg, über den IBANs trotz zweier
+  # Aufräumrunden immer wieder unter den Kennungen landeten.
   def save_iban
     contact = KnowledgeItem.find_by(uuid: params[:contact_uuid])
     iban    = norm_iban(params[:iban])
     if contact && iban.present?
-      upsert_identifier(contact, "IBAN", iban)
+      konto = contact.bank_accounts.ordered.find { |b| b.iban.present? } ||
+              contact.bank_accounts.build(position: (contact.bank_accounts.map(&:position).compact.max || 0) + 1)
+      konto.iban = iban
       bic = norm_iban(params[:bic])
-      upsert_identifier(contact, "BIC", bic) if bic.present?
+      konto.bic = bic if bic.present?
+      konto.save!
     end
     redirect_to giro_code_path(contact_uuid: params[:contact_uuid],
                                amount: params[:amount], purpose: params[:purpose])
   end
 
   private
-
-  def upsert_identifier(contact, label, value)
-    idf = contact.identifiers.find { |i| i.label.to_s.casecmp?(label) }
-    if idf
-      idf.update!(value: value)
-    else
-      pos = (contact.identifiers.map(&:position).compact.max || 0) + 1
-      contact.identifiers.create!(label: label, value: value, position: pos)
-    end
-  end
 
   def norm_iban(v)
     v.to_s.gsub(/\s+/, "").upcase

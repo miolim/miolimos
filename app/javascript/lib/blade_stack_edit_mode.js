@@ -6,12 +6,25 @@
 // Enthaltene Methoden: activeEditForm · submitForm · toggleEditPreview · swapToEditMode
 
 export const BladeStackEditModeMixin = {
+// #1838: Adresse, Frame-Kennung und Formular-Präfix kommen aus den Values des
+// Controllers (editUrlTemplate / editFrameTemplate / editFormPrefix), nicht
+// mehr aus fest eingetragenen Wissens-Pfaden. Die Defaults sind unverändert
+// die bisherigen — das Verhalten bleibt gleich, die Mechanik ist nur nicht
+// mehr an eine bestimmte Entität gebunden.
+_editFormSelector() {
+  return `form[id^="${this.editFormPrefixValue}"]`
+},
+
+_editFrameSelector(uuid) {
+  return `turbo-frame#${this.editFrameTemplateValue.replace("UUID", uuid)}`
+},
+
 // Findet das offene Edit-Form der aktiven Card. Liefert nil, wenn
 // die aktive Card im Preview-Mode ist.
 activeEditForm() {
   const card = this.activeCard()
-  return card?.querySelector('form[id^="knowledge_edit_form_"]') ||
-         card?.querySelector("form[action='/knowledge_items']")
+  return card?.querySelector(this._editFormSelector()) ||
+         card?.querySelector(`form[action='${this.editNewFormActionValue}']`)
 },
 
 submitForm(form, { keepEditing }) {
@@ -37,7 +50,7 @@ async toggleEditPreview() {
   if (!card) return
   // Im Edit-Mode: speichern + zurück zu Preview (sonst Datenverlust-
   // Risiko). Im Preview-Mode: Edit-Frame laden, Cursor ans Ende.
-  const form = card.querySelector('form[id^="knowledge_edit_form_"]')
+  const form = card.querySelector(this._editFormSelector())
   if (form) {
     this.submitForm(form, { keepEditing: false })
     return
@@ -47,18 +60,19 @@ async toggleEditPreview() {
   await this.swapToEditMode(uuid)
 },
 
-// Holt den Edit-Frame fürs gegebene KI vom Server, ersetzt den Frame
-// in der aktiven Card in-place. Cursor landet am Ende der Textarea —
+// Holt den Edit-Frame für den gegebenen Eintrag vom Server und ersetzt den
+// Frame in der aktiven Card in-place. Cursor landet am Ende der Textarea —
 // damit man direkt weiterschreiben kann statt erst ans Ende klicken.
 async swapToEditMode(uuid) {
-  const res = await fetch(`/knowledge_items/${uuid}/edit?in_stack=1`, {
+  const res = await fetch(this.editUrlTemplateValue.replace("UUID", uuid), {
     headers: { "Accept": "text/html" }
   })
   if (!res.ok) return
   const html = await res.text()
   const doc  = new DOMParser().parseFromString(html, "text/html")
-  const fresh = doc.querySelector(`turbo-frame#knowledge_detail_${uuid}`)
-  const old   = document.querySelector(`turbo-frame#knowledge_detail_${uuid}`)
+  const wahl  = this._editFrameSelector(uuid)
+  const fresh = doc.querySelector(wahl)
+  const old   = document.querySelector(wahl)
   if (!fresh || !old) return
   old.replaceWith(fresh)
   const textarea = fresh.querySelector('textarea[name*="content"]')

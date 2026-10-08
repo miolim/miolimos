@@ -56,6 +56,17 @@ class BladeStackController extends Controller {
     // überschreiben den Default mit demselben Wert.
     cardUrlTemplate:   { type: String, default: "/knowledge_items/UUID/card" },
     historyStorageKey: { type: String, default: "knowledge.stack.history" },
+    // #1838: Der Bearbeiten-Umschalter kannte bis hierher NUR Wissenseinträge —
+    // Adresse, Frame-Kennung und Formular-Präfix standen fest im Mixin
+    // (lib/blade_stack_edit_mode.js). Die Mechanik (speichern, Frame tauschen,
+    // Cursor ans Ende) ist aber nicht wissensspezifisch. Sie steht jetzt wie
+    // cardUrlTemplate als Vorlage hier — derselbe Default wie vorher, nur nicht
+    // mehr in der Mechanik verdrahtet.
+    editUrlTemplate:   { type: String, default: "/knowledge_items/UUID/edit?in_stack=1" },
+    editFrameTemplate: { type: String, default: "knowledge_detail_UUID" },
+    editFormPrefix:    { type: String, default: "knowledge_edit_form_" },
+    // Das Anlege-Formular einer noch ungespeicherten Card (data-uuid="new").
+    editNewFormAction: { type: String, default: "/knowledge_items" },
     // #1573: Der Server hat den Stack aus dem Snapshot wiederhergestellt
     // (Dashboard ohne ?stack=, #1066) — die URL zieht dann sofort nach.
     serverRestored:    { type: Boolean, default: false },

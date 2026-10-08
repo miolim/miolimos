@@ -3,9 +3,52 @@
 // Prototype gemixt (Muster #378/#529), damit `this` weiterhin den
 // Stack-Controller meint (Targets, Values, Helpers). Reines Code-Move.
 //
-// Enthaltene Methoden: _isDesktop · _cardKind · _applySavedWidth · _setWidthInstant · _setupResizeForCard · _startResize · _resizeMove · _resizeUp · _resetResize · _adoptWidthAsDefault
+// Enthaltene Methoden: aufRestbreite (#1851) · _isDesktop · _cardKind · _applySavedWidth · _setWidthInstant · _setupResizeForCard · _startResize · _resizeMove · _resizeUp · _resetResize · _adoptWidthAsDefault
+
+import { restbreite, lohntSich, MIN_BREITE } from "lib/stack_restbreite"
 
 export const BladeStackResizeMixin = {
+// #1851 (Hans): „Es soll möglich sein, Cards so zu öffnen, dass sie die ganze
+// Fenster-Breite nutzen." Erster Schritt ist dieser Knopf: Er rechnet einmal
+// aus, was im Stapel gerade frei ist, und setzt das als Breite.
+//
+// Danach ist es eine gewöhnliche Breite — der Zieh-Griff überschreibt sie, ein
+// Doppelklick setzt sie zurück. `data-own-width` markiert sie nur so lange,
+// dass das Neu-Layout des Stapels sie nicht gegen die Vorgabe der Kartenart
+// tauscht (#1674).
+aufRestbreite(event) {
+  event?.preventDefault()
+  const card = event?.currentTarget?.closest?.(".stack-card")
+  if (!card || !this._isDesktop()) return   // nur Desktop, mobil ist ohnehin alles voll
+
+  const cards = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
+  const index = cards.indexOf(card)
+  if (index < 0) return
+
+  const argumente = {
+    breiten:   cards.map(c => Math.round(c.getBoundingClientRect().width)),
+    index,
+    container: this.containerTarget.clientWidth,
+    standard:  this._standardBreite(card)
+  }
+  if (!lohntSich(argumente)) return   // schon so breit — kein Wackeln ohne Wirkung
+
+  this._setWidthInstant(card, restbreite(argumente))
+  card.dataset.ownWidth = "restbreite"
+  this.restickify()
+},
+
+// Die Breite, die diese Kartenart ohne Zutun hätte: Vorliebe des Nutzers,
+// sonst die absolute Untergrenze. (Der CSS-Standard steht in der Klasse und
+// ist von hier nicht lesbar, ohne die Breite vorher zu leeren.)
+_standardBreite(card) {
+  const kind = this._cardKind(card)
+  const rem  = this.cardWidthsValue?.[kind]
+  if (!rem) return MIN_BREITE
+  const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  return Math.round(rem * remPx)
+},
+
 // ─── #163 Phase 6e: Card-Resize ─────────────────────────────────────
 //
 // Pro Card-Kind eine Breite, persistiert in localStorage. Drag am

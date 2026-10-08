@@ -366,6 +366,9 @@ de:
     reload_card:      "Karte neu laden"
     focus_card:       "Fokus: nur diese Karte (ESC schließt)"
     focus_card_aria:  "Fokusansicht — nur diese Karte"
+    # #1851: Karte auf den gerade freien Platz verbreitern.
+    restbreite:       "Auf die freie Breite ausdehnen"
+    restbreite_aria:  "Karte auf die freie Breite ausdehnen"
     to_topic:         "In Thema umwandeln"
     to_topic_confirm: "Diese Aufgabe in ein neues Thema umwandeln? Subtasks, Wartepunkte und verknüpfte Wissens-Einträge werden ans Thema gehängt; die Aufgabe wird als erledigt geschlossen."
     delete_confirm:   "Wirklich löschen?"

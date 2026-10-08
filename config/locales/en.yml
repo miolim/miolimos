@@ -362,6 +362,9 @@ en:
     reload_card:      "Reload card"
     focus_card:       "Focus: just this card (ESC closes)"
     focus_card_aria:  "Focus view — just this card"
+    # #1851: widen the card to the space currently free.
+    restbreite:       "Expand to the free width"
+    restbreite_aria:  "Expand card to the free width"
     to_topic:         "Convert to topic"
     to_topic_confirm: "Convert this task into a new topic? Subtasks, waiting points and linked knowledge items will be attached to the topic; the task will be closed as done."
     delete_confirm:   "Really delete?"

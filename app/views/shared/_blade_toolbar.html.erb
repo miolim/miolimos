@@ -23,6 +23,8 @@
   show_duplicate = local_assigns.fetch(:duplicate, true)
   show_reload    = local_assigns.fetch(:reload, true)
   show_focus     = local_assigns.fetch(:focus, true)
+  # #1851 (Hans): Karte auf den gerade freien Platz ausdehnen.
+  show_restbreite = local_assigns.fetch(:restbreite, true)
   show_close     = local_assigns.fetch(:close, true)
   outer_class    = local_assigns.fetch(:toolbar_class, "-mx-4 -mt-4 px-4 pt-2 pb-2 bg-white")
 %>
@@ -47,6 +49,16 @@
     <%= ui_button :karte_neu_laden,
           data: { action: "click->blade-stack#reloadCard" },
           class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900 cursor-pointer shrink-0" %>
+  <% end %>
+  <% if show_restbreite %>
+    <%# #1851 (Hans): „Den Knopf an der Card gern zusätzlich; Icon:
+        move-horizontal." Rechnet einmal aus, was im Stapel gerade frei ist,
+        und setzt das als Breite — danach ist es eine gewöhnliche Breite, die
+        der Zieh-Griff weiter überschreibt. %>
+    <%= ui_button :karte_restbreite,
+          "aria-label": t("tasks.restbreite_aria"),
+          data: { action: "click->blade-stack#aufRestbreite" },
+          class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900 cursor-pointer shrink-0 max-md:hidden" %>
   <% end %>
   <% if show_focus %>
     <%# #685 (Hans): Single-Blade-Fokus — nur dieses Blade, zentriert. %>

@@ -112,6 +112,10 @@ karte_neu_laden:
 karte_fokussieren:
   icon: expand
   label: tasks.focus_card
+# #1851 (Hans): Karte auf den gerade freien Platz ausdehnen.
+karte_restbreite:
+  icon: move_horizontal
+  label: tasks.restbreite
 stapel_verlauf:
   icon: history
   label: shared.close_button.stack_history

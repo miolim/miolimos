@@ -1,8 +1,13 @@
 <%# Gemeinsame Listen-Toolbar (#87): drei Icon-Buttons (Gruppieren, Sortieren,
     Filtern) plus optional ein „Views"-Button für gespeicherte Sichten.
     Jeder Klick öffnet ein Pop-Over mit der jeweiligen Auswahl. Aktive
-    Filter zeigen Count-Badges am Icon. State wird per URL-Query
-    persistiert (bookmark- und teilbar) und in localStorage zwischengespeichert.
+    Filter zeigen Count-Badges am Icon. Der Zustand steht in der URL-Query
+    (bookmark- und teilbar) — und nur dort.
+
+    #1853: Hier stand „und in localStorage zwischengespeichert". Das war
+    nie wahr: `storage_key` wurde als data-Attribut gerendert, der
+    list-toolbar-Controller deklariert aber gar keine Values und hat es
+    nie gelesen. Beides ist entfernt, damit die Beschreibung wieder stimmt.
 
     Locals (alle optional, leere weglassen):
       path:            Pfad für GET-Submit (default request.path)
@@ -12,8 +17,13 @@
       current_group:   Symbol (z.B. :time)
       current_sort:    Symbol
       current_dir:     "asc"|"desc"
+      default_sort:    Symbol — welche Sortierung ohne Auswahl gilt (#1853);
+                       sie wird im Menü markiert, damit sichtbar ist, wonach
+                       gerade sortiert wird
       filter_values:   Hash<name => value>
-      storage_key:     String, z.B. "tasks" — für localStorage-Komfort %>
+      hidden_params:   Hash<name => value> — reisen in JEDEM Menü-Formular mit,
+                       zählen aber nicht als Filter (#1853). Für Zustände mit
+                       eigenem Bedienelement außerhalb dieser Leiste. %>
 <%
   path          = local_assigns.fetch(:path, request.path)
   group_options = local_assigns[:group_options]
@@ -22,8 +32,15 @@
   current_group = local_assigns[:current_group]&.to_s
   current_sort  = local_assigns[:current_sort]&.to_s
   current_dir   = local_assigns.fetch(:current_dir, "desc").to_s
+  default_sort  = local_assigns[:default_sort]&.to_s
   filter_values = local_assigns.fetch(:filter_values, {})
-  storage_key   = local_assigns[:storage_key]
+  hidden_params = local_assigns.fetch(:hidden_params, {})
+  # #1853: In jedem der drei Formulare dieselben Durchreiche-Felder. Fehlt
+  # eines, fällt der zugehörige Zustand beim nächsten Menü-Klick auf die
+  # Server-Vorgabe zurück — genau der gemeldete Fehler.
+  durchreichen = capture do
+    hidden_params.each { |k, v| concat hidden_field_tag(k, v) if v.present? }
+  end
   # #484 (Hans, 2026-06-03): frame_reload -> Formular-Submit laedt die
   # Blade-Card IN PLACE neu (topic-tabs#switchForm), statt eine Full-Page-
   # Navigation zu machen (die in einem Stack einen neuen Stack aufmacht).
@@ -38,10 +55,24 @@
   active_filter_count = filter_values.count { |_, v|
     v.present? && v != false && v.to_s != "0"
   }
+
+  # #1853: Zurücksetzen leert die FILTER — Sortierung, Gruppierung und die
+  # Durchreiche-Zustände bleiben stehen. Vorher wurde die Query an `path`
+  # angehängt, was bei einem Pfad mit eigener Query ein zweites „?" ergab
+  # (und seit #1853 bringt der Aufgaben-Reiter immer eine mit).
+  reset_ziel = URI.parse(path)
+  reset_ziel.query = { group: current_group, sort: current_sort, dir: current_dir }
+                     .merge(hidden_params).compact_blank.to_query.presence
+  reset_pfad = reset_ziel.to_s
+  # Im Reiter lädt der Link die Card in place nach — als normale Navigation
+  # riss er den ganzen Stapel auf.
+  reset_daten = local_assigns[:frame].present? ? { turbo_frame: local_assigns[:frame] } : {}
+  if local_assigns[:frame_reload]
+    reset_daten = reset_daten.merge(action: "click->topic-tabs#switch",
+                                    "topic-tabs-url-param": reset_pfad)
+  end
 %>
-<div data-controller="list-toolbar"
-     <%= "data-list-toolbar-storage-key-value=\"#{storage_key}\"".html_safe if storage_key %>
-     class="flex items-center gap-1">
+<div data-controller="list-toolbar" class="flex items-center gap-1">
 
   <% if group_options&.any? %>
     <div class="relative">
@@ -52,6 +83,7 @@
            class="hidden absolute right-0 mt-1 z-20 w-56 bg-white border border-slate-200 rounded shadow-lg p-1 text-sm">
         <%= form_with url: path, method: :get, local: true, class: "block", data: toolbar_form_data do |f| %>
           <% filter_values.each { |k, v| %><%= hidden_field_tag(k, v) unless k.to_s == "group" %><% } %>
+          <%= durchreichen %>
           <%= hidden_field_tag :sort, current_sort if current_sort.present? %>
           <%= hidden_field_tag :dir,  current_dir  if current_dir.present? %>
           <%= ui_button :liste_ohne_gruppierung, type: :submit, name: "group", value: "",
@@ -76,22 +108,39 @@
            class="hidden absolute right-0 mt-1 z-20 w-56 bg-white border border-slate-200 rounded shadow-lg p-1 text-sm">
         <%= form_with url: path, method: :get, local: true, class: "block", data: toolbar_form_data do |f| %>
           <% filter_values.each { |k, v| %><%= hidden_field_tag(k, v) unless k.to_s.in?(%w[sort dir]) %><% } %>
+          <%= durchreichen %>
           <%= hidden_field_tag :group, current_group if current_group.present? %>
+          <%# #1853 (Hans): „Die Sortierung soll sich auf der Filter/Toggle-
+              Auswahl verhalten." Hier fehlten `sort` und `dir` als Hidden-
+              Felder — anders als im Gruppieren- und im Filter-Menü. Jeder
+              Knopf schickte nur SEINEN Namen: ein Klick auf „Titel" verlor
+              die Richtung, ein Klick auf „absteigend" die Sortierung. Beides
+              war also nicht kombinierbar. Die Hidden-Felder stehen VOR den
+              Knöpfen, der geklickte Knopf überschreibt seinen eigenen Wert. %>
+          <%= hidden_field_tag :sort, current_sort if current_sort.present? %>
+          <%= hidden_field_tag :dir,  current_dir  if current_dir.present? %>
           <%# Richtungs-Toggle (#87 follow-up): zwei prominente Buttons
               oben im Menü; aktiv = blauer Fond. %>
           <div class="flex items-center gap-1 px-1 pb-1 mb-1 border-b border-slate-100">
             <% [["↑ #{t("shared.list_toolbar.ascending")}", "asc"], ["↓ #{t("shared.list_toolbar.descending")}", "desc"]].each do |label, dir_val| %>
               <%= ui_button :liste_richtung_waehlen, type: :submit, name: "dir", value: dir_val,
+                    "aria-pressed": (current_dir == dir_val).to_s,
                     class: "flex-1 text-center px-2 py-1 rounded text-xs #{current_dir == dir_val ? 'bg-slate-200 text-slate-900 font-medium' : 'text-slate-600 hover:bg-slate-100'}" do %>
                 <%= label %>
               <% end %>
             <% end %>
           </div>
           <% sort_options.each do |label, key| %>
-            <% is_active = current_sort == key.to_s %>
+            <%# #1853 (Hans): „Bitte entsprechend hervorheben, auch den
+                default." Ohne gewählte Sortierung ist die Voreinstellung
+                aktiv — der Aufrufer sagt mit `default_sort:`, welche das ist.
+                Vorher blieb in diesem Fall jeder Eintrag unmarkiert, und das
+                Menü sah aus, als wäre nichts sortiert. %>
+            <% is_active = current_sort.present? ? current_sort == key.to_s : default_sort == key.to_s %>
             <%= ui_button :liste_sortierung_waehlen, type: :submit, name: "sort", value: key,
+                  "aria-pressed": is_active.to_s,
                   class: "w-full text-left px-3 py-1.5 rounded hover:bg-slate-100 #{'font-medium text-slate-900 bg-slate-50' if is_active}" do %>
-              <%= label %>
+              <%= label %><%= tag.span "·", class: "ml-1 text-slate-400" if is_active && current_sort.blank? %>
             <% end %>
           <% end %>
         <% end %>
@@ -117,6 +166,7 @@
           <%= hidden_field_tag :group, current_group if current_group.present? %>
           <%= hidden_field_tag :sort,  current_sort  if current_sort.present? %>
           <%= hidden_field_tag :dir,   current_dir   if current_dir.present? %>
+          <%= durchreichen %>
           <% filter_fields.each do |field| %>
             <% name  = field[:name] %>
             <% value = filter_values[name] || filter_values[name.to_s] %>
@@ -141,8 +191,8 @@
             </div>
           <% end %>
           <div class="flex items-center justify-between pt-1 border-t border-slate-100">
-            <%= link_to t("shared.list_toolbar.reset"), path + (current_group.present? || current_sort.present? ? "?#{({group: current_group, sort: current_sort, dir: current_dir}.compact_blank).to_query}" : ""),
-                  data: (local_assigns[:frame].present? ? { turbo_frame: local_assigns[:frame] } : {}),
+            <%# reset_pfad/reset_daten: siehe Kopf dieses Partials (#1853). %>
+            <%= link_to t("shared.list_toolbar.reset"), reset_pfad, data: reset_daten,
                   class: "text-xs text-slate-500 hover:text-slate-900" %>
             <%= ui_button :liste_filter_anwenden, type: :submit,
                   class: "text-xs px-2 py-1 rounded bg-slate-700 text-white hover:bg-slate-800 cursor-pointer" %>

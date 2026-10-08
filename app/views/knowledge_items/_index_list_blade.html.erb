@@ -79,8 +79,7 @@
             ],
             current_sort:   @sort,
             current_dir:    @dir,
-            filter_values:  { item_type: params[:item_type] }.compact_blank,
-            storage_key:    "knowledge_items" %>
+            filter_values:  { item_type: params[:item_type] }.compact_blank %>
     <% end %>
     <%= render "shared/list_header",
           lead_icon: "knowledge", title: t("knowledge.index_title"),

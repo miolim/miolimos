@@ -144,8 +144,7 @@
                               assignee_id: @filter_assignee_id,
                               priority: @filter_priority,
                               tag: @filter_tag,
-                              show_done: (@show_done ? "1" : nil) }.compact_blank,
-            storage_key:    "tasks" %>
+                              show_done: (@show_done ? "1" : nil) }.compact_blank %>
     <% end %>
     <%= render "shared/list_header",
           lead_icon: "tasks", title: t("nav.tasks"),

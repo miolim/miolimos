@@ -8,9 +8,27 @@ module TopicListLoading
 
   private
 
+  # #1853 (Hans): „beim erneuten Aufruf des Sortier-Menues wird nicht
+  # angezeigt, wonach gerade sortiert wird" — der Grund lag tiefer: Sortieren
+  # wirkte im Reiter GAR NICHT. @sort/@dir/@q setzte nur TopicsController#show,
+  # die Reiter-Klicks laufen aber alle ueber #list_card (und `topic:`-Token
+  # ueber #card). Dort blieben die Ivars nil: die Liste blieb in
+  # Manuell-Reihenfolge, und das Menue bekam `current_sort: nil` — also war
+  # auch nichts zu markieren.
+  #
+  # Die Zuweisung steht jetzt bei den Verbrauchern (jeder Lader ruft sie),
+  # nicht bei den Actions — so kann eine neue Action sie nicht vergessen.
+  # Idempotent, #show darf sie weiter vorher setzen.
+  def lese_listen_parameter
+    @sort = params[:sort].to_s.presence
+    @dir  = params[:dir].to_s.presence
+    @q    = params[:q].to_s.strip.presence
+  end
+
   # #148: Wartepunkte im Topic-Tab — gleiche Filter/Sort-Konventionen
   # wie auf /awaitings, gescopt auf das Topic.
   def load_topic_waiting_list
+    lese_listen_parameter
     @awaiting_overdue_only  = ActiveModel::Type::Boolean.new.cast(params[:overdue])
     @awaiting_show_resolved = ActiveModel::Type::Boolean.new.cast(params[:show_resolved])
     scope = @topic.awaitings.includes(:contact_ki)
@@ -33,6 +51,7 @@ module TopicListLoading
   # #148: Kommunikation im Topic-Tab — Suche + Direction-Filter, Sort
   # (Datum/Absender/Betreff).
   def load_topic_communications_list
+    lese_listen_parameter
     @comm_direction = params[:direction].to_s.presence
     scope = @topic.communications
     scope = scope.where(direction: @comm_direction) if @comm_direction
@@ -51,6 +70,7 @@ module TopicListLoading
 
   # #148: Wissen im Topic-Tab — Suche + Typ-Filter, Sort.
   def load_topic_knowledge_list
+    lese_listen_parameter
     @knowledge_item_type = params[:item_type].to_s.presence
     scope = @topic.knowledge_items.browsable   # #436/#932: Reply-KIs UND Personen/Orgs raus (eigene Reiter)
     scope = scope.where(item_type: @knowledge_item_type) if @knowledge_item_type
@@ -72,6 +92,7 @@ module TopicListLoading
   # #195: Personen-Reiter — Subset des Wissen-Tabs, fix auf
   # item_type=person. Nutzt denselben Stack-Layout.
   def load_topic_persons_list
+    lese_listen_parameter
     scope = @topic.knowledge_items.where(item_type: "person")
     if @q
       like = "%#{@q.downcase}%"
@@ -91,6 +112,7 @@ module TopicListLoading
   # einem KI dieses Themas hängen. Split-Pane-Liste wie /sources, nur
   # gefiltert auf dieses Thema.
   def load_topic_sources_list
+    lese_listen_parameter
     # #155 Phase 5c: direkt mit dem Topic verknuepfte Recherche-Quellen
     # (mit Relevanz-Markierung) — getrennt von den ueber KIs zitierten.
     @research_source_topics = @topic.source_topics
@@ -119,6 +141,7 @@ module TopicListLoading
   # werden eingerückt unter ihrer Eltern-Aufgabe angezeigt
   # (tasks/_row.html.erb mit Disclosure-Dreieck).
   def load_topic_show_lists
+    lese_listen_parameter
     @next_step_task = @topic.next_step_task
 
     # #148: Filter/Sort-Param-Auswertung — gleiche Konvention wie auf /tasks.

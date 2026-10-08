@@ -68,6 +68,13 @@ release is cut, this section is renamed to the new version and a fresh
   warning. Free fields save themselves when a row is complete or removed —
   no “Save” button.
 
+- A card kind can be set to take whatever width the stack has free (#1851).
+  In Settings → Preferences each card kind now has a checkbox beside its width;
+  the width stays on as the lower bound, so when less than that is free, the
+  card keeps it and the stack scrolls as before. Cards opened to the right
+  shrink it again. In the focus view such a card fills the window. Desktop only
+  — on narrow screens every card already fills the width.
+
 - A card can be widened to the space the stack has free (#1851). The new button
   in the card toolbar (arrows pointing left and right) works out once what the
   other cards leave over and sets that as the width; it never goes below the

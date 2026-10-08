@@ -1696,6 +1696,9 @@ de:
       list:          "Liste (allgemein)"
     card_widths_title: "Karten-Breiten (Desktop, rem)"
     card_widths_help:  "Standardbreite der einzelnen Karten-Typen. Wird im Browser per Resize-Handle auch live überschrieben — der Wert hier ist die globale Voreinstellung pro Gerät/Login."
+    # #1851: Karten-Typen, die den gerade freien Platz nehmen.
+    card_full_width_short: "volle Breite"
+    card_full_width_hint:  "Diese Karten nehmen den Platz, den die anderen übrig lassen. Die Breite daneben bleibt als Untergrenze — bleibt weniger frei, gilt sie."
     wheel_title:       "Wheel-Geschwindigkeit"
     wheel_help:        "Wie schnell ein horizontaler Mausrad-/Trackpad-Wisch zur nächsten Karte wechselt."
     recent_topics_title: "Zuletzt geöffnete Themen in der Sidebar"

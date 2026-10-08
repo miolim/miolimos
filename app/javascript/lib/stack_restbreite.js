@@ -41,3 +41,43 @@ export function lohntSich({ breiten, index, container, standard }) {
   if (ziel === null) return false
   return Math.abs(ziel - breiten[index]) > 1
 }
+
+// #1851 Stufe 2: Die Einstellung je Kartenart. Vor jedem Neu-Layout bekommen
+// die elastischen Cards den Platz, den die festen übrig lassen.
+//
+// Zwei Dinge sind wichtig, damit das stabil bleibt:
+//   • Elastische Cards gehen mit ihrer UNTERGRENZE in die Rechnung ein, nicht
+//     mit ihrer aktuellen Breite — sonst wüchse eine Card bei jedem Lauf um
+//     den eigenen Zuwachs weiter.
+//   • Bleibt nichts übrig, bekommt jede ihre Untergrenze; der Stapel scrollt
+//     dann wie bisher (Hans: „wenn weniger Platz als für die Standardbreite
+//     vorhanden ist, behält sie die Standardbreite").
+//
+// eintraege: [{ fest: <px>|null, boden: <px> }] in Stapelreihenfolge.
+//            `fest` = Breite einer gewöhnlichen Card; null = elastisch.
+// Rückgabe:  Array der Zielbreiten (null, wo nichts zu setzen ist).
+export function verteileFreienPlatz({ eintraege, container }) {
+  const elastisch = eintraege.filter(e => e.fest == null)
+  if (elastisch.length === 0) return eintraege.map(() => null)
+
+  const festeSumme = eintraege.reduce((s, e) => s + (e.fest ?? 0), 0)
+  const boeden     = elastisch.reduce((s, e) => s + bodenVon(e), 0)
+  const frei       = (container || 0) - festeSumme
+
+  // Reicht es nicht einmal für die Untergrenzen: jede bekommt ihre eigene.
+  if (frei <= boeden) return eintraege.map(e => (e.fest == null ? bodenVon(e) : null))
+
+  // Sonst den Überschuss gleichmäßig verteilen (Rest auf die erste).
+  const ueberschuss = frei - boeden
+  const jeCard      = Math.floor(ueberschuss / elastisch.length)
+  let rest          = ueberschuss - jeCard * elastisch.length
+  return eintraege.map(e => {
+    if (e.fest != null) return null
+    const extra = rest > 0 ? (rest--, 1) : 0
+    return bodenVon(e) + jeCard + extra
+  })
+}
+
+function bodenVon(eintrag) {
+  return Math.max(MIN_BREITE, Math.round(eintrag.boden) || 0)
+}

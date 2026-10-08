@@ -85,6 +85,15 @@
                    value="<%= width.to_i %>" min="16" max="120" step="1"
                    class="w-20 rounded border border-slate-200 px-2 py-1 tabular-nums">
             <span class="text-xs text-slate-400">rem</span>
+            <%# #1851 (Hans): „neben der Breite ein entsprechendes Häkchen …
+                weil beide Werte erfasst werden können müssen" — die Breite
+                bleibt die Untergrenze, das Häkchen nimmt den freien Platz. %>
+            <input type="checkbox" name="preferences[card_full_width][]"
+                   value="<%= kind %>"
+                   <%= "checked" if current_actor.card_full_width?(kind) %>
+                   title="<%= t("preferences.card_full_width_hint") %>"
+                   class="ml-auto">
+            <span class="text-xs text-slate-400"><%= t("preferences.card_full_width_short") %></span>
           </label>
         <% end %>
       </div>

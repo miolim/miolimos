@@ -76,6 +76,10 @@ class BladeStackController extends Controller {
     // hier die Default-Card-Breiten in rem pro Card-Kind, plus die
     // Wheel-Schwellen — die ueberschreiben die hartcodierten Defaults.
     cardWidths:        { type: Object, default: {} },
+    // #1851 (Hans): Kartenarten, die statt ihrer festen Breite den gerade
+    // freien Platz nehmen. Die Breite bleibt daneben stehen und gilt als
+    // Untergrenze — bleibt weniger übrig, gewinnt sie.
+    cardFullWidth:     { type: Array,  default: [] },
     wheelThreshold:    { type: Number, default: 20  },
     wheelLockMs:       { type: Number, default: 110 }
   }
@@ -2388,6 +2392,10 @@ class BladeStackController extends Controller {
     const cards = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
     if (cards.length === 0) return
     this._beobachteBreiten()   // #1487: frisch dazugekommene Cards mitnehmen
+    // #1851: Erst die elastischen Cards auf den freien Platz setzen, dann die
+    // Klebe-Plätze rechnen — sonst ginge eine Breite in die Rechnung ein, die
+    // sich gleich darauf ändert.
+    this._verteileFreienPlatz(cards)
     // #224 (2026-05-19): cardWidth pro Card, nicht einmal aus cards[0].
     // #277 follow-up: optional widthsHint vom Caller, damit toggleCollapse
     // die Breiten VOR dem dataset-flip einliest. Sonst kommt der forced

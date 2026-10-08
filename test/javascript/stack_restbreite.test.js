@@ -3,7 +3,7 @@
 // ist. Die Rechnung steht als reine Funktion, hier geprüft ohne DOM.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { restbreite, lohntSich, MIN_BREITE } from "../../app/javascript/lib/stack_restbreite.js"
+import { restbreite, lohntSich, verteileFreienPlatz, MIN_BREITE } from "../../app/javascript/lib/stack_restbreite.js"
 
 // Ein typischer Stapel: Liste (960) + zwei Cards (576) in einem 1920er Fenster.
 const STAPEL = { breiten: [ 960, 576, 576 ], container: 1920, standard: 576 }
@@ -56,4 +56,70 @@ test("der Knopf lohnt nur, wenn sich die Breite wirklich aendert", () => {
 test("ein Pixel Abweichung gilt noch nicht als Aenderung (Rundung)", () => {
   const fast = { breiten: [ 960, 959 ], index: 1, container: 1920, standard: 576 }
   assert.equal(lohntSich(fast), false)
+})
+
+// ── Stufe 2: die Einstellung je Kartenart ────────────────────────────────
+
+test("eine elastische Card bekommt, was die festen uebrig lassen", () => {
+  const ziele = verteileFreienPlatz({
+    eintraege: [ { fest: 672, boden: 0 }, { fest: null, boden: 576 } ],
+    container: 1942
+  })
+  assert.deepEqual(ziele, [ null, 1270 ])
+})
+
+test("zwei elastische Cards teilen sich den Platz", () => {
+  const ziele = verteileFreienPlatz({
+    eintraege: [ { fest: 400, boden: 0 }, { fest: null, boden: 300 }, { fest: null, boden: 300 } ],
+    container: 1600
+  })
+  // 1600 - 400 = 1200 frei, Böden 600, Überschuss 600 → je 300 dazu
+  assert.deepEqual(ziele, [ null, 600, 600 ])
+})
+
+test("ein ungerader Rest geht an die erste", () => {
+  const ziele = verteileFreienPlatz({
+    eintraege: [ { fest: null, boden: 300 }, { fest: null, boden: 300 } ],
+    container: 901
+  })
+  assert.deepEqual(ziele, [ 451, 450 ])
+})
+
+// Hans: „wenn weniger Platz als für die Standardbreite vorhanden ist, behält
+// sie die Standardbreite."
+test("reicht der Platz nicht, bekommt jede ihre Untergrenze", () => {
+  const ziele = verteileFreienPlatz({
+    eintraege: [ { fest: 960, boden: 0 }, { fest: 576, boden: 0 }, { fest: null, boden: 576 } ],
+    container: 1280
+  })
+  assert.deepEqual(ziele, [ null, null, 576 ], "faellt auf die Standardbreite, der Stapel scrollt")
+})
+
+// Der Fallstrick, der das Layout aufschaukeln würde: Ginge die elastische Card
+// mit ihrer AKTUELLEN Breite in die Rechnung, käme bei jedem Lauf etwas drauf.
+test("mehrfaches Rechnen aendert das Ergebnis nicht", () => {
+  const argumente = {
+    eintraege: [ { fest: 672, boden: 0 }, { fest: null, boden: 576 } ],
+    container: 1942
+  }
+  const erst = verteileFreienPlatz(argumente)
+  const nochmal = verteileFreienPlatz(argumente)
+  assert.deepEqual(erst, nochmal)
+  assert.deepEqual(erst, [ null, 1270 ])
+})
+
+test("ohne elastische Card bleibt alles, wie es ist", () => {
+  const ziele = verteileFreienPlatz({
+    eintraege: [ { fest: 672, boden: 0 }, { fest: 576, boden: 0 } ],
+    container: 1942
+  })
+  assert.deepEqual(ziele, [ null, null ])
+})
+
+test("ohne gepflegte Standardbreite greift auch hier die Untergrenze", () => {
+  const ziele = verteileFreienPlatz({
+    eintraege: [ { fest: 1800, boden: 0 }, { fest: null, boden: 0 } ],
+    container: 1920
+  })
+  assert.deepEqual(ziele, [ null, MIN_BREITE ])
 })

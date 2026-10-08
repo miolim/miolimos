@@ -905,6 +905,14 @@ section[data-controller~="tri-disclosure"]:not([data-state="closed"]) > button {
     clip-path: none !important;
   }
 
+  /* #1851 (Hans): „In der Fokusansicht wird die Breite mit der
+     Vollfenster-Breite überregelt." Eine Card, die den freien Platz nimmt,
+     steht im Fokus allein — dann ist der freie Platz das ganze Fenster. */
+  body.focus-blade .stack-card[data-focus-blade][data-volle-breite],
+  body.focus-section .stack-card[data-focus-blade][data-volle-breite] {
+    width: 95vw !important;
+  }
+
   /* Single Section: nur die aktive Beschreibungs-Section zeigen. Der
      Controller stellt den Pfad Section→Card frei und markiert alle
      Off-Path-Geschwister (inkl. Spine) mit .focus-section-off. */

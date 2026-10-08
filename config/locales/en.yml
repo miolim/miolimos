@@ -1679,6 +1679,9 @@ en:
       list:          "List (generic)"
     card_widths_title: "Card widths (desktop, rem)"
     card_widths_help:  "Default width of the individual card types. Can also be overridden live in the browser via the resize handle — the value here is the global default per device/login."
+    # #1851: card types that take whatever space is free.
+    card_full_width_short: "full width"
+    card_full_width_hint:  "These cards take the space the others leave over. The width beside it stays as the lower bound — if less is free, that one applies."
     wheel_title:       "Wheel speed"
     wheel_help:        "How fast a horizontal mouse-wheel/trackpad swipe moves to the next card."
     recent_topics_title: "Recently opened topics in the sidebar"

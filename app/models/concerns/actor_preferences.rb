@@ -123,6 +123,22 @@ module ActorPreferences
     CARD_WIDTH_DEFAULTS.merge(saved).transform_values(&:to_f)
   end
 
+  # #1851 (Hans): „Es soll eine Einstellung für einen Card-Typ sein, so wie die
+  # Breite bzw. anstatt der Breite. … In den Einstellungen muss es neben der
+  # Breite dann ein entsprechendes Häkchen geben, weil beide Werte erfasst
+  # werden können müssen."
+  #
+  # Also NEBEN der Breite, nicht statt ihr: Das Häkchen sagt „nimm den freien
+  # Platz", die Breite bleibt als Untergrenze stehen — bleibt weniger übrig,
+  # gilt sie.
+  def pref_card_full_width
+    Array(preferences["card_full_width"]).map(&:to_s)
+  end
+
+  def card_full_width?(kind)
+    pref_card_full_width.include?(kind.to_s)
+  end
+
   def pref_wheel_preset
     val = preferences["wheel_preset"].to_s
     WHEEL_PRESETS.key?(val) ? val : "normal"
@@ -367,6 +383,11 @@ module ActorPreferences
           h[key] = v.to_f.clamp(16.0, 120.0)
         end
         new_prefs["card_widths"] = (new_prefs["card_widths"] || {}).merge(cleaned)
+      when "card_full_width"
+        # #1851: Liste der Kartenarten, die den freien Platz nehmen. Dieselbe
+        # Zeichen-Regel wie bei card_widths — die Arten wachsen clientseitig.
+        new_prefs["card_full_width"] = Array(value).map(&:to_s)
+          .select { |k| k.match?(/\A[a-z0-9_:.-]{1,64}\z/i) }.uniq
       when "wheel_preset"
         new_prefs["wheel_preset"] = value.to_s if WHEEL_PRESETS.key?(value.to_s)
       when "cm6_editor"

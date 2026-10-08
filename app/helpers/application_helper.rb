@@ -33,7 +33,10 @@ module ApplicationHelper
     return "" unless current_actor
     widths = current_actor.pref_card_widths
     wheel  = current_actor.pref_wheel
+    # #1851: Kartenarten, die den freien Platz nehmen sollen.
+    voll   = current_actor.pref_card_full_width
     %{data-blade-stack-card-widths-value='#{ERB::Util.html_escape(widths.to_json)}' } +
+      %{data-blade-stack-card-full-width-value='#{ERB::Util.html_escape(voll.to_json)}' } +
       %{data-blade-stack-wheel-threshold-value="#{wheel["threshold"]}" } +
       %{data-blade-stack-wheel-lock-ms-value="#{wheel["lock_ms"]}"}
   end

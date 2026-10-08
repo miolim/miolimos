@@ -5,7 +5,7 @@
 //
 // Enthaltene Methoden: aufRestbreite (#1851) · _isDesktop · _cardKind · _applySavedWidth · _setWidthInstant · _setupResizeForCard · _startResize · _resizeMove · _resizeUp · _resetResize · _adoptWidthAsDefault
 
-import { restbreite, lohntSich, MIN_BREITE } from "lib/stack_restbreite"
+import { restbreite, lohntSich, verteileFreienPlatz, MIN_BREITE } from "lib/stack_restbreite"
 
 export const BladeStackResizeMixin = {
 // #1851 (Hans): „Es soll möglich sein, Cards so zu öffnen, dass sie die ganze
@@ -36,6 +36,40 @@ aufRestbreite(event) {
   this._setWidthInstant(card, restbreite(argumente))
   card.dataset.ownWidth = "restbreite"
   this.restickify()
+},
+
+// #1851 Stufe 2: Vor jedem Neu-Layout bekommen die Cards, deren Kartenart auf
+// „freien Platz nehmen" steht, den Rest, den die festen übrig lassen.
+//
+// Eine Card, deren Breite gerade von Hand gezogen wurde (`data-own-width`),
+// bleibt außen vor — wer zieht, meint es so. Der Knopf setzt dieselbe Markierung
+// und hat damit ebenfalls Vorrang, bis die Card neu geladen wird.
+_verteileFreienPlatz(cards) {
+  if (!this._isDesktop()) return
+  if (!this.cardFullWidthValue?.length) return
+
+  const eintraege = cards.map(card => {
+    const elastisch = this.cardFullWidthValue.includes(this._cardKind(card)) &&
+                      !card.dataset.ownWidth
+    return {
+      fest:  elastisch ? null : Math.round(card.getBoundingClientRect().width),
+      boden: elastisch ? this._standardBreite(card) : 0
+    }
+  })
+
+  const ziele = verteileFreienPlatz({
+    eintraege,
+    container: this.containerTarget.clientWidth
+  })
+  ziele.forEach((px, i) => {
+    // #1851: Die Markierung sagt der Fokusansicht, dass diese Card dort auf
+    // volle Fensterbreite gehört — dort ist der „freie Platz" das ganze Fenster.
+    if (px == null) delete cards[i].dataset.volleBreite
+    else cards[i].dataset.volleBreite = "1"
+    if (px == null) return
+    if (Math.abs(px - cards[i].getBoundingClientRect().width) <= 1) return
+    this._setWidthInstant(cards[i], px)
+  })
 },
 
 // Die Breite, die diese Kartenart ohne Zutun hätte: Vorliebe des Nutzers,

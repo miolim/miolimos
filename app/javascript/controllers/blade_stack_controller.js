@@ -120,6 +120,19 @@ class BladeStackController extends Controller {
     this.currentIndex = initial.length ? 0 : -1
 
     this.restickify()
+    // #1858 (Hans' zweite Meldung): Die Breite einer Card mit voller Breite
+    // steht erst nach diesem ersten restickify fest. Ein Scrollstand, der
+    // vorher entstand (Wiederherstellung, Browser-Restore), rechnete noch mit
+    // der alten Breite — die Card war dann richtig breit, ragte aber rechts
+    // aus dem Fenster: nachgemessen 1734 breit, davon 745 sichtbar.
+    // Einmal verankern, sobald die Breiten im Layout stehen. Nur wenn die
+    // aktive Card wirklich eine solche ist, damit sonst nichts springt.
+    requestAnimationFrame(() => {
+      const aktive = this.activeCard()
+      if (aktive?.dataset.volleBreite) {
+        this.scrollCardIntoView(aktive, undefined, undefined, "stufe")
+      }
+    })
     this.applyHighlighting()
     this.refreshTrailControls()
     // #320 (Hans): Mehrfach-Instanzen markieren — Counter-Badge auf jedem

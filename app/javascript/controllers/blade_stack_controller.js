@@ -240,13 +240,18 @@ class BladeStackController extends Controller {
       // #1858 (Hans' zweite Meldung): Das erste restickify oben lief, BEVOR
       // hier eine Card aktiv wurde — die Breiten-Verteilung kannte den Fokus
       // also nicht und gab jeder elastischen Card nur ihre Standardbreite.
-      // Danach scrollte _scrollLastIntoView mit dieser alten Breite, und erst
-      // ein späterer Lauf machte die Card breit: Sie war dann 1734 px breit,
-      // davon 745 sichtbar, 989 ragten rechts heraus. Jetzt steht der Fokus
-      // VOR der Verteilung, und das Scrollen rechnet mit der Breite, die
-      // tatsächlich gilt.
-      this.restickify()
-      requestAnimationFrame(() => this._scrollLastIntoView(last))
+      // Das Scrollen rechnete dann mit dieser alten Breite, und erst ein
+      // späterer Lauf (über den Breiten-Beobachter) machte die Card breit:
+      // Sie war 1734 px breit, davon 745 sichtbar, 989 ragten rechts heraus.
+      //
+      // Deshalb beides im SELBEN Frame und in dieser Reihenfolge: erst mit
+      // dem nun gesetzten Fokus neu verteilen, dann scrollen. Ein restickify
+      // vor dem Frame genügt nicht — zwischen ihm und dem Frame liegt ein
+      // Lauf des Breiten-Beobachters, der die Breiten noch einmal anfasst.
+      requestAnimationFrame(() => {
+        this.restickify()
+        this._scrollLastIntoView(last)
+      })
     }
 
     // #224 6f-3: Diskretes horizontales Scrollen. Wheel-deltaX (Trackpad-

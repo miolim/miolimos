@@ -120,19 +120,6 @@ class BladeStackController extends Controller {
     this.currentIndex = initial.length ? 0 : -1
 
     this.restickify()
-    // #1858 (Hans' zweite Meldung): Die Breite einer Card mit voller Breite
-    // steht erst nach diesem ersten restickify fest. Ein Scrollstand, der
-    // vorher entstand (Wiederherstellung, Browser-Restore), rechnete noch mit
-    // der alten Breite — die Card war dann richtig breit, ragte aber rechts
-    // aus dem Fenster: nachgemessen 1734 breit, davon 745 sichtbar.
-    // Einmal verankern, sobald die Breiten im Layout stehen. Nur wenn die
-    // aktive Card wirklich eine solche ist, damit sonst nichts springt.
-    requestAnimationFrame(() => {
-      const aktive = this.activeCard()
-      if (aktive?.dataset.volleBreite) {
-        this.scrollCardIntoView(aktive, undefined, undefined, "stufe")
-      }
-    })
     this.applyHighlighting()
     this.refreshTrailControls()
     // #320 (Hans): Mehrfach-Instanzen markieren — Counter-Badge auf jedem
@@ -250,6 +237,15 @@ class BladeStackController extends Controller {
     const last = this.containerTarget.querySelector(".stack-card:last-of-type")
     if (last) {
       this.setActiveCard(last)
+      // #1858 (Hans' zweite Meldung): Das erste restickify oben lief, BEVOR
+      // hier eine Card aktiv wurde — die Breiten-Verteilung kannte den Fokus
+      // also nicht und gab jeder elastischen Card nur ihre Standardbreite.
+      // Danach scrollte _scrollLastIntoView mit dieser alten Breite, und erst
+      // ein späterer Lauf machte die Card breit: Sie war dann 1734 px breit,
+      // davon 745 sichtbar, 989 ragten rechts heraus. Jetzt steht der Fokus
+      // VOR der Verteilung, und das Scrollen rechnet mit der Breite, die
+      // tatsächlich gilt.
+      this.restickify()
       requestAnimationFrame(() => this._scrollLastIntoView(last))
     }
 

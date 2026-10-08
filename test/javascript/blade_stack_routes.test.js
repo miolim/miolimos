@@ -25,7 +25,28 @@ const KIND_CASES = [
   ["communication", "8",           "communication:8",    "/communications/8/card"],
   ["document",      "4",           "document:4",         "/documents/4/card"],
   ["invoice_line",  "6",           "invoiceline:6",      "/invoice_lines/6/card"],
+  ["invoice",       "11",          "invoice:11",         "/invoices/11/card"],
+  ["bank_ledger",   "2",           "bankledger:2",       "/bank_ledgers/2/card"],
+  ["help",          "task",        "help:task",          "/help/task/card"],
+  ["pdfcard",       "YWJj",        "pdfcard:YWJj",       "/pdf_card/YWJj"],
+  // #1838: Die Zeitbuchungs-Card stand NUR als harte URL im Öffner-Mixin —
+  // ihre Kennung kannte diese Tabelle nicht, also wurde beim Zurückspringen
+  // `/knowledge_items/time:<id>/card` daraus (404) und beim Neuladen warf der
+  // Server das Token weg. Der Vollständigkeits-Test unten hält das fest.
+  ["time_entry",    "42",          "time:42",            "/time_entries/42/card"],
 ]
+
+// #1838: Der Wächter, der gefehlt hat. Jede Zeile der Tabelle, die ein `kind`
+// trägt, MUSS oben einen Fall haben — sonst wächst die Tabelle still weiter,
+// ohne dass irgendetwas ihre Auflösung prüft. Genau so konnte `time:` entstehen.
+test("jede registrierte Art hat einen Testfall (#1838)", () => {
+  const getestet = new Set(KIND_CASES.map(([kind]) => kind))
+  const fehlend = BladeStackRoutes.alleArten()
+    .map(r => r.kind)
+    .filter(kind => kind !== "ki" && !getestet.has(kind))
+  assert.deepEqual(fehlend, [],
+    `Diese Card-Arten stehen in der Tabelle, aber in keinem Testfall: ${fehlend.join(", ")}`)
+})
 
 test("forKind maps every registered kind to stackId + URL", () => {
   for (const [kind, id, stackId, url] of KIND_CASES) {

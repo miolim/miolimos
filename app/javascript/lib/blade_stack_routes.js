@@ -107,6 +107,15 @@ const ROUTES = [
   { kind: "bank_ledger", prefix: "bankledger:",
     stackId: id => `bankledger:${id}`,
     url: rest => `/bank_ledgers/${encodeURIComponent(rest)}/card` },
+  // #1838: Zeitbuchungs-Card. Stand bisher NUR als harte URL in
+  // blade_stack_openers.js — die Card trug also ein data-uuid (`time:<id>`),
+  // das keine der beiden Routing-Tabellen kannte: beim Neuladen verwarf der
+  // Server das Token still, beim Zurueckspringen baute der Client daraus
+  // `/knowledge_items/time:<id>/card`. Genau die Drift, gegen die #564 die
+  // eine Tabelle eingefuehrt hat.
+  { kind: "time_entry", prefix: "time:",
+    stackId: id => `time:${id}`,
+    url: rest => `/time_entries/${encodeURIComponent(rest)}/card` },
   // #1025 (aus immoos übernommen): PDF-Viewer-Card — id ist
   // base64url("<pfad>\n<titel>") (URL-sichere Zeichen, stabil über Restore).
   { kind: "pdfcard", prefix: "pdfcard:",
@@ -121,6 +130,14 @@ const ROUTES = [
 ]
 
 export const BladeStackRoutes = {
+  // #1838: Die Tabelle von aussen abfragbar — damit Tests prüfen können, dass
+  // KEINE Art vergessen wurde (weder hier noch auf der Ruby-Seite). Vorher war
+  // ROUTES nur modulintern sichtbar, und genau deshalb fiel jahrelang nicht
+  // auf, dass `time:` gar nicht eingetragen war.
+  alleArten() {
+    return ROUTES.filter(r => r.kind).map(r => ({ kind: r.kind, prefix: r.prefix }))
+  },
+
   // kind + id (blade-link/Sidebar-Event) → { stackId, url }. null bei
   // unbekanntem kind (Caller warnt — #247: nie still verschlucken).
   forKind(kind, id, { cardUrlTemplate } = {}) {

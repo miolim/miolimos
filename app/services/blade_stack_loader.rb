@@ -45,6 +45,8 @@ class BladeStackLoader
       when :settings_page then { page: id, label: record }  # record = Label (#613)
       when :settings_sub  then { page: id.split(":", 2).first, sub: id.split(":", 2).last }
       when :inbox_item    then { item: record }  # #618
+      when :time_entry    then { entry: record }   # #1838
+      when :bank_ledger   then { ledger: record }  # #1838
       # #1677 (aus immoOS #1658): Hilfe-Card. `record` ist die HelpCard selbst
       # (ggf. noch ungespeichert) — ohne diesen Zweig verschwände die Card bei
       # jedem Neuladen.
@@ -97,6 +99,8 @@ class BladeStackLoader
       when :settings_page then "settings"   # #613
       when :settings_sub  then "settingssub" # #613 Stufe 2
       when :inbox_item    then "inboxitem"   # #618
+      when :time_entry    then "time"        # #1838
+      when :bank_ledger   then "bankledger"  # #1838
       else                    kind.to_s
       end
     end
@@ -127,7 +131,12 @@ class BladeStackLoader
     settings_page: "settings/blades/card",                # #613
     settings_sub:  "settings/blades/sub_card",            # #613 Stufe 2
     inbox_item:    "inbox_items/blade_card",              # #618
-    help:          "help_cards/blade_card"                # #1677 (aus immoOS #1658)
+    help:          "help_cards/blade_card",               # #1677 (aus immoOS #1658)
+    # #1838: Zeitbuchung und Konto standen nur in der JS-Tabelle. Beide Cards
+    # trugen also ein data-uuid, das beim Neuladen hier still durchfiel — die
+    # Card war weg. Siehe blade_stack_routes.js.
+    time_entry:    "time_entries/blade_card",             # #533 #2b
+    bank_ledger:   "bank_ledgers/blade_card"              # #1337 Schnitt 4
   }.freeze
 
   Item::LIST_PARTIALS = {
@@ -184,6 +193,8 @@ class BladeStackLoader
     "settingssub"   => :settings_sub,    # #613 Stufe 2: Unterseiten-Blade
     "help"          => :help,            # #1677 (aus immoOS #1658): Hilfe-Card
     "inboxitem"     => :inbox_item,      # #618: Inbox-Detail-Blade
+    "time"          => :time_entry,      # #1838: Zeitbuchungs-Card
+    "bankledger"    => :bank_ledger,     # #1838: Konto-Card
     "list"          => :list
   }.freeze
 
@@ -194,7 +205,7 @@ class BladeStackLoader
     tokens = stack_param.to_s.split(",").map(&:strip).reject(&:blank?)
     return [] if tokens.empty?
 
-    by_kind = { ki: [], ki_refs: [], task: [], topic: [], topic_list: [], tag_list: [], search_list: [], topic_render: [], topic_refs: [], source: [], awaiting: [], communication: [], document: [], invoice: [], invoice_line: [], tree_focus: [], settings_page: [], settings_sub: [], inbox_item: [], help: [], list: [] }
+    by_kind = { ki: [], ki_refs: [], task: [], topic: [], topic_list: [], tag_list: [], search_list: [], topic_render: [], topic_refs: [], source: [], awaiting: [], communication: [], document: [], invoice: [], invoice_line: [], tree_focus: [], settings_page: [], settings_sub: [], inbox_item: [], help: [], time_entry: [], bank_ledger: [], list: [] }
     classified = tokens.map do |t|
       kind, id, meta =
         if t.start_with?("list:topic:")
@@ -269,7 +280,13 @@ class BladeStackLoader
       invoice:       by_kind[:invoice].any?       ? Invoice.visible_to(actor).where(id: by_kind[:invoice]).index_by { |r| r.id.to_s }         : {},
       invoice_line:  by_kind[:invoice_line].any?  ? InvoiceLine.where(id: by_kind[:invoice_line], invoice_id: Invoice.visible_to(actor).select(:id)).index_by { |r| r.id.to_s } : {},
       tree_focus:    by_kind[:tree_focus].any?    ? WorkNode.visible_to(actor).where(id: by_kind[:tree_focus]).index_by { |r| r.id.to_s }      : {},
-      inbox_item:    by_kind[:inbox_item].any?    ? InboxItem.visible_to(actor).where(id: by_kind[:inbox_item]).index_by { |r| r.id.to_s }     : {}
+      inbox_item:    by_kind[:inbox_item].any?    ? InboxItem.visible_to(actor).where(id: by_kind[:inbox_item]).index_by { |r| r.id.to_s }     : {},
+      time_entry:    by_kind[:time_entry].any?    ? TimeEntry.visible_to(actor).where(id: by_kind[:time_entry]).index_by { |r| r.id.to_s }     : {},
+      # #1838: BankLedger kennt kein visible_to — Konten sind in miolimOS
+      # nicht an ein Thema gebunden (wie Source, siehe SearchQuery). Der
+      # Zugang haengt damit allein am Gated-Capability-Riegel, genau wie
+      # beim direkten Aufruf von /bank_ledgers/:id/card. Kein neuer Einblick.
+      bank_ledger:   by_kind[:bank_ledger].any?   ? BankLedger.where(id: by_kind[:bank_ledger]).index_by { |r| r.id.to_s }                     : {}
     }
 
     classified.filter_map do |entry|

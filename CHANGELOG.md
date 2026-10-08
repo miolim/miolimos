@@ -70,6 +70,14 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- A time-entry card now survives a page reload, and so does a bank-account card
+  (#1838). Both kinds existed only as a hand-written URL in the stack's opener
+  mixin, so neither routing table knew them: on reload the server dropped the
+  token silently, and stepping back built `/knowledge_items/time:<id>/card`.
+  Both are now registered in the one table, and a new test keeps the JavaScript
+  and Ruby tables from drifting apart again. Opening a topic's times tab twice
+  also no longer stacks a second copy of the same card.
+
 - A link to miolimOS inside a reply or comment no longer dies in the replies
   frame with “Content missing” (#1835, reported as immoOS #1834). A link that
   points at a card now opens it in the stack under the usual rule (click

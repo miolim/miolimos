@@ -11,8 +11,22 @@
 //   openFromList · openSource · openTask · openTopic · openAwaiting · openCommunication
 
 import { oeffnungsart } from "lib/blade_open_menu"
+import { BladeStackRoutes } from "lib/blade_stack_routes"
 
 export const BladeStackOpenersMixin = {
+  // #1838: Stack-Kennung und Card-Adresse kommen aus DER einen Tabelle
+  // (lib/blade_stack_routes.js), nicht mehr aus acht handgeschriebenen
+  // Vorlagen hier. Vorher existierte das Mapping dreimal: die Tabelle, die
+  // Prefix-Aufloesung im Controller — und diese Datei, die die Tabelle gar
+  // nicht importierte. Die Folge war echte Drift (siehe `time:` dort).
+  _route(kind, id) {
+    const r = BladeStackRoutes.forKind(kind, id,
+                                       { cardUrlTemplate: this.cardUrlTemplateValue })
+    // #247: nie still verschlucken — eine unbekannte Art ist ein Programmfehler.
+    if (!r) console.warn(`blade-stack: unbekannte Card-Art "${kind}"`)
+    return r
+  },
+
   // #224 6f-2: Default-Klick auf ein Listen-Item ersetzt den nachge-
   // lagerten Sub-Stack (alles zwischen dieser List-Card und dem
   // naechsten list:*-Blade) durch die neue Card. Plus-Klick (separate
@@ -72,10 +86,7 @@ export const BladeStackOpenersMixin = {
     event.stopPropagation()
     const slug = event.currentTarget.dataset.sourceSlug
     if (!slug) return
-    await this._appendBladeAtUrl({
-      stackId: `src:${slug}`,
-      url:     `/sources/${encodeURIComponent(slug)}/card`
-    })
+    await this._appendBladeAtUrl(this._route("source", slug))
     this._autoCollapseSourceList(event)
   },
 
@@ -88,10 +99,7 @@ export const BladeStackOpenersMixin = {
     event.stopPropagation()
     const id = event.currentTarget.dataset.taskId
     if (!id) return
-    await this._appendBladeAtUrl({
-      stackId: `task:${id}`,
-      url:     `/tasks/${encodeURIComponent(id)}/card`
-    })
+    await this._appendBladeAtUrl(this._route("task", id))
     this._autoCollapseSourceList(event)
   },
 
@@ -102,10 +110,7 @@ export const BladeStackOpenersMixin = {
     event.stopPropagation()
     const slug = event.currentTarget.dataset.topicSlug
     if (!slug) return
-    await this._appendBladeAtUrl({
-      stackId: `topic:${slug}`,
-      url:     `/topics/${encodeURIComponent(slug)}/card`
-    })
+    await this._appendBladeAtUrl(this._route("topic", slug))
     this._autoCollapseSourceList(event)
   },
 
@@ -115,10 +120,7 @@ export const BladeStackOpenersMixin = {
     event.stopPropagation()
     const id = event.currentTarget.dataset.awaitingId
     if (!id) return
-    await this._appendBladeAtUrl({
-      stackId: `awaiting:${id}`,
-      url:     `/awaitings/${encodeURIComponent(id)}/card`
-    })
+    await this._appendBladeAtUrl(this._route("awaiting", id))
     this._autoCollapseSourceList(event)
   },
 
@@ -128,7 +130,7 @@ export const BladeStackOpenersMixin = {
     event.stopPropagation()
     const id = event.currentTarget.dataset.taskId
     if (!id) return
-    await this._appendBladeAtUrl({ stackId: `task:${id}`, url: `/tasks/${encodeURIComponent(id)}/card` })
+    await this._appendBladeAtUrl(this._route("task", id))
     requestAnimationFrame(() => {
       const card = this.cardForUuid(`task:${id}`)
       if (card) this.scrollToAnchorInCard(card, `task_times_${id}`)
@@ -136,15 +138,17 @@ export const BladeStackOpenersMixin = {
   },
 
   // #533 #5: Topic-Reiter-Blade direkt am Zeiten-Reiter öffnen. data-topic-slug.
+  // #1838: Die Kennung hiess hier `topic:<slug>:times`, waehrend der Server in
+  // dieselbe Card `list:topic:<slug>:times` schreibt (#350). Damit fand die
+  // Dublettenpruefung eine schon offene Zeiten-Card nicht — und ueber die
+  // `topic:`-Route waere daraus `/topics/<slug>%3Atimes/card` geworden. Die
+  // Tabelle kennt den Reiter-Fall als `topic_list`.
   async openTopicTimes(event) {
     event.preventDefault()
     event.stopPropagation()
     const slug = event.currentTarget.dataset.topicSlug
     if (!slug) return
-    await this._appendBladeAtUrl({
-      stackId: `topic:${slug}:times`,
-      url:     `/topics/${encodeURIComponent(slug)}/list_card?tab=times`
-    })
+    await this._appendBladeAtUrl(this._route("topic_list", `${slug}:times`))
   },
 
   // #533 #2b: Zeitbuchung als Detail-Blade. data-time-entry-id.
@@ -153,10 +157,7 @@ export const BladeStackOpenersMixin = {
     event.stopPropagation()
     const id = event.currentTarget.dataset.timeEntryId
     if (!id) return
-    await this._appendBladeAtUrl({
-      stackId: `time:${id}`,
-      url:     `/time_entries/${encodeURIComponent(id)}/card`
-    })
+    await this._appendBladeAtUrl(this._route("time_entry", id))
   },
 
   // #532: Dokument als Detail-Blade öffnen. data-document-id.
@@ -174,8 +175,7 @@ export const BladeStackOpenersMixin = {
     event.stopPropagation()
     const id = event.currentTarget.dataset.documentId
     if (!id) return
-    const stackId  = `document:${id}`
-    const url      = `/documents/${encodeURIComponent(id)}/card`
+    const { stackId, url } = this._route("document", id)
     const existing = this.cardForUuid(stackId)
     if (existing) {
       this._expandCard(existing)
@@ -207,10 +207,7 @@ export const BladeStackOpenersMixin = {
     event.stopPropagation()
     const id = event.currentTarget.dataset.communicationId
     if (!id) return
-    await this._appendBladeAtUrl({
-      stackId: `communication:${id}`,
-      url:     `/communications/${encodeURIComponent(id)}/card`
-    })
+    await this._appendBladeAtUrl(this._route("communication", id))
     this._autoCollapseSourceList(event)
   }
 }

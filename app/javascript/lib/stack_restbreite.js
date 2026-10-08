@@ -42,15 +42,32 @@ export const MIN_BREITE = 280
 // nach links und verdeckt sie erneut — die Rechnung läuft gegen null, statt
 // sich einzupendeln.
 //
-// eintraege: [{ fest: <px>|null, boden: <px> }] in Stapelreihenfolge.
+// #1851 R4 (Hans): „Können wir es dann nicht für das freie Scrollen, aber
+// zumindest für die Tastatur und das Mousewheel machen? Das sind ja diskrete
+// Positionen, die sich vorhersagen lassen."
+//
+// Ja — und der diskrete Zustand ist der FOKUS. Hat die elastische Card ihn,
+// bekommt sie den Platz, den die anderen als Rücken übrig lassen; hat sie ihn
+// nicht, liegt sie ohnehin hinter der aktiven Card und begnügt sich mit ihrer
+// Standardbreite. Das ist stabil, weil der Fokus sich nicht durch die Breite
+// ändert — anders als der Scrollstand, der im Kreis lief.
+//
+// eintraege: [{ fest: <px>|null, boden: <px>, aktiv: <bool> }] in Stapelreihenfolge.
 //            `fest` = tatsächliche Breite einer gewöhnlichen Card
 //            (eingeklappt: die Rückenbreite); null = elastisch.
+// spine:     Platz, den eine Card neben der fokussierten behält.
 // Rückgabe:  Array der Zielbreiten (null, wo nichts zu setzen ist).
-export function verteileFreienPlatz({ eintraege, container }) {
+export function verteileFreienPlatz({ eintraege, container, spine = 28 }) {
   const elastisch = eintraege.filter(e => e.fest == null)
   if (elastisch.length === 0) return eintraege.map(() => null)
 
-  const festeSumme = eintraege.reduce((summe, e) => summe + (e.fest ?? 0), 0)
+  // Die fokussierte elastische Card darf die anderen zu Rücken rechnen — beim
+  // Durchblättern rückt der Stapel ohnehin genau so zusammen.
+  const fokusIstElastisch = elastisch.some(e => e.aktiv)
+  const festeSumme = eintraege.reduce((summe, e) => {
+    if (e.fest == null) return summe
+    return summe + (fokusIstElastisch ? Math.min(e.fest, spine) : e.fest)
+  }, 0)
   const boeden     = elastisch.reduce((s, e) => s + bodenVon(e), 0)
   const frei       = (container || 0) - festeSumme
 

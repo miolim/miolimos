@@ -90,13 +90,16 @@ _verteileFreienPlatz(cards) {
                       !card.dataset.ownWidth
     return {
       fest:  elastisch ? null : Math.round(card.getBoundingClientRect().width),
-      boden: elastisch ? this._standardBreite(card) : 0
+      boden: elastisch ? this._standardBreite(card) : 0,
+      // #1851 R4: Der Fokus ist der diskrete Zustand, an dem die Breite hängt.
+      aktiv: card.dataset.active === "true"
     }
   })
 
   const ziele = verteileFreienPlatz({
     eintraege,
-    container: this.containerTarget.clientWidth
+    container: this.containerTarget.clientWidth,
+    spine: this.constructor.SPINE_STEP
   })
   ziele.forEach((px, i) => {
     // #1851: Die Markierung sagt der Fokusansicht, dass diese Card dort auf

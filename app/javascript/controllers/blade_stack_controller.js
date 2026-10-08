@@ -1563,6 +1563,17 @@ class BladeStackController extends Controller {
     const next = cards[targetIdx]
     if (!next || next === cards[idx]) return
     this.setActiveCard(next)
+    // #1851 R4 (Hans): „Können wir es … zumindest für die Tastatur und das
+    // Mousewheel machen? Das sind ja diskrete Positionen." Genau hier laufen
+    // beide zusammen — und anders als beim freien Scrollen steht die neue Lage
+    // vorher fest. Eine Card mit voller Breite holt sich jetzt den Platz, den
+    // die anderen als Rücken übrig lassen, oder gibt ihn wieder ab.
+    //
+    // Bewusst NICHT in setActiveCard: Das ruft auch der Scroll-Sync bei jeder
+    // Mausbewegung am Rad — die Breitenänderung verschöbe den Scrollstand und
+    // löste den nächsten Sync aus. Vor dem Scrollen, damit dieses mit der
+    // neuen Breite rechnet.
+    if (this.cardFullWidthValue?.length) this.restickify()
     this._focusCardBody(next)   // #1486
     this.scrollCardIntoView(next, targetIdx, cards.length, delta > 0 ? "next" : "prev")
   }

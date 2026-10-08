@@ -37,6 +37,37 @@ export function appendScrollTarget({ cardX, cardW, clientWidth, idx, step, curre
   return current < minScroll ? minScroll : maxScroll
 }
 
+// #1851 R6 (Hans): „sollte die rechte Card bis auf den Spine zusammenklappen
+// und die linke Card entsprechend den ganzen linken Bereich einnehmen."
+//
+// Die Zielwahl von scrollCardIntoView als reine Funktion — bisher stand sie
+// inline und war damit nicht prüfbar, obwohl sie Hans' Anker-Spezifikation
+// (#224 6f-3) trägt.
+//
+//   "next"    rechtsbündig (minScroll), aber nur wenn die Card nicht ohnehin
+//             ganz zu sehen ist.
+//   "prev"    linksbündig (maxScroll), gleiche Einschränkung.
+//   "stufe"   IMMER minScroll. Das ist der Unterschied: Eine Stufe der
+//             Vollbreiten-Rechnung ist eine Soll-Geometrie (links alles voll,
+//             rechts nur Rücken), und die stimmt bei genau EINER Position.
+//             „Die Card ist schon ganz sichtbar" reicht hier nicht — sichtbar
+//             war in Hans' Fall die fokussierte Card, verdeckt war die breite
+//             Card LINKS von ihr (um 151 px, weil der Stapel auf dem alten
+//             Stand von 150,4 stehenblieb).
+//   sonst     nearest (Spine-Klick): nur zurückholen, was aus dem Rahmen fällt.
+export function scrollZiel({ direction, current, minScroll, maxScroll }) {
+  if (direction === "stufe") return minScroll
+  if (direction === "next") {
+    return (current < minScroll || current > maxScroll) ? minScroll : current
+  }
+  if (direction === "prev") {
+    return (current < minScroll || current > maxScroll) ? maxScroll : current
+  }
+  if (current > maxScroll) return maxScroll
+  if (current < minScroll) return minScroll
+  return current
+}
+
 export const BladeStackScrollMixin = {
   // #1851 R5 (Hans): „Können die Übergänge trotzdem als Animation laufen?"
   //
@@ -81,19 +112,8 @@ export const BladeStackScrollMixin = {
     const minScroll  = Math.max(0, cardX + cardW - cw + rightPile)
     const maxScroll  = Math.max(0, cardX - idx * step)
     const current   = this.containerTarget.scrollLeft
-    let target = current
-    if (direction === "next") {
-      // Rechts-Anchor: nur scrollen, wenn die Card NICHT vollstaendig
-      // sichtbar ist; dann auf minScroll (= Card rechtsbuendig).
-      if (current < minScroll || current > maxScroll) target = minScroll
-    } else if (direction === "prev") {
-      // Links-Anchor.
-      if (current < minScroll || current > maxScroll) target = maxScroll
-    } else {
-      // Nearest (Spine-Click / Item-Klick): klassisches Verhalten.
-      if (current > maxScroll) target = maxScroll
-      else if (current < minScroll) target = minScroll
-    }
+    // Anker-Regeln als reine Funktion (#1851 R6, oben).
+    const target = scrollZiel({ direction, current, minScroll, maxScroll })
     if (target !== current) {
       this.containerTarget.scrollTo({ left: target, behavior: "smooth" })
     }

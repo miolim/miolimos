@@ -1584,7 +1584,16 @@ class BladeStackController extends Controller {
     // Ziel (_breiteVon), nicht den Zwischenwert.
     if (this.cardFullWidthValue?.length) this.restickify(null, { animiert: true })
     this._focusCardBody(next)   // #1486
-    this.scrollCardIntoView(next, targetIdx, cards.length, delta > 0 ? "next" : "prev")
+    // #1851 R6 (Hans): „die rechte Card [sollte] bis auf den Spine
+    // zusammenklappen und die linke Card entsprechend den ganzen linken
+    // Bereich einnehmen." Die Breiten taten das schon, der Scrollstand blieb
+    // aber stehen — und dann verdeckte die fokussierte Card die breite links
+    // von ihr. Eine Stufe ist eine Soll-Geometrie und gilt bei genau einer
+    // Position; „schon sichtbar" ist hier kein Grund, stehen zu bleiben.
+    // Die Marke setzt _verteileFreienPlatz auf jede elastische Card.
+    const inStufen = !!this.containerTarget.querySelector(".stack-card[data-volle-breite]")
+    this.scrollCardIntoView(next, targetIdx, cards.length,
+                            inStufen ? "stufe" : (delta > 0 ? "next" : "prev"))
   }
 
   // #293 follow-up v3 (Hans, 2026-05-24): Position der aktiven Card im

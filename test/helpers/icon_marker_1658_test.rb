@@ -69,9 +69,13 @@ class IconMarker1658Test < ActionView::TestCase
     assert_not_includes html, ":feld:"
   end
 
-  test "#1658 R6: :bereich: setzt sie fett UND kursiv" do
+  # #1658 R6 setzte die Bereichsbeschriftung fett UND kursiv. #1850 (aus
+  # immoOS #1746, Hans: „Die Kursivsetzung bitte entfernen, nur fetten.")
+  # nimmt das Kursive zurueck — im Lesemodus wie im Editor.
+  test "#1850: :bereich: setzt sie fett, nicht mehr kursiv" do
     html = render_inline_markdown("Der Abschnitt :bereich:knowledge.editors.relationships.title: hält die Verbindungen.", hilfe_marker: true)
-    assert_match(%r{<strong class="hilfe-bezeichnung hilfe-bereich[^"]*"[^>]*><em>}, html)
+    assert_match(%r{<strong class="hilfe-bezeichnung hilfe-bereich[^"]*"}, html)
+    assert_no_match(%r{<strong class="hilfe-bezeichnung hilfe-bereich[^"]*"[^>]*><em>}, html)
     assert_includes html, I18n.t("knowledge.editors.relationships.title")
   end
 

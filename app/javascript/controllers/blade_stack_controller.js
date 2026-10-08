@@ -1668,8 +1668,13 @@ class BladeStackController extends Controller {
     if (!forceNew) {
       const existing = this.cardForUuid(stackId)
       if (existing) {
-        this._expandCard(existing)
-        this._scrollCardIntoFocus(existing)
+        // #1850 (aus immoOS #1786, Hans): „… wird zwar die Karte in den
+        // sichtbaren Bereich gescrollt, sie bekommt aber nicht mehr den
+        // Fokus." Der Klick selbst macht per pointerdown die AUFRUFENDE Card
+        // aktiv (focusHandler); ohne setActiveCard blieb der Fokus dort. Jetzt
+        // wie jeder andere „schon offen"-Weg: aufklappen, hinscrollen, aktiv
+        // setzen.
+        this._springeZu(stackId)
         return
       }
     }

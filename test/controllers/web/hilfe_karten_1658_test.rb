@@ -501,7 +501,8 @@ class HilfeKarten1658Test < ActionDispatch::IntegrationTest
                      program_body: "## :bereich:knowledge.editors.relationships.title:\n\nText.")
     anmelden(@mitarbeit)
     get help_card_path(key: "ki.master_data")
-    assert_match(%r{<h2[^>]*><strong class="hilfe-bezeichnung hilfe-bereich[^"]*"[^>]*><em>#{Regexp.escape(I18n.t("knowledge.editors.relationships.title"))}</em></strong></h2>},
+    # #1850 (aus immoOS #1746): nur noch fett, nicht mehr kursiv.
+    assert_match(%r{<h2[^>]*><strong class="hilfe-bezeichnung hilfe-bereich[^"]*"[^>]*>#{Regexp.escape(I18n.t("knowledge.editors.relationships.title"))}</strong></h2>},
                  @response.body)
   end
 

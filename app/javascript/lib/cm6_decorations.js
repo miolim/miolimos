@@ -728,10 +728,10 @@ export const miolimDecorationTheme = EditorView.theme({
     color: "rgb(55 48 163)",                        // indigo-800
     fontWeight: "700"
   },
+  // #1850 (aus immoOS #1746, Hans): „Die Kursivsetzung bitte entfernen, nur fetten."
   ".cm6-hilfe-bereich": {
     color: "rgb(55 48 163)",
-    fontWeight: "700",
-    fontStyle: "italic"
+    fontWeight: "700"
   },
   // #534: Aufgaben-Ref-Pille `[[#id]]` — sky, analog zum Read-Mode-Link
   // (wikilink-task, text-sky-700).

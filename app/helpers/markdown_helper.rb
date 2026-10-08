@@ -82,7 +82,7 @@ module MarkdownHelper
   #   `:ui:karte_schliessen:`  → Symbol des Bedienelements (folgt dem Programm)
   #   `:icon:flame:`           → schlichtes Symbol
   #   `:feld:<schlüssel>:`     → aktuelle Feldbeschriftung, fett
-  #   `:bereich:<schlüssel>:`  → Abschnittsbeschriftung, fett und kursiv
+  #   `:bereich:<schlüssel>:`  → Abschnittsbeschriftung, fett (#1850, aus immoOS #1746: nicht mehr kursiv)
   #
   # Unbekanntes bleibt als Text stehen: Ein Tippfehler soll sichtbar sein und
   # nicht spurlos verschwinden.
@@ -139,7 +139,8 @@ module MarkdownHelper
       sicher = ERB::Util.html_escape(text)
       ziel   = %(data-hilfe-art="#{art}" data-hilfe-schluessel="#{ERB::Util.html_escape(schluessel)}")
       if art == "bereich"
-        %(<strong class="hilfe-bezeichnung hilfe-bereich hilfe-zeigbar" #{ziel}><em>#{sicher}</em></strong>)
+        # #1850 (aus immoOS #1746, Hans): „Die Kursivsetzung bitte entfernen, nur fetten."
+        %(<strong class="hilfe-bezeichnung hilfe-bereich hilfe-zeigbar" #{ziel}>#{sicher}</strong>)
       else
         %(<strong class="hilfe-bezeichnung hilfe-feld hilfe-zeigbar" #{ziel}>#{sicher}</strong>)
       end

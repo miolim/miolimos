@@ -22,6 +22,8 @@
 //   _restoreSessionStackIfNeeded     — beim Connect ohne ?stack=
 
 import { StackSnapshotSync } from "lib/stack_snapshot_sync"
+import { einstiegsliste, sitzungsSchluessel, dauerSchluessel, nurEinstieg, passtZurListe }
+  from "lib/stack_merkplatz"
 
 export const BladeStackTrailMixin = {
   // ─── Action-Handler ───────────────────────────────────────────────
@@ -180,23 +182,69 @@ export const BladeStackTrailMixin = {
 
   // ─── sessionStorage-Persistenz ───────────────────────────────────
 
-  _sessionKey() { return `stack.${window.location.pathname}` },
+  // #1850 (aus immoOS #1744, Hans): „Wenn ich die Personenliste öffne und
+  // einige Personencards aufrufe, wird dieser Stack nicht erinnert." Zwei
+  // Ursachen:
+  //   (1) Der Sidebar-Eintrag öffnet `?stack=list:persons` — eine Adresse MIT
+  //       Stapel gewann immer, der gemerkte Stand kam nie zurück.
+  //   (2) „Wissen" und „Personen" liegen beide unter /knowledge_items und
+  //       teilten sich damit EINEN Merkplatz.
+  // Deshalb merkt sich jetzt jede EINSTIEGSLISTE ihren eigenen Stapel:
+  // Schlüssel `stack.<pfad>@<liste>`. Der alte Schlüssel je Pfad bleibt als
+  // Rückfall (Stapel ohne Liste vorn, ältere Stände).
+  _einstiegsliste(ids) { return einstiegsliste(ids) },
+  _sessionKey(liste = null) { return sitzungsSchluessel(window.location.pathname, liste) },
   // #434 (Hans, 2026-06-01): Parallel-Key in localStorage, damit der letzte
   // Stack einen Browser-Neustart uebersteht (sessionStorage wird beim
   // Schliessen geleert -> bisher war der Stack "am naechsten Tag" weg).
-  _lastStackKey() { return `stack.last.${window.location.pathname}` },
+  _lastStackKey(liste = null) { return dauerSchluessel(window.location.pathname, liste) },
+
+  // #1850 (aus immoOS #1744): Nennt die Adresse NUR eine Einstiegsliste
+  // (`?stack=list:persons`), ist sie ein Einstieg — dann den gemerkten Stapel
+  // dieser Liste holen, statt die Adresse gewinnen zu lassen.
+  _nurEinstieg(urlStack) { return nurEinstieg(urlStack) },
 
   _persistSession(uuids) {
     const val = uuids.join(",")
-    try {
-      if (uuids.length) sessionStorage.setItem(this._sessionKey(), val)
-      else              sessionStorage.removeItem(this._sessionKey())
-    } catch (_) { /* sessionStorage might be unavailable — silent */ }
-    // #434: zusaetzlich persistent (localStorage) fuer den Neustart-Restore.
-    try {
-      if (uuids.length) localStorage.setItem(this._lastStackKey(), val)
-      else              localStorage.removeItem(this._lastStackKey())
-    } catch (_) { /* silent */ }
+    // Beim LEEREN gibt es keine Einstiegsliste mehr — dann die des bisherigen
+    // Standes nehmen, sonst bliebe ihr Merkplatz stehen und brächte den eben
+    // geschlossenen Stapel beim nächsten Öffnen zurück. (Diesen Randfall
+    // räumt die Fork-Fassung nicht; der Test unten hält ihn fest.)
+    const liste = this._einstiegsliste(uuids) ||
+                  (uuids.length ? null : this._einstiegsliste(String(this._gemerkterStand(null) || "").split(",")))
+    const schluessel = [ [ this._sessionKey(), this._lastStackKey() ] ]
+    if (liste) schluessel.push([ this._sessionKey(liste), this._lastStackKey(liste) ])
+    for (const [ sitzung, dauerhaft ] of schluessel) {
+      try {
+        if (uuids.length) sessionStorage.setItem(sitzung, val)
+        else              sessionStorage.removeItem(sitzung)
+      } catch (_) { /* sessionStorage might be unavailable — silent */ }
+      // #434: zusaetzlich persistent (localStorage) fuer den Neustart-Restore.
+      try {
+        if (uuids.length) localStorage.setItem(dauerhaft, val)
+        else              localStorage.removeItem(dauerhaft)
+      } catch (_) { /* silent */ }
+    }
+  },
+
+  // #1850 (aus immoOS #1744): der gemerkte Stand zu einer Einstiegsliste —
+  // erst ihr eigener Merkplatz, dann (ältere Stände) der Platz des Pfads, aber
+  // nur, wenn der mit derselben Liste beginnt. Sonst holte „Wissen" den
+  // Personen-Stapel.
+  _gemerkterStand(liste) {
+    const lies = (k) => {
+      let v = null
+      try { v = sessionStorage.getItem(k) } catch (_) { /* silent */ }
+      if (!v) { try { v = localStorage.getItem(k) } catch (_) { /* silent */ } }
+      return v
+    }
+    if (liste) {
+      const eigen = lies(this._sessionKey(liste)) || lies(this._lastStackKey(liste))
+      if (eigen) return eigen
+      const alt = lies(this._sessionKey()) || lies(this._lastStackKey())
+      return passtZurListe(alt, liste) ? alt : null
+    }
+    return lies(this._sessionKey()) || lies(this._lastStackKey())
   },
 
   // #265: beim Connect ohne ?stack=-Param den gespeicherten Stand
@@ -206,12 +254,15 @@ export const BladeStackTrailMixin = {
   // anderen Cards aus der Session kommen einfach dahinter.
   async _restoreSessionStackIfNeeded() {
     const url = new URL(window.location.href)
-    if (url.searchParams.get("stack")) return  // explizite URL gewinnt
-    let saved
-    try { saved = sessionStorage.getItem(this._sessionKey()) } catch (_) { /* silent */ }
+    const urlStack = url.searchParams.get("stack")
+    // Explizite URL gewinnt — außer sie nennt nur die Einstiegsliste (#1850,
+    // aus immoOS #1744).
+    const einstieg = urlStack ? this._nurEinstieg(urlStack) : null
+    if (urlStack && !einstieg) return
     // #434 (Hans, 2026-06-01): nach einem Browser-Neustart ist sessionStorage
-    // leer — dann den letzten Stack aus localStorage wiederherstellen.
-    if (!saved) { try { saved = localStorage.getItem(this._lastStackKey()) } catch (_) { /* silent */ } }
+    // leer — _gemerkterStand liest dann aus localStorage.
+    const liste = einstieg || this._einstiegsliste(this.openUuids())
+    const saved = this._gemerkterStand(liste)
     if (!saved) return
     const ids = saved.split(",").map(s => s.trim()).filter(Boolean)
     if (!ids.length) return

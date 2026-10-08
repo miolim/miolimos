@@ -132,13 +132,19 @@ test("bis der Platz nicht mehr reicht, passt der Stapel genau ins Fenster", () =
   assert.equal(summe(1), 1994)
 })
 
-test("eine Card LINKS der fokussierten zaehlt voll, auch als Ruecken-Kandidat", () => {
+// #1858: Dieser Test stand hier mit der Erwartung 1172 — „links zählt voll".
+// Das war die R5-Annahme, und sie stimmt, solange der Fokus auf einer FESTEN
+// Card liegt (siehe den Stufen-Test oben). Hat aber die ELASTISCHE Card den
+// Fokus, zählen auch die Cards links nur mit ihrem Rücken: Sie kleben per
+// `left: i*step` an der linken Kante und belegen dort genau diesen Platz,
+// sobald der Stapel die fokussierte Card ins Bild geholt hat.
+test("hat die elastische Card den Fokus, zaehlt auch links nur der Ruecken", () => {
   // Reihenfolge: feste Card, elastische, feste. Fokus auf der elastischen.
   const ziele = verteileFreienPlatz({
     eintraege: [ mitFokus(400, 0, false), mitFokus(null, 300, true), mitFokus(736, 0, false) ],
     container: 1600
   })
-  assert.deepEqual(ziele, [ null, 1172, null ], "1600 - 400 (links, voll) - 28 (rechts, Rücken)")
+  assert.deepEqual(ziele, [ null, 1544, null ], "1600 - 28 (links) - 28 (rechts)")
 })
 
 // Ohne diese Eigenschaft liefe die Rechnung im Kreis: Breite ändern → Layout
@@ -149,6 +155,65 @@ test("zweimal rechnen ergibt dasselbe — auch mit Fokus", () => {
     container: 1790
   }
   assert.deepEqual(verteileFreienPlatz(argumente), verteileFreienPlatz(argumente))
+})
+
+// #1858 (Hans): „Hier wird die rechte Card, die jetzt Fensterbreite-
+// Einstellung hat, nicht über das ganze Fenster ausgedehnt."
+//
+// Sein Stapel: drei Cards, ALLE elastisch (seit `ki` in der Einstellung
+// steht). Dann gibt es keine feste Card, die als Rücken wegklappen könnte,
+// und die Summe der Standardbreiten (672+736+736 = 2144) übersteigt das
+// Fenster (1994) — vorher bekam deshalb jede nur ihre eigene Breite.
+const dreiElastische = (aktivIdx) => verteileFreienPlatz({
+  eintraege: [ 0, 1, 2 ].map(i => mitFokus(null, i === 0 ? 672 : 736, i === aktivIdx)),
+  container: 1994
+})
+
+test("die fokussierte elastische Card nimmt das Fenster, egal wo sie steht", () => {
+  assert.deepEqual(dreiElastische(2), [ 672, 736, 1938 ], "rechts außen — Hans' Fall")
+  assert.deepEqual(dreiElastische(0), [ 1938, 736, 736 ], "links außen")
+  assert.deepEqual(dreiElastische(1), [ 672, 1938, 736 ], "in der Mitte")
+})
+
+test("die anderen elastischen Cards fallen auf ihre Standardbreite", () => {
+  const ziele = dreiElastische(2)
+  assert.equal(ziele[0], 672, "ihre eigene Standardbreite, nicht die Untergrenze")
+  assert.equal(ziele[1], 736)
+})
+
+// Cards LINKS der fokussierten kleben per `left: i*step` — sie belegen dort
+// genau ihren Rücken, ganz unabhängig davon, wie breit die fokussierte wird.
+// Deshalb ist die Rechnung hier stabil (anders als der Scrollstand-Versuch
+// aus R2).
+test("der Platz rechnet mit einem Ruecken je anderer Card", () => {
+  const zwei = verteileFreienPlatz({
+    eintraege: [ mitFokus(null, 672, false), mitFokus(null, 736, true) ],
+    container: 1000
+  })
+  assert.deepEqual(zwei, [ 672, 972 ], "1000 - 1 Rücken")
+})
+
+// Reicht das Fenster nicht einmal für die Standardbreite der fokussierten
+// Card, behält sie diese — wie überall sonst in dieser Rechnung.
+test("unter die Standardbreite geht es auch im Fokus nicht", () => {
+  const ziele = verteileFreienPlatz({
+    eintraege: [ mitFokus(null, 672, false), mitFokus(null, 900, true) ],
+    container: 500
+  })
+  assert.deepEqual(ziele, [ 672, 900 ])
+})
+
+// Die Stufen aus R5 gelten weiter, solange der Fokus auf einer FESTEN Card
+// liegt — das ist der Fall, den Hans dort bestätigt hat.
+test("liegt der Fokus auf einer festen Card, gelten weiter die Stufen", () => {
+  const stufe = (fokusIdx) => verteileFreienPlatz({
+    eintraege: [ mitFokus(null, 672, fokusIdx === 0),
+                 mitFokus(736, 0, fokusIdx === 1),
+                 mitFokus(736, 0, fokusIdx === 2) ],
+    container: 1994
+  })[0]
+  assert.equal(stufe(1), 1230, "nur die erste klappt auf")
+  assert.equal(stufe(2), 672,  "beide offen, es gilt die Standardbreite")
 })
 
 test("ohne Fokus-Angabe bleibt es bei der alten Rechnung", () => {

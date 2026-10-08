@@ -81,6 +81,35 @@ export function verteileFreienPlatz({ eintraege, container, spine = 28 }) {
   // Ohne Fokus-Angabe (ältere Aufrufer) zählt jede Card voll — dann ist
   // `fokus` = -1 und keine Card liegt rechts davon.
   const fokus = eintraege.findIndex(e => e.aktiv)
+
+  // #1858 (Hans): „Hier wird die rechte Card, die jetzt Fensterbreite-
+  // Einstellung hat, nicht über das ganze Fenster ausgedehnt."
+  //
+  // Sein Stapel hatte DREI elastische Cards (seit `ki` dazukam). Dann gab es
+  // keine feste Card mehr, die als Rücken hätte wegklappen können: Die
+  // Summe der Standardbreiten (672+736+736) überstieg das Fenster, also
+  // bekam jede nur ihre eigene — die fokussierte blieb bei 736.
+  //
+  // Die Regel dafür ist einfacher als die Stufen unten, und sie ist das,
+  // was „volle Breite" eigentlich heißt: **Die Card, auf die man schaut,
+  // nutzt das Fenster.** Alle anderen weichen auf ihre Standardbreite und
+  // kleben als Rücken am Rand — links wie rechts. Links ist das sogar
+  // stabiler als rechts: Eine Card links klebt per `left: i*step` und
+  // belegt dort genau ihren Rücken, ganz unabhängig davon, wie breit die
+  // fokussierte Card wird.
+  //
+  // Für den Fall „eine elastische Card, feste rechts" (R4/R5) kommt dabei
+  // dasselbe heraus wie vorher — die Stufen aus R5 bleiben also, solange
+  // der Fokus auf einer FESTEN Card liegt.
+  const fokusEintrag = fokus >= 0 ? eintraege[fokus] : null
+  if (fokusEintrag && fokusEintrag.fest == null) {
+    const ruecken = (eintraege.length - 1) * spine
+    const ziel    = Math.max(bodenVon(fokusEintrag), (container || 0) - ruecken)
+    return eintraege.map((e, i) => {
+      if (e.fest != null) return null
+      return i === fokus ? ziel : bodenVon(e)
+    })
+  }
   const festeSumme = eintraege.reduce((summe, e, i) => {
     if (e.fest == null) return summe
     const rechtsVomFokus = fokus >= 0 && i > fokus

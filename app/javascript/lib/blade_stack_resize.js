@@ -3,7 +3,7 @@
 // Prototype gemixt (Muster #378/#529), damit `this` weiterhin den
 // Stack-Controller meint (Targets, Values, Helpers). Reines Code-Move.
 //
-// Enthaltene Methoden: aufRestbreite (#1851) · _isDesktop · _cardKind · _applySavedWidth · _setWidthInstant · _setupResizeForCard · _startResize · _resizeMove · _resizeUp · _resetResize · _adoptWidthAsDefault
+// Enthaltene Methoden: aufRestbreite (#1851) · _isDesktop · _cardKind · _applySavedWidth · _setWidthInstant · _setWidthAnimiert (#1851 R5) · _setupResizeForCard · _startResize · _resizeMove · _resizeUp · _resetResize · _adoptWidthAsDefault
 
 import { verteileFreienPlatz, MIN_BREITE } from "lib/stack_restbreite"
 
@@ -43,12 +43,17 @@ async aufRestbreite(event) {
     delete card.dataset.ownWidth
     localStorage.removeItem(`blade.width.${kind}`)
   } else {
-    // Beim Ausschalten zurück auf die Breite dieser Kartenart.
-    card.style.width = ""
-    card.style.maxWidth = ""
-    this._applySavedWidth(card)
+    // Beim Ausschalten zurück auf die Breite dieser Kartenart, gleitend. Das
+    // Leeren bleibt als Fallback für Kartenarten ohne gepflegte Breite — dann
+    // gilt die CSS-Breite, und dieser Randfall springt wie bisher.
+    if (!this._applySavedWidth(card, { animiert: true })) {
+      card.style.width    = ""
+      card.style.maxWidth = ""
+    }
   }
-  this.restickify()
+  // #1851 R5: Der Knopf ist eine Geste wie der Fokuswechsel — der Übergang
+  // gleitet.
+  this.restickify(null, { animiert: true })
 },
 
 // Die Einstellung liegt serverseitig (wie die Breiten), damit Knopf und
@@ -78,7 +83,7 @@ async _merkeVolleBreite(arten) {
 // Eine Card, deren Breite gerade von Hand gezogen wurde (`data-own-width`),
 // bleibt außen vor — wer zieht, meint es so. Der Knopf setzt dieselbe Markierung
 // und hat damit ebenfalls Vorrang, bis die Card neu geladen wird.
-_verteileFreienPlatz(cards) {
+_verteileFreienPlatz(cards, { animiert = false } = {}) {
   if (!this._isDesktop()) return
   // Die Färbung läuft immer — sonst bliebe ein Knopf rot, nachdem die letzte
   // Kartenart abgewählt wurde.
@@ -86,12 +91,18 @@ _verteileFreienPlatz(cards) {
   if (!this.cardFullWidthValue?.length) return
 
   const eintraege = cards.map(card => {
+    // #1851 R5: Eine EINGEKLAPPTE Card ist 28 px breit, und zwar per
+    // `!important` aus der Collapse-Regel — eine Breite hineinzuschreiben wäre
+    // wirkungslos. Sie zählt deshalb als feste Card, auch wenn ihre Kartenart
+    // auf volle Breite steht.
     const elastisch = this.cardFullWidthValue.includes(this._cardKind(card)) &&
-                      !card.dataset.ownWidth
+                      !card.dataset.ownWidth &&
+                      card.dataset.collapsed !== "true"
     return {
-      fest:  elastisch ? null : Math.round(card.getBoundingClientRect().width),
+      fest:  elastisch ? null : Math.round(this._breiteVon(card)),
       boden: elastisch ? this._standardBreite(card) : 0,
-      // #1851 R4: Der Fokus ist der diskrete Zustand, an dem die Breite hängt.
+      // #1851 R4/R5: Der Fokus ist der diskrete Zustand, an dem die Breite
+      // hängt — Cards rechts von ihm zählen nur mit ihrem Rücken.
       aktiv: card.dataset.active === "true"
     }
   })
@@ -107,8 +118,9 @@ _verteileFreienPlatz(cards) {
     if (px == null) delete cards[i].dataset.volleBreite
     else cards[i].dataset.volleBreite = "1"
     if (px == null) return
-    if (Math.abs(px - cards[i].getBoundingClientRect().width) <= 1) return
-    this._setWidthInstant(cards[i], px)
+    if (Math.abs(px - this._breiteVon(cards[i])) <= 1) return
+    if (animiert) this._setWidthAnimiert(cards[i], px)
+    else this._setWidthInstant(cards[i], px)
   })
 },
 
@@ -152,23 +164,36 @@ _isDesktop() { return window.innerWidth >= 768 },
 // SOFORT auf eine frisch eingefügte Card anwenden — vorher kam sie erst
 // verspätet (Layout-Pass), und _scrollCardIntoFocus rechnete mit der
 // CSS-Default-Breite: die verbreiterte Card ragte rechts aus dem Fenster.
-_applySavedWidth(card) {
-  if (this._mediaMobile?.matches) return
+// #1851 R5: `animiert` nur für Gesten, die einen sichtbaren Übergang haben
+// (der Knopf in der Card). Der Standard bleibt instant — für eine frisch
+// eingefügte Card ist genau das der Sinn der Methode (#601).
+//
+// Rückgabe: Ist die Breite dieser Card versorgt? `false` nur, wenn weder eine
+// gemerkte noch eine eingestellte Breite existiert — dann entscheidet der
+// Aufrufer, was gilt. Mobile und `data-own-width` sind versorgt (CSS bzw. die
+// Card selbst), da ist nichts zu tun.
+_applySavedWidth(card, { animiert = false } = {}) {
+  if (this._mediaMobile?.matches) return true
   // #1674 (aus immoOS #1473 uebernommen, Hans dort): „Das Refresh sollte nur die
   // Inhalte aktualisieren, nicht die Card-Breite zuruecksetzen." Eine Card, die
   // ihre Breite SELBST fuehrt (`data-own-width`), bekommt vom Stack keine
   // hineingeschrieben — sonst gewinnt, wer zufaellig zuletzt schreibt. Gleiche
   // Regel wie im Mobile-Pfad (#1290).
-  if (card.dataset.ownWidth) return
+  if (card.dataset.ownWidth) return true
   const kind  = this._cardKind(card)
   const saved = parseInt(localStorage.getItem(`blade.width.${kind}`), 10)
   const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  const setzen = (px) => animiert ? this._setWidthAnimiert(card, px)
+                                  : this._setWidthInstant(card, px)
   if (Number.isFinite(saved) && saved >= 280) {
-    this._setWidthInstant(card, saved)
-  } else if (this.cardWidthsValue && this.cardWidthsValue[kind]) {
-    const px = Math.round(this.cardWidthsValue[kind] * remPx)
-    if (px >= 280) this._setWidthInstant(card, px)
+    setzen(saved)
+    return true
   }
+  if (this.cardWidthsValue && this.cardWidthsValue[kind]) {
+    const px = Math.round(this.cardWidthsValue[kind] * remPx)
+    if (px >= 280) { setzen(px); return true }
+  }
+  return false
 },
 
 // #601 v2 (Hans-Repro Topicprops): .stack-card hat eine width-Transition
@@ -179,12 +204,63 @@ _applySavedWidth(card) {
 // die Transition einmalig aussetzen: Breite steht sofort, der Scroll
 // rechnet richtig. Gilt für ALLE Blade-Typen (zentraler Pfad).
 _setWidthInstant(card, px) {
+  if (card._restbreiteNachlauf) card._restbreiteNachlauf()   // #1851 R5
   card.style.transition = "none"
   card.style.width      = `${px}px`
   card.style.maxWidth   = "none"
   card.getBoundingClientRect()   // Reflow erzwingen — Breite gilt JETZT
   requestAnimationFrame(() => { card.style.transition = "" })
 },
+
+// #1851 R5 (Hans): „Können die Übergänge trotzdem als Animation laufen? Im
+// Moment ist der Wechsel … ein Sprung."
+//
+// Die Card-Klasse hat seit #224 eine width-Transition (220 ms) für das
+// Einklappen. _setWidthInstant schaltet sie bewusst ab, weil die
+// Scroll-Rechnung im nächsten Frame sonst einen Zwischenwert misst und die
+// Card falsch positioniert (#601). Hier bleibt sie an — dafür merkt sich die
+// Card ihr ZIEL, und die Layout-Mathematik liest das Ziel statt der Messung
+// (siehe _breiteVon). Nach dem Lauf fällt die Marke weg, und ein letztes
+// restickify zieht Freiraum und Überstand auf den Endstand nach.
+//
+// Gleiches Muster wie der Collapse-Abschluss (#277): transitionend plus
+// Zeitnetz, weil transitionend ausbleibt, wenn der Wert sich nicht ändert
+// oder die Card zwischendurch verschwindet.
+_setWidthAnimiert(card, px) {
+  // Ein noch laufender Nachlauf gehört zur alten Zielbreite.
+  if (card._restbreiteNachlauf) card._restbreiteNachlauf()
+  card.dataset.zielBreite = String(px)
+  card.style.width    = `${px}px`
+  card.style.maxWidth = "none"
+  // Solange das läuft, schweigt der Breiten-Beobachter (siehe connect) —
+  // sonst rechnete er das Layout in jedem Frame neu durch.
+  this._breitenAnimationen = (this._breitenAnimationen || 0) + 1
+
+  let zeitnetz = null
+  // `transitionend` bubbelt — ohne die Ziel-Prüfung beendete die
+  // width-Transition eines Kindes den Nachlauf zu früh.
+  const aufTransition = (e) => {
+    if (e.target === card && e.propertyName === "width") abschliessen()
+  }
+  const abmelden = () => {
+    card.removeEventListener("transitionend", aufTransition)
+    if (zeitnetz) clearTimeout(zeitnetz)
+    card._restbreiteNachlauf = null
+    this._breitenAnimationen = Math.max(0, (this._breitenAnimationen || 0) - 1)
+  }
+  const abschliessen = () => {
+    abmelden()
+    delete card.dataset.zielBreite
+    this.restickify()
+  }
+  card.addEventListener("transitionend", aufTransition)
+  zeitnetz = setTimeout(abschliessen, 320)
+  // Wer die Breite vor dem Ende neu setzt, räumt die alte Marke selbst ab —
+  // ohne restickify, denn der Aufrufer legt ja gerade einen neuen Stand an.
+  card._restbreiteNachlauf = () => { abmelden(); delete card.dataset.zielBreite }
+},
+
+// _breiteVon (#1851 R5) steht im Scroll-Mixin — dort wird es gelesen.
 
 _cardKind(card) {
   const uuid = card.dataset.uuid || ""

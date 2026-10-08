@@ -14,6 +14,7 @@
 //   scrollToAnchorInCard    — zu einem #anker in einer Card scrollen (+ disclosure)
 //   _handleWheel            — Wheel/Shift-Wheel → horizontaler Card-Fokus-Schritt
 //   _syncActiveCardToScroll — Mobile: nach scrollend die nächste Card aktiv setzen
+//   _breiteVon              — Card-Breite für die Layout-Mathematik (#1851 R5)
 
 // #1283 (Hans, 2026-08-06): Zielposition beim Anhaengen einer Card ans
 // Stack-Ende. Reine Mathematik, damit sie ohne DOM pruefbar ist.
@@ -37,6 +38,20 @@ export function appendScrollTarget({ cardX, cardW, clientWidth, idx, step, curre
 }
 
 export const BladeStackScrollMixin = {
+  // #1851 R5 (Hans): „Können die Übergänge trotzdem als Animation laufen?"
+  //
+  // Während eine Breiten-Animation läuft, liefert getBoundingClientRect einen
+  // Zwischenwert. Die Layout- und Scroll-Mathematik muss aber mit dem ZIEL
+  // rechnen — sonst klebt der Stapel dort, wo die Card erst auf dem Weg war
+  // (dieselbe Falle wie #601, die _setWidthInstant mit „Transition aus" löste).
+  // Die animierende Card merkt ihr Ziel in `data-ziel-breite`
+  // (_setWidthAnimiert); läuft keine Animation, steht dort nichts, und es
+  // gilt die Messung.
+  _breiteVon(card) {
+    const ziel = parseFloat(card.dataset?.zielBreite)
+    return Number.isFinite(ziel) ? ziel : card.getBoundingClientRect().width
+  },
+
   scrollCardIntoView(card, idx, total, direction) {
     const allCards = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
     if (idx == null || total == null) {
@@ -53,9 +68,11 @@ export const BladeStackScrollMixin = {
     // Scroll-Origin"-Berechnungen — die Card sitzt visuell ja gerade
     // sticky verschoben. Wir berechnen den natuerlichen Card-Anfang
     // im Content-Koordinatensystem durch kumulative Card-Breiten.
+    // #1851 R5: _breiteVon statt direkt messen — läuft gerade eine
+    // Breiten-Animation, zählt das Ziel, nicht der Zwischenwert.
     let cardX = 0
-    for (let i = 0; i < idx; i++) cardX += allCards[i].getBoundingClientRect().width
-    const cardW      = card.getBoundingClientRect().width
+    for (let i = 0; i < idx; i++) cardX += this._breiteVon(allCards[i])
+    const cardW      = this._breiteVon(card)
     // #1167 v2: die aeusserste rechte Card hat im rechten Stapel einen
     // vollen SPINE_STEP-Slot, nur die tieferen Plaetze nutzen stepEff.
     const rightPile  = idx >= total - 1
@@ -98,8 +115,8 @@ export const BladeStackScrollMixin = {
     const step  = this._stepEff ?? this.constructor.SPINE_STEP  // #1167
     const cw    = this.containerTarget.clientWidth
     let cardX = 0
-    for (let i = 0; i < idx; i++) cardX += allCards[i].getBoundingClientRect().width
-    const cardW     = card.getBoundingClientRect().width
+    for (let i = 0; i < idx; i++) cardX += this._breiteVon(allCards[i])
+    const cardW     = this._breiteVon(card)
     const minScroll = Math.max(0, cardX + cardW - cw + (total - idx - 1) * step)
     const maxScroll = Math.max(0, cardX - idx * step)
     // Bereich [min..max] gueltig wenn maxScroll >= minScroll. Dann
@@ -149,10 +166,10 @@ export const BladeStackScrollMixin = {
     const idx   = allCards.indexOf(card)
     if (idx < 0) return
     let cardX = 0
-    for (let i = 0; i < idx; i++) cardX += allCards[i].getBoundingClientRect().width
+    for (let i = 0; i < idx; i++) cardX += this._breiteVon(allCards[i])
     const target = appendScrollTarget({
       cardX,
-      cardW:       card.getBoundingClientRect().width,
+      cardW:       this._breiteVon(card),
       clientWidth: this.containerTarget.clientWidth,
       idx,
       step:        this._stepEff ?? this.constructor.SPINE_STEP,   // #1167

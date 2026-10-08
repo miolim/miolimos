@@ -46,27 +46,45 @@ export const MIN_BREITE = 280
 // zumindest für die Tastatur und das Mousewheel machen? Das sind ja diskrete
 // Positionen, die sich vorhersagen lassen."
 //
-// Ja — und der diskrete Zustand ist der FOKUS. Hat die elastische Card ihn,
-// bekommt sie den Platz, den die anderen als Rücken übrig lassen; hat sie ihn
-// nicht, liegt sie ohnehin hinter der aktiven Card und begnügt sich mit ihrer
-// Standardbreite. Das ist stabil, weil der Fokus sich nicht durch die Breite
-// ändert — anders als der Scrollstand, der im Kreis lief.
+// Ja — und der diskrete Zustand ist der FOKUS. Er ändert sich nicht durch die
+// Breite, anders als der Scrollstand, der im Kreis lief.
+//
+// #1851 R5 (Hans, zum Rückweg): „Stattdessen sollte zuerst nur die Card …
+// aufgeklappt werden." Damit steht die Regel allgemein — und einfacher als in
+// R4, wo nur der Fokus auf der elastischen Card einen Sonderfall bildete:
+//
+//   Cards RECHTS der fokussierten zählen nur mit ihrem Rücken.
+//   Die fokussierte selbst und alles links von ihr zählt voll.
+//
+// Das sind genau die Stufen, die Hans beschrieben hat (sein Stapel, 1994 px,
+// Themenliste elastisch mit Standardbreite 672, zwei Wissens-Cards à 736):
+//
+//   Fokus Themenliste   → 1994 − 28 − 28  = 1938   beide rechts als Rücken
+//   Fokus Wissens-Card 1→ 1994 − 736 − 28 = 1230   nur die erste klappt auf
+//   Fokus Wissens-Card 2→ 1994 − 736 − 736 = 522 → 672 (Standardbreite)
+//
+// Die ersten zwei Stufen passen damit exakt in den Container: nichts verdeckt
+// etwas, nichts muss gescrollt werden. Das ist der Unterschied zu R2, das
+// Cards rechts der ELASTISCHEN pauschal als Rücken zählte — dort blieb der
+// Stapel immer breiter als das Fenster, und beim Scrollen schob sich die
+// nächste Card über die elastische.
 //
 // eintraege: [{ fest: <px>|null, boden: <px>, aktiv: <bool> }] in Stapelreihenfolge.
 //            `fest` = tatsächliche Breite einer gewöhnlichen Card
 //            (eingeklappt: die Rückenbreite); null = elastisch.
-// spine:     Platz, den eine Card neben der fokussierten behält.
+// spine:     Platz, den eine Card rechts der fokussierten behält.
 // Rückgabe:  Array der Zielbreiten (null, wo nichts zu setzen ist).
 export function verteileFreienPlatz({ eintraege, container, spine = 28 }) {
   const elastisch = eintraege.filter(e => e.fest == null)
   if (elastisch.length === 0) return eintraege.map(() => null)
 
-  // Die fokussierte elastische Card darf die anderen zu Rücken rechnen — beim
-  // Durchblättern rückt der Stapel ohnehin genau so zusammen.
-  const fokusIstElastisch = elastisch.some(e => e.aktiv)
-  const festeSumme = eintraege.reduce((summe, e) => {
+  // Ohne Fokus-Angabe (ältere Aufrufer) zählt jede Card voll — dann ist
+  // `fokus` = -1 und keine Card liegt rechts davon.
+  const fokus = eintraege.findIndex(e => e.aktiv)
+  const festeSumme = eintraege.reduce((summe, e, i) => {
     if (e.fest == null) return summe
-    return summe + (fokusIstElastisch ? Math.min(e.fest, spine) : e.fest)
+    const rechtsVomFokus = fokus >= 0 && i > fokus
+    return summe + (rechtsVomFokus ? Math.min(e.fest, spine) : e.fest)
   }, 0)
   const boeden     = elastisch.reduce((s, e) => s + bodenVon(e), 0)
   const frei       = (container || 0) - festeSumme

@@ -102,12 +102,43 @@ test("hat die elastische Card den Fokus, zaehlen die anderen als Ruecken", () =>
   assert.deepEqual(ziele, [ 1734, null, null ], "1790 minus zweimal Rücken")
 })
 
-test("hat eine andere Card den Fokus, bleibt es bei der Standardbreite", () => {
+// #1851 R5 (Hans): „Stattdessen sollte zuerst nur die Card … aufgeklappt
+// werden." Der Fokus wandert nach rechts, und die Cards dahinter bleiben als
+// Rücken stehen — eine Stufe je Geste statt einem Sprung auf die
+// Standardbreite. Hans' Stapel, 1994 px nutzbar.
+test("der Fokus wandert nach rechts und klappt die Cards eine nach der anderen auf", () => {
+  const stufe = (fokusIdx) => verteileFreienPlatz({
+    eintraege: [ 0, 1, 2 ].map(i => mitFokus(i === 0 ? null : 736, i === 0 ? 672 : 0, i === fokusIdx)),
+    container: 1994
+  })[0]
+
+  assert.equal(stufe(0), 1938, "Fokus auf der Themenliste: beide rechts sind Rücken")
+  assert.equal(stufe(1), 1230, "Fokus auf der ersten Wissens-Card: nur sie klappt auf")
+  assert.equal(stufe(2), 672,  "Fokus auf der zweiten: beide offen, es gilt die Standardbreite")
+})
+
+// Die ersten zwei Stufen müssen in den Container PASSEN — sonst scrollt der
+// Stapel, und beim Scrollen verdeckt die nächste Card die elastische (das war
+// der Fehler in R2).
+test("bis der Platz nicht mehr reicht, passt der Stapel genau ins Fenster", () => {
+  const summe = (fokusIdx) => {
+    const eintraege = [ 0, 1, 2 ].map(i => mitFokus(i === 0 ? null : 736, i === 0 ? 672 : 0, i === fokusIdx))
+    const ziele = verteileFreienPlatz({ eintraege, container: 1994 })
+    // Was im Fenster steht: die elastische in Zielbreite, die fokussierte und
+    // alles links davon voll, der Rest als Rücken.
+    return eintraege.reduce((s, e, i) => s + (e.fest == null ? ziele[i] : (i > fokusIdx ? 28 : e.fest)), 0)
+  }
+  assert.equal(summe(0), 1994)
+  assert.equal(summe(1), 1994)
+})
+
+test("eine Card LINKS der fokussierten zaehlt voll, auch als Ruecken-Kandidat", () => {
+  // Reihenfolge: feste Card, elastische, feste. Fokus auf der elastischen.
   const ziele = verteileFreienPlatz({
-    eintraege: [ mitFokus(null, 672, false), mitFokus(736, 0, true), mitFokus(736, 0, false) ],
-    container: 1790
+    eintraege: [ mitFokus(400, 0, false), mitFokus(null, 300, true), mitFokus(736, 0, false) ],
+    container: 1600
   })
-  assert.deepEqual(ziele, [ 672, null, null ], "sie liegt ohnehin hinter der aktiven Card")
+  assert.deepEqual(ziele, [ null, 1172, null ], "1600 - 400 (links, voll) - 28 (rechts, Rücken)")
 })
 
 // Ohne diese Eigenschaft liefe die Rechnung im Kreis: Breite ändern → Layout

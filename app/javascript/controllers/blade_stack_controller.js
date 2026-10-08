@@ -394,6 +394,11 @@ class BladeStackController extends Controller {
     // also gibt es keine Rueckkopplung.
     if (typeof ResizeObserver !== "undefined") {
       this._breitenBeobachter = new ResizeObserver(() => {
+        // #1851 R5: Eine laufende Breiten-Animation ändert die Breite in jedem
+        // Frame — der Beobachter würde das ganze Layout 13× durchrechnen,
+        // obwohl das Ziel längst feststeht. Den Abschluss übernimmt
+        // _setWidthAnimiert selbst mit einem letzten restickify.
+        if (this._breitenAnimationen > 0) return
         if (this._breitenRaf) return
         this._breitenRaf = requestAnimationFrame(() => {
           this._breitenRaf = null
@@ -1315,7 +1320,7 @@ class BladeStackController extends Controller {
     const spacerW = sp ? (parseFloat(sp.style.width) || 0) : 0
     const natural = c.scrollWidth - spacerW
     let lastCardX = 0
-    for (let i = 0; i < cards.length - 1; i++) lastCardX += cards[i].getBoundingClientRect().width
+    for (let i = 0; i < cards.length - 1; i++) lastCardX += this._breiteVon(cards[i])
     const standing = standingSpacerWidth({
       clientWidth:    c.clientWidth,
       contentWidth:   natural,
@@ -1357,7 +1362,7 @@ class BladeStackController extends Controller {
     let x = 0
     cards.forEach(card => {
       stops.push(Math.max(0, x - (parseFloat(card.style.left) || 0)))
-      x += card.getBoundingClientRect().width
+      x += this._breiteVon(card)
     })
     const target = dir > 0 ? nextShelfStop(stops, c.scrollLeft) : prevShelfStop(stops, c.scrollLeft)
     if (target == null) return
@@ -1573,7 +1578,11 @@ class BladeStackController extends Controller {
     // Mausbewegung am Rad — die Breitenänderung verschöbe den Scrollstand und
     // löste den nächsten Sync aus. Vor dem Scrollen, damit dieses mit der
     // neuen Breite rechnet.
-    if (this.cardFullWidthValue?.length) this.restickify()
+    //
+    // #1851 R5 (Hans): „Können die Übergänge trotzdem als Animation laufen?"
+    // Hier gleitet die Breite; die Scroll-Rechnung darunter liest trotzdem das
+    // Ziel (_breiteVon), nicht den Zwischenwert.
+    if (this.cardFullWidthValue?.length) this.restickify(null, { animiert: true })
     this._focusCardBody(next)   // #1486
     this.scrollCardIntoView(next, targetIdx, cards.length, delta > 0 ? "next" : "prev")
   }
@@ -2392,7 +2401,10 @@ class BladeStackController extends Controller {
         .forEach(card => this._breitenBeobachter.observe(card))
   }
 
-  restickify(widthsHint = null) {
+  // #1851 R5: `animiert` gibt die Breiten-Verteilung an die Transition statt
+  // sie sofort zu setzen — gesetzt von den Gesten, die einen sichtbaren
+  // Übergang haben (Fokuswechsel per Tastatur/Rad, Knopf in der Card).
+  restickify(widthsHint = null, { animiert = false } = {}) {
     // #224 6f-4 v2: Auf Mobile uebernimmt native CSS scroll-snap das
     // Layout — wir setzen nur data-mobile auf dem Container, CSS macht
     // den Rest. Auf Desktop bleibt das sticky-Stapel-Modell.
@@ -2406,7 +2418,7 @@ class BladeStackController extends Controller {
     // #1851: Erst die elastischen Cards auf den freien Platz setzen, dann die
     // Klebe-Plätze rechnen — sonst ginge eine Breite in die Rechnung ein, die
     // sich gleich darauf ändert.
-    this._verteileFreienPlatz(cards)
+    this._verteileFreienPlatz(cards, { animiert })
     // #224 (2026-05-19): cardWidth pro Card, nicht einmal aus cards[0].
     // #277 follow-up: optional widthsHint vom Caller, damit toggleCollapse
     // die Breiten VOR dem dataset-flip einliest. Sonst kommt der forced
@@ -2417,10 +2429,13 @@ class BladeStackController extends Controller {
     // dem bei vielen Cards schrumpfenden Schritt) liegt als pure Funktion
     // in lib/blade_stack_sticky.js. Der effektive Schritt wird fuer die
     // Scroll-Mathematik (blade_stack_scroll.js) gemerkt.
+    // #1851 R5: _breiteVon liefert bei einer laufenden Breiten-Animation das
+    // Ziel — die Klebe-Plätze gelten dann für den Endstand, nicht für den
+    // Zwischenwert dieses Frames.
     const widths = cards.map((card, i) =>
       (widthsHint && widthsHint[i] != null)
         ? widthsHint[i]
-        : card.getBoundingClientRect().width
+        : this._breiteVon(card)
     )
     const { step, offsets } = stickyOffsets({
       widths,

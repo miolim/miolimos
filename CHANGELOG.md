@@ -68,8 +68,6 @@ release is cut, this section is renamed to the new version and a fresh
   warning. Free fields save themselves when a row is complete or removed —
   no “Save” button.
 
-### Added
-
 - The task API can set topics (#1838). `POST /api/v1/tasks` and `PATCH
   /api/v1/tasks/:id` accept `topic_ids`, given as slugs or numeric ids; the
   response lists the topics that were actually attached. Until now a task

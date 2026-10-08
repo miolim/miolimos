@@ -50,10 +50,15 @@ module UiElemente
     # Für Tests und den Entwicklungs-Neustart: Dateien erneut lesen.
     def neu_laden! = (@elemente = laden)
 
-    private
-
-    def laden
-      dateien.each_with_object({}) do |datei, alle|
+    # #1858 (gemeldet über schuliq #1848): Die Dateiliste ist ein Argument,
+    # damit die Doppel-Kennungs-Regel gegen BELIEBIGE Dateien prüfbar ist.
+    # Vorher musste der Test eine zweite Datei in `config/` legen — und weil
+    # die Suite ab 50 Tests in mehreren Prozessen läuft, las ein anderer
+    # Prozess genau dann den Katalog und scheiterte an der Doppelung. In
+    # schuliq hat das das Test-Gate rot gemacht. Reine Funktion: Dateien rein,
+    # Katalog raus, kein globaler Zustand.
+    def laden(pfade = dateien)
+      pfade.each_with_object({}) do |datei, alle|
         (YAML.safe_load_file(datei) || {}).each do |schluessel, eintrag|
           # Eine Kennung zweimal wäre ein stiller Streit zwischen Basis und
           # Fork — lieber laut beim Start als lautlos in der Oberfläche.

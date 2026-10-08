@@ -46,15 +46,50 @@ class UiElementeTest < ActiveSupport::TestCase
     assert_includes UiElemente.dateien, Rails.root.join("config/ui_elemente.yml").to_s
   end
 
+  # #1858 (gemeldet über schuliq #1848): Dieser Test legte die zweite Datei in
+  # `config/` — und weil die Suite ab 50 Tests in mehreren Prozessen läuft, las
+  # ein anderer Prozess genau in diesem Moment den Katalog und scheiterte an
+  # der Doppelung. In schuliq hat das das Test-Gate von bin/deploy rot gemacht.
+  # Jetzt liegt die Datei in einem eigenen Verzeichnis, und geprüft wird die
+  # reine Funktion — kein Schreiben in den Baum, kein globaler Katalog, der
+  # hinterher zurückgesetzt werden muss.
   test "eine Kennung in zwei Katalogen meldet sich" do
-    doppel = Rails.root.join("config/ui_elemente.pruefung_test.yml")
     erster = UiElemente.elemente.keys.first
     skip "Katalog noch leer" if erster.blank?
+    echte = Rails.root.join("config/ui_elemente.yml").to_s
 
-    File.write(doppel, { erster => { "icon" => "x", "label" => "a.b" } }.to_yaml)
-    assert_raises(UiElemente::Unbekannt) { UiElemente.neu_laden! }
-  ensure
-    File.delete(doppel) if doppel && File.exist?(doppel)
-    UiElemente.neu_laden!
+    Dir.mktmpdir do |verzeichnis|
+      doppel = File.join(verzeichnis, "ui_elemente.doppelt.yml")
+      File.write(doppel, { erster => { "icon" => "x", "label" => "a.b" } }.to_yaml)
+
+      fehler = assert_raises(UiElemente::Unbekannt) { UiElemente.laden([ echte, doppel ]) }
+      assert_match(/#{Regexp.escape(erster)}/, fehler.message)
+    end
+  end
+
+  # Die Gegenprobe: Ohne Doppelung liefert dieselbe Funktion einen Katalog.
+  test "zwei Kataloge ohne Doppelung ergeben einen gemeinsamen Katalog" do
+    echte = Rails.root.join("config/ui_elemente.yml").to_s
+
+    Dir.mktmpdir do |verzeichnis|
+      zusatz = File.join(verzeichnis, "ui_elemente.fork.yml")
+      File.write(zusatz, { "nur_im_fork" => { "icon" => "x", "label" => "a.b" } }.to_yaml)
+
+      katalog = UiElemente.laden([ echte, zusatz ])
+      assert katalog.key?("nur_im_fork"), "der Eintrag des Forks fehlt"
+      assert_operator katalog.size, :>, 1, "die Basis muss mit drin sein"
+    end
+  end
+
+  # Und: Der echte Katalog bleibt vom Prüfen unberührt — genau das war vorher
+  # nicht so (der Test ersetzte ihn und musste ihn im ensure zurückholen).
+  test "das Pruefen laesst den geladenen Katalog in Ruhe" do
+    vorher = UiElemente.elemente
+    Dir.mktmpdir do |verzeichnis|
+      zusatz = File.join(verzeichnis, "ui_elemente.fork.yml")
+      File.write(zusatz, { "nur_im_fork" => { "icon" => "x", "label" => "a.b" } }.to_yaml)
+      UiElemente.laden([ zusatz ])
+    end
+    assert_same vorher, UiElemente.elemente
   end
 end

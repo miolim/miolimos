@@ -406,6 +406,19 @@ class BladeStackController extends Controller {
         })
       })
       this._beobachteBreiten()
+      // #1858 (gemeldet über schuliq #1848): Bisher hörte der Beobachter nur
+      // auf die CARDS. Klappt die Seitenleiste um, ändert sich aber nur der
+      // BEHÄLTER — die Cards behalten ihre Breite, also feuerte nichts, und
+      // eine Card mit voller Breite (#1851) bekam den frei werdenden Platz
+      // nicht: rechts blieb ein leerer Streifen, bis sich die Fenstergröße
+      // änderte.
+      //
+      // Der Behälter ist genau die richtige Stelle: Seine Breite kommt vom
+      // Layout, nicht vom Inhalt — Card-Breiten ändern sie nicht, es gibt also
+      // keine Rückkopplung. Und das Hover-Aufklappen der schmalen Leiste legt
+      // sie als Überlagerung über den Stapel, lässt den Behälter also
+      // unberührt: Dort wird korrekt NICHT neu verteilt.
+      this._breitenBeobachter.observe(this.containerTarget)
     }
 
     // #190: aktueller Trail muss beim Page-Verlassen in den Verlauf

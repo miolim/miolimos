@@ -58,7 +58,7 @@ module Llm
     # `schema:` (JSON-Schema; erzwingt schema-valides JSON via Structured
     # Outputs).
     def self.complete(prompt:, model: nil, system: nil, max_tokens: 2048, activity: nil,
-                      pdf_bytes: nil, schema: nil)
+                      pdf_bytes: nil, schema: nil, image_bytes: nil, image_type: "image/jpeg")
       provider, model_name = parse_model(model)
       provider ||= detect_provider
       raise UnavailableError, "Kein LLM-Client verfügbar (ANTHROPIC_API_KEY fehlt)" unless provider
@@ -66,7 +66,8 @@ module Llm
 
       Anthropic.new.complete(prompt: prompt, model: model_name || DEFAULT_ANTHROPIC_MODEL,
                              system: system, max_tokens: max_tokens, activity: activity,
-                             pdf_bytes: pdf_bytes, schema: schema)
+                             pdf_bytes: pdf_bytes, schema: schema,
+                             image_bytes: image_bytes, image_type: image_type)
     end
 
     def self.parse_model(model)
@@ -87,7 +88,7 @@ module Llm
       end
 
       def complete(prompt:, model:, system: nil, max_tokens: 2048, activity: nil,
-                   pdf_bytes: nil, schema: nil)
+                   pdf_bytes: nil, schema: nil, image_bytes: nil, image_type: "image/jpeg")
         uri = URI("https://api.anthropic.com/v1/messages")
         # #934: PDF als document-Block VOR dem Text (Anthropic-Konvention);
         # Base64 ohne Zeilenumbrüche. Claude liest Text UND Bild — auch
@@ -97,6 +98,13 @@ module Llm
             [{ type: "document",
                source: { type: "base64", media_type: "application/pdf",
                          data: Base64.strict_encode64(pdf_bytes) } },
+             { type: "text", text: prompt }]
+          elsif image_bytes
+            # #1850 (aus immoOS #1826): ein Bild als image-Block, ebenfalls vor
+            # dem Text — derselbe Weg wie beim PDF.
+            [{ type: "image",
+               source: { type: "base64", media_type: image_type,
+                         data: Base64.strict_encode64(image_bytes) } },
              { type: "text", text: prompt }]
           else
             prompt
@@ -124,7 +132,10 @@ module Llm
           data = JSON.parse(res.body)
           # #628 W0: Usage (Tokens + Kosten) an die LlmActivity heften.
           ChatClient.record_usage(activity, model, data["usage"]) if activity
-          data.dig("content", 0, "text").to_s
+          # #1850 (aus immoOS #1826): Neuere Modelle schicken vor der Antwort
+          # einen thinking-Block — `content[0]` war dann leer und der Aufrufer
+          # bekam stillschweigend einen leeren String. Der erste TEXT-Block zählt.
+          Array(data["content"]).find { |c| c["type"] == "text" }&.dig("text").to_s
         end
       end
     end

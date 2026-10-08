@@ -1,5 +1,34 @@
 @import "tailwindcss";
 
+/* #1850 (aus immoOS #1763 R1 / #1791, Hans: „Die blauen Häkchen grau machen …
+   falls möglich, gleich programmweit nachziehen und als Regel merken." und
+   „Sie sollten alle weiße Feldhintergründe haben; der Hintergrund des
+   Formulars sollte aber weiterhin so bleiben.")
+
+   Beides als Grundregel in @layer base, damit eine ausdrückliche Klasse am
+   Element weiter gewinnt (accent-emerald-600 bei den Schaltern mit Bedeutung,
+   eine eigene bg-Klasse am Feld). */
+@layer base {
+  /* Häkchen und Optionsknöpfe ohne eigene Farbe waren browserblau. */
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-slate-500); }
+
+  /* Die Anlege-/Bearbeiten-Formulare (shared/bereich_formular, aufklapp_panel —
+     beide `data-bereich-formular`) liegen auf bg-slate-50. Auswahllisten trugen
+     meist bg-white, Textfelder meist nichts und waren damit durchsichtig grau. */
+  [data-bereich-formular] :is(select, textarea,
+    input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"],
+              [type="reset"], [type="hidden"], [type="file"], [type="range"], [type="color"])) {
+    background-color: #fff;
+  }
+
+  /* Im Dunkelmodus dieselbe Fläche wie `.dark .bg-white` (#772). */
+  .dark [data-bereich-formular] :is(select, textarea,
+    input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"],
+              [type="reset"], [type="hidden"], [type="file"], [type="range"], [type="color"])) {
+    background-color: #1e293b;
+  }
+}
+
 /* Markdown-Render-Styles für KnowledgeItem-Bodies (Redcarpet-Output).
    Tailwind hat kein eingebautes prose-Plugin geladen, also pflegen
    wir hier nur das Nötigste. */

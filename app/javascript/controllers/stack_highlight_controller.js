@@ -61,6 +61,22 @@ export default class extends Controller {
       row.classList.toggle("stack-open", !!(uuid && open.has(uuid)))
     })
 
+    // #1850 (aus immoOS #1788, Hans: „Wenn ich hier einen Eintrag öffne, wird
+    // er in der Liste nicht violett … Bitte auch für andere Listen checken."):
+    // Die Listen-Cards öffnen NICHT über blade-link, sondern über
+    // `blade-stack#openFromList` — dort steht die Ziel-Card direkt als
+    // Stack-Kennung in data-target-uuid. Diese Zeilen wurden deshalb nie
+    // gefärbt, obwohl ihre Card offen war (Wissen, Personen, Themen, Quellen …).
+    this.element.querySelectorAll("[data-target-uuid][data-action*='blade-stack#openFromList']").forEach(el => {
+      if (el.closest("aside")) return
+      if (el.hasAttribute("data-stack-no-highlight")) return
+
+      const uuid = el.dataset.targetUuid
+      let row = el.closest("li, form, tr") || el.parentElement || el
+      if (row.querySelector("[data-disclosure-target='content']")) row = el
+      row.classList.toggle("stack-open", !!(uuid && open.has(uuid)))
+    })
+
     this.observer?.observe(this.element, { childList: true, subtree: true })
   }
 }

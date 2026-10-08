@@ -92,17 +92,22 @@ class ApplicationHelperTest < ActionView::TestCase
   # Ein Eintrag OHNE Symbol trägt seinen Namen als Text — so kommen auch die
   # beschrifteten Befehle in denselben Katalog, ohne dass man ihnen ein Symbol
   # andichten müsste.
+  # #1850 (aus immoOS): Der Probeeintrag wird nur im SPEICHER untergeschoben,
+  # nicht als Datei nach config/ geschrieben. Parallel laufende Worker lesen
+  # denselben Katalog, und der Karteileichen-Waechter sah die Probedatei sonst
+  # als echten Eintrag — ein rotes Deploy-Gate ohne echte Ursache.
   test "ein Eintrag ohne Symbol rendert seine Beschriftung als Text" do
-    datei = Rails.root.join("config/ui_elemente.helper_test.yml")
-    File.write(datei, { "nur_beschriftet_test" => { "label" => "actions.save" } }.to_yaml)
-    UiElemente.neu_laden!
+    vorher = UiElemente.elemente
+    mit_probe = vorher.merge(
+      "nur_beschriftet_test" => { icon: "", label: "actions.save", dynamisch: false }
+    ).freeze
+    UiElemente.instance_variable_set(:@elemente, mit_probe)
 
     html = ui_button(:nur_beschriftet_test)
     assert_includes html, I18n.t("actions.save")
     assert_not_includes html, "<svg"
   ensure
-    File.delete(datei) if datei && File.exist?(datei)
-    UiElemente.neu_laden!
+    UiElemente.instance_variable_set(:@elemente, vorher) if vorher
   end
 
   test "eine unbekannte Kennung ist im Test ein Fehler" do

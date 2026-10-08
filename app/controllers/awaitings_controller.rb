@@ -20,9 +20,7 @@ class AwaitingsController < ApplicationController
   end
 
   # #163 Phase 5b-1: Detail-Blade-Card-Fragment.
-  def card
-    render partial: "awaitings/blade_card", locals: { awaiting: @awaiting }, layout: false
-  end
+  stack_card :awaiting
 
   def show
     # #163 Phase 6c: HTML-Vollaufruf von /awaitings/:id leitet auf die

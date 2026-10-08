@@ -30,9 +30,7 @@ class TasksController < ApplicationController
   # #163 Phase 2: Card-Fragment fuer den Blade-Stack. Liefert ein Task-
   # Blade (Spine + Detail), das der blade-stack-Controller appended.
   # Analog zu KnowledgeStackController#card und SourcesController#card.
-  def card
-    render partial: "tasks/blade_card", locals: { task: @task }, layout: false
-  end
+  stack_card :task
 
   # #534 (Hans, 2026-06-06): leichter JSON-Resolver für den CM6-Editor, damit
   # Aufgaben-Wikilinks `[[#id]]` schon im Bearbeitungsmodus als „#id Titel"-

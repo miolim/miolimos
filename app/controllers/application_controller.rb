@@ -1,5 +1,7 @@
 class ApplicationController < ActionController::Base
   include Gated
+  # #1838: stellt das Makro `stack_card` bereit (Card-Action nach Konvention).
+  include StackCard
   # #1582 (aus immoOS #1581): ohne 2FA beim Start zuerst die Sicherheits-Card.
   include SicherheitZuerst
 

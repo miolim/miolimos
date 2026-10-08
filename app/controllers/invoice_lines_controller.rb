@@ -7,9 +7,7 @@ class InvoiceLinesController < ApplicationController
   before_action :set_line
 
   # Detail-Blade der Position.
-  def card
-    render partial: "invoices/invoice_line_blade_card", layout: false, locals: { line: @line }
-  end
+  stack_card :line, partial: "invoices/invoice_line_blade_card"
 
   # Felder bearbeiten (Beschreibung/Preis/USt; Menge nur ohne zugeordnete Zeiten).
   def update_line

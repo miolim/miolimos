@@ -71,9 +71,7 @@ class TimeEntriesController < ApplicationController
   end
 
   # GET /time_entries/:id/card — Detail-Blade einer Buchung (Ereignis-Log).
-  def card
-    render partial: "time_entries/blade_card", locals: { entry: @entry }, layout: false
-  end
+  stack_card :entry
 
   # PATCH /time_entries/:id/update_times — Start/Ende bzw. nur Dauer bearbeiten.
   # started_at + ended_at: überspannt die Buchung (erstes Segment-Start, letztes

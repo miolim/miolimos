@@ -17,9 +17,7 @@ class BankLedgersController < ApplicationController
     render partial: "bank_ledgers/list_blade_card", layout: false
   end
 
-  def card
-    render partial: "bank_ledgers/blade_card", layout: false, locals: { ledger: @ledger }
-  end
+  stack_card :ledger
 
   def create
     ledger = BankLedger.create!(label: params[:label].presence || t("bank.ledgers.new_label"),

@@ -10,9 +10,7 @@ class CommunicationsController < ApplicationController
   end
 
   # #163 Phase 5b-1: Detail-Blade-Card-Fragment.
-  def card
-    render partial: "communications/blade_card", locals: { communication: @communication }, layout: false
-  end
+  stack_card :communication
 
   def index
     scope = Communication.visible_to(current_actor)

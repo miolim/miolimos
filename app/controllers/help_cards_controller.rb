@@ -73,9 +73,7 @@ class HelpCardsController < ApplicationController
   end
 
   # GET /help/:key/card
-  def card
-    render partial: "help_cards/blade_card", locals: { help: @help }, layout: false
-  end
+  stack_card :help
 
   # PATCH /help/:key — Autosave eines der beiden Bereiche.
   def update

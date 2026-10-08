@@ -24,9 +24,7 @@ class InboxItemsController < ApplicationController
   end
 
   # #618: Detail-Blade (Fetch beim Klick; Restore läuft über den Loader).
-  def card
-    render partial: "inbox_items/blade_card", locals: { item: @item }, layout: false
-  end
+  stack_card :item
 
   def create
     item =

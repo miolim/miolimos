@@ -40,4 +40,31 @@ class CardFullWidthForm1851Test < ActionDispatch::IntegrationTest
     get "/dashboard"
     assert_match(/data-blade-stack-card-full-width-value='\[\]'/, @response.body)
   end
+
+  # #1851 R1: Der WEG über den Controller — das Modell allein zu prüfen reicht
+  # nicht. Genau hier fehlte das Feld in der Permit-Liste: Häkchen wie Knopf
+  # schickten brav ihre Werte, und der Controller warf sie still weg. Im
+  # Browser sah es aus, als funktioniere es — bis zum nächsten Neuladen.
+  test "das Formular speichert die gewaehlten Kartenarten wirklich" do
+    patch "/settings/preferences",
+          params: { preferences: { card_full_width: [ "task", "list:topic" ] } }
+    assert_response :redirect
+    assert_equal [ "task", "list:topic" ], @actor.reload.pref_card_full_width
+  end
+
+  test "das Abwaehlen der letzten Kartenart kommt auch durch" do
+    @actor.update_preferences("card_full_width" => [ "task" ])
+    # So sendet ein Formular eine geleerte Mehrfachauswahl.
+    patch "/settings/preferences", params: { preferences: { card_full_width: [ "" ] } }
+    assert_response :redirect
+    assert_empty @actor.reload.pref_card_full_width
+  end
+
+  test "der Knopf in der Card speichert ueber denselben Weg" do
+    patch "/settings/preferences",
+          params: { preferences: { card_full_width: [ "task" ] } },
+          headers: { "Accept" => "application/json" }
+    assert_response :success
+    assert @actor.reload.card_full_width?("task")
+  end
 end

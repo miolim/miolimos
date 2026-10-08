@@ -12,7 +12,9 @@ class Settings::PreferencesController < Settings::BaseController
     permitted = params.require(:preferences).permit(
       :locale, :wheel_preset, :mail_compose, :start_stack,
       :sidebar_recent_topics_count, :person_ki_title, :sidebar_collapsed_headings,
-      card_widths: {}, sidebar_layout: {}, topbar_layout: {}, sidebar_headings: {}
+      card_widths: {}, sidebar_layout: {}, topbar_layout: {}, sidebar_headings: {},
+      # #1851: Kartenarten, die den freien Platz nehmen — eine Liste, kein Hash.
+      card_full_width: []
     )
     # #768 (Hans): "Das bin ich" — Selbst-KI ist eine DB-Spalte, keine
     # Preference. Titel → Person-KI auflösen (leer = Verknüpfung lösen).

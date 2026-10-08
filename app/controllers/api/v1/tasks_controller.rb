@@ -1,6 +1,10 @@
 module Api
   module V1
     class TasksController < BaseController
+      # #1838: Themen beim Anlegen/Ändern mitgeben können — mit derselben
+      # Sichtbarkeits- und Schreibregel wie im Web (#1675).
+      include TopicZuordnung
+
       TASK_SERIALIZER = ->(t) do
         {
           id: t.id, title: t.title, description: t.description,
@@ -10,6 +14,9 @@ module Api
           parent_id: t.parent_id, communication_id: t.communication_id,
           wip_actor_id: t.wip_actor_id,
           tags: Array(t.tags),
+          # #1838: Ohne das sieht der Aufrufer nicht, ob seine Zuordnung
+          # angekommen ist — Unerlaubtes fällt bewusst still raus.
+          topics: t.topics.map(&:slug),
           published_at: t.published_at,
           created_at: t.created_at, updated_at: t.updated_at
         }
@@ -86,12 +93,18 @@ module Api
         attrs = permitted_attrs.merge(creator: current_actor)
         attrs[:published_at] ||= Time.current
         task = Task.create!(attrs)
+        # #1838: `topic_ids` nimmt Slugs ODER Zahlen-IDs — ein Agent kennt sein
+        # Thema als „schuliq", nicht als 58.
+        topics_ergaenzen(task, params[:topic_ids], actor: current_actor)
         render_one(task, serializer: TASK_SERIALIZER, status: :created)
       end
 
       def update
         task = Task.find(params[:id])
         task.update!(permitted_attrs)
+        # #1838: Beim Ändern gilt Formular-Semantik — die übergebene Liste IST
+        # die neue Zuordnung. Wer `topic_ids` weglässt, ändert daran nichts.
+        topics_ersetzen(task, params[:topic_ids], actor: current_actor) if params.key?(:topic_ids)
         render_one(task, serializer: TASK_SERIALIZER)
       end
 

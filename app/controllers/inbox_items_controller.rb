@@ -4,6 +4,7 @@ class InboxItemsController < ApplicationController
   include KnowledgeStackHelpers
   include StackRedirects
   include InboxItemUploads   # #634: store_uploaded_file! (geteilt mit /share)
+  include TopicZuordnung     # #1838: Themen anhängen nach der #1675-Regel
 
   # #618: /inbox ist eine Blade-Stack-Seite — Einstieg ist das Inbox-
   # Listen-Blade, Items öffnen als Detail-Blades (inboxitem:<id>).
@@ -156,15 +157,10 @@ class InboxItemsController < ApplicationController
   # #171 Phase 4: nimmt aus den Form-Params topic_ids[] (Slugs oder IDs)
   # und hängt die zugehörigen Topics an das frisch erstellte InboxItem.
   # Idempotent, ignoriert unbekannte IDs/Slugs.
+  # #1838: Auflösung und Erlaubnisprüfung stehen jetzt in TopicZuordnung —
+  # dieselbe Regel wie im Wartepunkt-Formular und in der API.
   def attach_topics_from_params!(item)
-    raw = Array(params[:topic_ids]).map { |s| s.to_s.strip }.reject(&:blank?)
-    return if raw.empty?
-    raw.each do |id|
-      topic = Topic.find_by(slug: id) || Topic.find_by(id: id.to_i)
-      # #1675: wie Unbekanntes wird auch Unsichtbares/Nur-Lesbares übergangen.
-      next unless topic&.visible_to?(current_actor) && topic.writable_by?(current_actor)
-      InboxItemTopic.find_or_create_by!(inbox_item: item, topic: topic)
-    end
+    topics_ergaenzen(item, params[:topic_ids], actor: current_actor)
   end
 
   # Wenn nicht explizit angegeben, raten wir aus URL/Content.

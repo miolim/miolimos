@@ -1,5 +1,6 @@
 class AwaitingsController < ApplicationController
   include KnowledgeStackHelpers
+  include TopicZuordnung
 
   before_action :set_awaiting, only: [:show, :edit, :update, :destroy, :resolve, :create_task, :card]
 
@@ -218,19 +219,11 @@ class AwaitingsController < ApplicationController
                                      :contact_uuid, :communication_id, :task_id)
   end
 
+  # #1838: Die Regel von #1675 (Unsichtbares bleibt unangetastet, Neues nur
+  # dort, wo der Nutzer ablegen darf) steht jetzt in TopicZuordnung — sie galt
+  # vorher hier, nochmal im Posteingang und ab #1838 auch für die API.
   def sync_topics_by_ids(awaiting, ids)
-    return if ids.nil?
-    clean = Array(ids).map(&:to_i).reject(&:zero?)
-    # #1675: Das Formular kennt nur die Themen, die der Nutzer SIEHT. Ein
-    # schlichtes `topics = …` hätte deshalb (a) jedes unsichtbare Thema still
-    # abgehängt und (b) jedes beliebige per id angehängt. Jetzt: Unsichtbares
-    # bleibt unangetastet, schon Verknüpftes bleibt wählbar, NEU dazu kommt
-    # nur, wo der Nutzer Inhalte ablegen darf.
-    sichtbar   = Topic.visible_to(current_actor).where(id: clean).to_a
-    vorhanden  = awaiting.topics.to_a
-    unsichtbar = vorhanden.reject { |t| t.visible_to?(current_actor) }
-    gewaehlt   = sichtbar.select { |t| vorhanden.include?(t) || t.writable_by?(current_actor) }
-    awaiting.topics = (unsichtbar + gewaehlt).uniq
+    topics_ersetzen(awaiting, ids, actor: current_actor)
   end
 
   # Streams für „aktuell selektierter Wartepunkt ist weg" — Row aus der

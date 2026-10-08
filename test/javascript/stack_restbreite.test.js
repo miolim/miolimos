@@ -15,33 +15,22 @@ test("eine elastische Card bekommt, was die Cards LINKS uebrig lassen", () => {
   assert.deepEqual(ziele, [ null, 1270 ])
 })
 
-// #1851 R2 (Hans): „Ich kann die rechten Cards nicht nach rechts auf die
-// Spines zusammenscrollen lassen, so dass die Card wieder volle Breite hat."
-// Cards RECHTS hängen am Rand und belegen nur ihren Rücken — vorher wurden
-// sie mit voller Breite abgezogen, und die Card fiel auf ihre Standardbreite.
-test("Cards RECHTS zaehlen nur mit ihrem Ruecken", () => {
-  // Hans' Stapel: Themenliste (elastisch) + zwei Wissens-Cards à 736
-  const ziele = verteileFreienPlatz({
-    eintraege: [ { fest: null, boden: 672 }, { fest: 736, boden: 0 }, { fest: 736, boden: 0 } ],
-    container: 1662
-  })
-  assert.deepEqual(ziele, [ 1606, null, null ], "1662 minus zweimal Rücken (28)")
-})
+// #1851 R3 (Hans' Fall): „die rechten Cards nach rechts auf die Spines
+// zusammenscrollen lassen, so dass die Card wieder volle Breite hat."
+//
+// Der Weg dahin ist das EINKLAPPEN: Eine eingeklappte Card misst 28 px
+// (Rückenbreite) und gibt ihren Platz damit frei. Hans' Stapel, 1994 px
+// nutzbar, Themenliste elastisch (Standardbreite 672), zwei Wissens-Cards
+// à 736.
+test("eingeklappte Cards geben ihren Platz frei", () => {
+  const stapel = (b1, b2) => verteileFreienPlatz({
+    eintraege: [ { fest: null, boden: 672 }, { fest: b1, boden: 0 }, { fest: b2, boden: 0 } ],
+    container: 1994
+  })[0]
 
-test("links voll, rechts nur Ruecken — gemischt", () => {
-  const ziele = verteileFreienPlatz({
-    eintraege: [ { fest: 400, boden: 0 }, { fest: null, boden: 300 }, { fest: 700, boden: 0 } ],
-    container: 1600
-  })
-  assert.deepEqual(ziele, [ null, 1172, null ], "1600 - 400 (links voll) - 28 (rechts Rücken)")
-})
-
-test("der Ruecken-Platz laesst sich einstellen", () => {
-  const ziele = verteileFreienPlatz({
-    eintraege: [ { fest: null, boden: 300 }, { fest: 700, boden: 0 } ],
-    container: 1000, spine: 40
-  })
-  assert.deepEqual(ziele, [ 960, null ])
+  assert.equal(stapel(736, 736), 672, "beide offen: der Platz reicht nicht, es gilt die Standardbreite")
+  assert.equal(stapel(28, 736), 1230, "eine eingeklappt")
+  assert.equal(stapel(28, 28), 1938, "beide eingeklappt — die Card nutzt fast den ganzen Schirm")
 })
 
 test("zwei elastische Cards teilen sich den Platz", () => {

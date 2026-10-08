@@ -27,29 +27,30 @@ export const MIN_BREITE = 280
 //     dann wie bisher (Hans: „wenn weniger Platz als für die Standardbreite
 //     vorhanden ist, behält sie die Standardbreite").
 //
-// #1851 R2 (Hans): „Ich kann die rechten Cards nicht nach rechts auf die
-// Spines zusammenscrollen lassen, so dass die Card wieder volle Breite hat."
+// #1851 R3: Jede Card zählt mit ihrer TATSÄCHLICHEN Breite — eine eingeklappte
+// also mit ihren 28 px (Rückenbreite). Damit gibt das Einklappen einer Card
+// den Platz frei, und genau das ist der Weg zu „die Card nutzt den maximalen
+// Platz": rechte Cards einklappen, die elastische wächst.
 //
-// Der Fehler lag in der Rechnung: Cards RECHTS der elastischen wurden mit
-// ihrer vollen Breite abgezogen. Dabei sagt die Aufgabe ausdrücklich, dass sie
-// „am rechten Bildschirmrand hängen, so dass die Fenster-Breite-Card den
-// maximalen Platz nutzen kann" — sie belegen also nur ihren Rücken-Platz, und
-// der Rest des Stapels wird scrollbar. Cards LINKS stehen dagegen wirklich im
-// Weg und zählen voll.
+// R2 hatte versucht, Cards RECHTS pauschal nur mit ihrem Rücken zu zählen.
+// Das machte die elastische Card zwar sofort breit, ließ den Stapel aber immer
+// scrollen — und beim Scrollen schob sich die nächste Card über sie, statt sie
+// freizugeben (Hans' Messung: Card 1938 breit, ab 1231 verdeckt).
+//
+// Die Breite vom Scrollstand abhängig zu machen, geht nicht: Die nächste Card
+// liegt direkt hinter der elastischen im Fluss. Schrumpft diese, rückt jene
+// nach links und verdeckt sie erneut — die Rechnung läuft gegen null, statt
+// sich einzupendeln.
 //
 // eintraege: [{ fest: <px>|null, boden: <px> }] in Stapelreihenfolge.
-//            `fest` = Breite einer gewöhnlichen Card; null = elastisch.
-// spine:     Platz, den eine Card rechts der elastischen behält (Rückenbreite).
+//            `fest` = tatsächliche Breite einer gewöhnlichen Card
+//            (eingeklappt: die Rückenbreite); null = elastisch.
 // Rückgabe:  Array der Zielbreiten (null, wo nichts zu setzen ist).
-export function verteileFreienPlatz({ eintraege, container, spine = 28 }) {
+export function verteileFreienPlatz({ eintraege, container }) {
   const elastisch = eintraege.filter(e => e.fest == null)
   if (elastisch.length === 0) return eintraege.map(() => null)
 
-  const letzteElastische = eintraege.map(e => e.fest).lastIndexOf(null)
-  const festeSumme = eintraege.reduce((summe, e, i) => {
-    if (e.fest == null) return summe
-    return summe + (i > letzteElastische ? spine : e.fest)
-  }, 0)
+  const festeSumme = eintraege.reduce((summe, e) => summe + (e.fest ?? 0), 0)
   const boeden     = elastisch.reduce((s, e) => s + bodenVon(e), 0)
   const frei       = (container || 0) - festeSumme
 

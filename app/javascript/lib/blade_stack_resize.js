@@ -96,10 +96,7 @@ _verteileFreienPlatz(cards) {
 
   const ziele = verteileFreienPlatz({
     eintraege,
-    container: this.containerTarget.clientWidth,
-    // #1851 R2: Cards rechts der elastischen hängen am rechten Rand und
-    // belegen nur ihren Rücken — der Rest des Stapels wird scrollbar.
-    spine: this.constructor.SPINE_STEP
+    container: this.containerTarget.clientWidth
   })
   ziele.forEach((px, i) => {
     // #1851: Die Markierung sagt der Fokusansicht, dass diese Card dort auf

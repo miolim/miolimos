@@ -75,13 +75,11 @@ release is cut, this section is renamed to the new version and a fresh
   shrink it again. In the focus view such a card fills the window. Desktop only
   — on narrow screens every card already fills the width.
 
-- A card can be widened to the space the stack has free (#1851). The new button
-  in the card toolbar (arrows pointing left and right) works out once what the
-  other cards leave over and sets that as the width; it never goes below the
-  card kind's standard width, and it is hidden on narrow screens, where every
-  card already fills the width. Afterwards it is an ordinary width — the drag
-  handle still overrides it, a double click still resets it. A setting per card
-  kind is the next step.
+- The button in the card toolbar (arrows pointing left and right) switches that
+  card kind between full width and the configured width (#1851). It turns dark
+  red while full width is on, and its tooltip says what a click will do. Button
+  and checkbox are the same setting, so they cannot drift apart. Hidden on
+  narrow screens, where every card already fills the width.
 
 - A contact's IBAN is a bank account, not an identifier (#1850, from immoOS
   #1491). Entering "IBAN" as an identifier label is rejected with a message

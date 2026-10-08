@@ -52,4 +52,19 @@ class CardFullWidth1851Test < ActiveSupport::TestCase
     @actor.update_preferences("card_full_width" => [ "task", "task" ])
     assert_equal [ "task" ], @actor.reload.pref_card_full_width
   end
+
+  # #1851 R1: Der Knopf in der Card schaltet dieselbe Einstellung. Beim
+  # Abwaehlen der LETZTEN Kartenart schickt der Browser ein Formularfeld mit
+  # leerem Wert (ein leeres Array laesst sich in einem Formular nicht senden) —
+  # das muss als „nichts gewaehlt" ankommen, nicht als Kartenart namens "".
+  test "ein leerer Formularwert schaltet alles ab" do
+    @actor.update_preferences("card_full_width" => [ "task" ])
+    @actor.update_preferences("card_full_width" => [ "" ])
+    assert_empty @actor.reload.pref_card_full_width
+  end
+
+  test "ein leerer Wert neben echten Arten faellt einfach weg" do
+    @actor.update_preferences("card_full_width" => [ "", "task" ])
+    assert_equal [ "task" ], @actor.reload.pref_card_full_width
+  end
 end

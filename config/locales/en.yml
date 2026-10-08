@@ -363,8 +363,10 @@ en:
     focus_card:       "Focus: just this card (ESC closes)"
     focus_card_aria:  "Focus view — just this card"
     # #1851: widen the card to the space currently free.
-    restbreite:       "Expand to the free width"
-    restbreite_aria:  "Expand card to the free width"
+    restbreite:       "Full width for this card kind"
+    restbreite_aria:  "Toggle full width for this card kind"
+    restbreite_an:    "Full width is on — click for the configured width"
+    restbreite_aus:   "Configured width — click for full width"
     to_topic:         "Convert to topic"
     to_topic_confirm: "Convert this task into a new topic? Subtasks, waiting points and linked knowledge items will be attached to the topic; the task will be closed as done."
     delete_confirm:   "Really delete?"
@@ -1814,6 +1816,9 @@ en:
       resize_handle_title: "Drag to resize (Ctrl: invert direction) — double-click: default width, Ctrl+double-click: adopt width as default"
       width_default_saved: "Width adopted as default for this card kind"
       width_default_failed: "Default width could not be saved"
+      # #1851 R1: state text on the toolbar toggle.
+      volle_breite_an:  "Full width is on — click for the configured width"
+      volle_breite_aus: "Configured width — click for full width"
     pdf:
       fullblade_title: "Show PDF in the whole card"
       back_to_normal: "Back to normal view"

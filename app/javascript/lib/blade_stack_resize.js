@@ -16,26 +16,60 @@ export const BladeStackResizeMixin = {
 // Doppelklick setzt sie zurück. `data-own-width` markiert sie nur so lange,
 // dass das Neu-Layout des Stapels sie nicht gegen die Vorgabe der Kartenart
 // tauscht (#1674).
-aufRestbreite(event) {
+// #1851 R1 (Hans): „Das Wechseln zwischen voller Breite und manueller
+// Einstellung sollte über den Button in der Card möglich sein." Der Knopf ist
+// damit kein einmaliger Griff mehr, sondern DER Schalter für die Einstellung —
+// dieselbe, die in den Vorlieben als Häkchen steht. Beide zeigen immer
+// dasselbe, weil beide am selben Wert hängen.
+async aufRestbreite(event) {
   event?.preventDefault()
   const card = event?.currentTarget?.closest?.(".stack-card")
   if (!card || !this._isDesktop()) return   // nur Desktop, mobil ist ohnehin alles voll
 
-  const cards = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
-  const index = cards.indexOf(card)
-  if (index < 0) return
+  const kind = this._cardKind(card)
+  const an   = !this.cardFullWidthValue.includes(kind)
+  const neu  = an ? [ ...this.cardFullWidthValue, kind ]
+                  : this.cardFullWidthValue.filter(k => k !== kind)
 
-  const argumente = {
-    breiten:   cards.map(c => Math.round(c.getBoundingClientRect().width)),
-    index,
-    container: this.containerTarget.clientWidth,
-    standard:  this._standardBreite(card)
+  if (!await this._merkeVolleBreite(neu)) {
+    this._flashToast(window.t("js.blade_stack.width_default_failed"))
+    return
   }
-  if (!lohntSich(argumente)) return   // schon so breit — kein Wackeln ohne Wirkung
+  this.cardFullWidthValue = neu
 
-  this._setWidthInstant(card, restbreite(argumente))
-  card.dataset.ownWidth = "restbreite"
+  // Eine von Hand gezogene Breite hätte sonst Vorrang und der Schalter bliebe
+  // ohne Wirkung — beim Einschalten gibt die Card ihre eigene Breite ab.
+  if (an) {
+    delete card.dataset.ownWidth
+    localStorage.removeItem(`blade.width.${kind}`)
+  } else {
+    // Beim Ausschalten zurück auf die Breite dieser Kartenart.
+    card.style.width = ""
+    card.style.maxWidth = ""
+    this._applySavedWidth(card)
+  }
   this.restickify()
+},
+
+// Die Einstellung liegt serverseitig (wie die Breiten), damit Knopf und
+// Häkchen in den Vorlieben nie auseinanderlaufen.
+async _merkeVolleBreite(arten) {
+  const body = new URLSearchParams()
+  if (arten.length === 0) body.append("preferences[card_full_width][]", "")
+  arten.forEach(k => body.append("preferences[card_full_width][]", k))
+  try {
+    const resp = await fetch("/settings/preferences", {
+      method: "PATCH",
+      headers: {
+        "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content,
+        "Accept":       "application/json"
+      },
+      body
+    })
+    return resp.ok
+  } catch {
+    return false
+  }
 },
 
 // #1851 Stufe 2: Vor jedem Neu-Layout bekommen die Cards, deren Kartenart auf
@@ -46,6 +80,9 @@ aufRestbreite(event) {
 // und hat damit ebenfalls Vorrang, bis die Card neu geladen wird.
 _verteileFreienPlatz(cards) {
   if (!this._isDesktop()) return
+  // Die Färbung läuft immer — sonst bliebe ein Knopf rot, nachdem die letzte
+  // Kartenart abgewählt wurde.
+  this._faerbeRestbreitenKnoepfe(cards)
   if (!this.cardFullWidthValue?.length) return
 
   const eintraege = cards.map(card => {
@@ -69,6 +106,23 @@ _verteileFreienPlatz(cards) {
     if (px == null) return
     if (Math.abs(px - cards[i].getBoundingClientRect().width) <= 1) return
     this._setWidthInstant(cards[i], px)
+  })
+},
+
+// #1851 R1 (Hans): „Wenn volle Breite aktiviert ist, sollte er dunkelrot sein,
+// sonst normal schwarz." Der Knopf zeigt den Zustand der Einstellung — er
+// steht in jeder Card, also wird er nach jedem Layout nachgezogen.
+_faerbeRestbreitenKnoepfe(cards) {
+  cards.forEach(card => {
+    const knopf = card.querySelector('[data-ui-icon="karte_restbreite"]')
+    if (!knopf) return
+    const an = !!this.cardFullWidthValue?.includes(this._cardKind(card))
+    knopf.classList.toggle("text-red-800", an)
+    knopf.setAttribute("aria-pressed", an ? "true" : "false")
+    // Der Knopf sagt, was ein Klick bewirkt — nicht nur, wo man gerade steht.
+    const titel = window.t?.(an ? "js.blade_stack.volle_breite_an"
+                                : "js.blade_stack.volle_breite_aus")
+    if (titel) knopf.title = titel
   })
 },
 

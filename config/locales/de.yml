@@ -367,8 +367,10 @@ de:
     focus_card:       "Fokus: nur diese Karte (ESC schließt)"
     focus_card_aria:  "Fokusansicht — nur diese Karte"
     # #1851: Karte auf den gerade freien Platz verbreitern.
-    restbreite:       "Auf die freie Breite ausdehnen"
-    restbreite_aria:  "Karte auf die freie Breite ausdehnen"
+    restbreite:       "Volle Breite für diese Kartenart"
+    restbreite_aria:  "Volle Breite für diese Kartenart umschalten"
+    restbreite_an:    "Volle Breite ist an — klicken für die eingestellte Breite"
+    restbreite_aus:   "Eingestellte Breite — klicken für die volle Breite"
     to_topic:         "In Thema umwandeln"
     to_topic_confirm: "Diese Aufgabe in ein neues Thema umwandeln? Subtasks, Wartepunkte und verknüpfte Wissens-Einträge werden ans Thema gehängt; die Aufgabe wird als erledigt geschlossen."
     delete_confirm:   "Wirklich löschen?"
@@ -1832,6 +1834,9 @@ de:
       resize_handle_title: "Breite ziehen (STRG: Richtung umkehren) — Doppelklick: Standardbreite, STRG-Doppelklick: Breite als Standard übernehmen"
       width_default_saved: "Breite als Standard für diese Kartenart übernommen"
       width_default_failed: "Standardbreite konnte nicht gespeichert werden"
+      # #1851 R1: Zustandstext am Umschalter in der Card-Leiste.
+      volle_breite_an:  "Volle Breite ist an — klicken für die eingestellte Breite"
+      volle_breite_aus: "Eingestellte Breite — klicken für die volle Breite"
     pdf:
       fullblade_title: "PDF in der ganzen Karte anzeigen"
       back_to_normal: "Zurück zur normalen Ansicht"

@@ -70,6 +70,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- A link to miolimOS inside a reply or comment no longer dies in the replies
+  frame with “Content missing” (#1835, reported as immoOS #1834). A link that
+  points at a card now opens it in the stack under the usual rule (click
+  replaces to the right, Cmd/Ctrl belongs to the browser), a link to a file —
+  an attachment, a PDF — opens in a new tab, and anything else internal
+  navigates the whole page instead of the frame.
 - Fetching a web address falls back to IPv4 when the machine has no IPv6
   route (#1727). Names that resolve to both are listed IPv6-first by the
   resolver; since 0.7.0 the fetch bound to that first address and failed with

@@ -60,6 +60,9 @@ module MarkdownHelper
     clean = sanitize html,
              tags: %w[p br strong em del code pre ul ol li a span mark blockquote h1 h2 h3 h4 h5 h6 table thead tbody tr th td],
              attributes: %w[href target rel class id data-source-url data-turbo-frame data-action data-target-uuid data-target-title data-target-anchor data-actor-id title]
+    # #1835: Auch im Kommentar-Markdown: ein Link auf die eigene Anwendung
+    # öffnet als Card bzw. im neuen Tab, statt im Frame zu landen.
+    clean = KnowledgeMarkdown::InternalLinks.annotate(clean)
     # #475 (Hans, 2026-06-02): Backlink-Indikatoren NACH dem Sanitize
     # injizieren (trusted, app-generiertes HTML mit <svg> + data-attrs, die
     # der Sanitizer sonst entfernt). Nur im ungefilterten Voll-Render und

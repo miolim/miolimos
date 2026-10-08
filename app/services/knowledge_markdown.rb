@@ -13,6 +13,7 @@ require "nokogiri"
 #   5. KnowledgeMarkdown::Wikilinks.resolve   — [[…]]   → <a class=wikilink>
 #   6. KnowledgeMarkdown::Citations.resolve   — [@slug] → <a class=source-cite>
 #   7. KnowledgeMarkdown::ExternalLinks.annotate — http(s)/mailto-Links
+#      und InternalLinks.annotate — eigene Adressen als Card/neuer Tab (#1835)
 #
 # #564: in vier Concerns zerlegt (reine Code-Moves) — diese Klasse hält nur
 # noch den Pipeline-Durchlauf + Wikilink-Stash/Restore:
@@ -122,6 +123,9 @@ class KnowledgeMarkdown
     # #384 Phase 2 (Hans, 2026-05-27): @-Mentions auf App-Nutzer.
     html = ActorMentions.resolve(html)
     html = ExternalLinks.annotate(html)
+    # #1835: Links auf die eigene Anwendung öffnen als Card bzw. im neuen Tab,
+    # statt im Antworten-Frame zu landen („Content missing").
+    html = InternalLinks.annotate(html)
     # #402 Phase C (Hans, 2026-05-28): Highlight-Filter — wenn aktiv,
     # zeigen wir NUR die `<mark>`-Texte der gewaehlten Farben,
     # getrennt durch `<hr>`. Reduziert die KI-Vorschau auf die

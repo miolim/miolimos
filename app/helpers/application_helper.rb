@@ -62,8 +62,16 @@ module ApplicationHelper
   # anhaengen (#163 Phase 5a). Bis #1509 hing dafuer ein Plus-Icon an der
   # Zeile; seit den Klick-Modifiern traegt die ZEILE SELBST den Card-Aufruf
   # (siehe sidebar_blade_daten), und das Plus ist entfallen.
-  def sidebar_link(label, path, icon_name = nil, blade_kind: nil, blade_id: nil, reset_stack_id: nil)
-    active = current_page?(path) || (path != "/" && request.path.start_with?(path.split("?").first.to_s))
+  # #1861 (Hans): „Bei einem Themen-Stack wird in der Sidebar nicht das Thema
+  # hell hervorgehoben, sondern nav.topics." Der Grund steht in der Zeile
+  # darunter: Die Markierung greift auch für Unterseiten
+  # (`/topics/schuliq`.start_with?(`/topics`)). Das ist richtig, solange die
+  # Unterseite keine eigene Zeile hat — bei Themen hat sie eine, und dann
+  # gehört die Markierung dorthin. `genau: true` schaltet die Präfix-Regel ab.
+  def sidebar_link(label, path, icon_name = nil, blade_kind: nil, blade_id: nil,
+                   reset_stack_id: nil, genau: false)
+    active = current_page?(path) ||
+             (!genau && path != "/" && request.path.start_with?(path.split("?").first.to_s))
     # Icon sitzt in einer fixen w-5-Spalte und bleibt damit beim
     # Collapse exakt in derselben horizontalen Position. min-h-7 hält
     # die Reihe-Höhe konstant — sonst schrumpft die Höhe, wenn der
@@ -284,7 +292,11 @@ module ApplicationHelper
     when "recent_topics"
       render "shared/sidebar_recent_topics"
     when "topics"
-      sidebar_link sidebar_item_label(id), path, ic, blade_kind: "list", blade_id: "topics"
+      # #1861: Steht das offene Thema als eigene Zeile in der Leiste, gehört
+      # die Markierung dorthin — sonst bleibt sie hier, damit bei einem
+      # Themen-Stack nicht gar nichts markiert ist.
+      sidebar_link sidebar_item_label(id), path, ic, blade_kind: "list", blade_id: "topics",
+                   genau: aktives_thema_in_leiste?
     when "inbox"
       sidebar_link sidebar_item_label(id), path, ic, blade_kind: "list", blade_id: "inbox_items"
     when "tasks"
@@ -315,6 +327,35 @@ module ApplicationHelper
       sidebar_link sidebar_item_label(id), path, ic, blade_kind: "list", blade_id: "tags"
     else
       "".html_safe
+    end
+  end
+
+  # #1861: Hat das gerade offene Thema eine eigene Zeile in der Leiste?
+  #
+  # Nur dann darf der Eintrag „Themen" seine Markierung abgeben — sonst wäre
+  # bei einem Themen-Stack nichts markiert. Die Zeilen kommen heute allein aus
+  # „Zuletzt geöffnet"; steht der Eintrag nicht im Layout oder ist seine Anzahl
+  # auf null gestellt, gibt es keine.
+  #
+  # Die Themenliste wird im Partial ohnehin geladen — hier gemerkt, damit die
+  # Abfrage pro Aufruf nur einmal läuft.
+  def aktives_thema_in_leiste?
+    return @aktives_thema_in_leiste if defined?(@aktives_thema_in_leiste)
+
+    @aktives_thema_in_leiste = begin
+      slug = params[:slug].presence
+      if slug.nil? || current_actor.nil?
+        false
+      else
+        layout = current_actor.pref_sidebar_layout
+        zeilen = (layout["pinned"].to_a + layout["scroll"].to_a)
+        anzahl = current_actor.pref_sidebar_recent_topics_count.to_i
+        if !zeilen.include?("recent_topics") || anzahl.zero?
+          false
+        else
+          Topic.recently_opened_for(current_actor, limit: anzahl).any? { |t| t.slug == slug }
+        end
+      end
     end
   end
 

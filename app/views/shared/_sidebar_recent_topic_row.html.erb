@@ -2,13 +2,20 @@
     Topic im Sticky-Bereich der Sidebar. Bewusst KEIN rekursives Sub-Topic-
     Aufklappen wie in _sidebar_topic_row — das hier ist eine reine
     Schnellzugriff-Liste nach Oeffnungs-Reihenfolge. Locals: topic. %>
+<%# #1861 (Hans): „wird nicht das Thema hell hervorgehoben, sondern
+    nav.topics." Die Zeile trug `bg-slate-800 text-white` — einen
+    Helligkeitsschritt auf `bg-slate-900`, den man suchen muss. Genau den hat
+    #1496 für die Navigationszeilen abgeschafft; die Themen-Zeilen blieben
+    damals liegen. Jetzt derselbe helle Streifen wie dort (sidebar_link), in
+    derselben Farbe wie der Grund um den Kartenstapel. %>
 <% has_next = topic_has_next_step?(topic) %>
+<% ist_offen = params[:slug] == topic.slug %>
 <div class="flex items-center group-data-[collapsed=true]/sidebar:!pl-0">
   <%= ui_link :thema_in_leiste_oeffnen, topic_path(topic),
         title: has_next ? t("preferences.topic_with_next_step", name: topic.name) : topic.name,
         data: sidebar_blade_daten("topic_list", topic.slug,
                 { action: "click->sidebar#hoverCollapse click->mobile-nav#close" }),
-        class: "flex-1 min-w-0 flex items-center gap-2 px-2 py-1 min-h-7 rounded hover:bg-slate-800 #{'bg-slate-800 text-white' if params[:slug] == topic.slug}" do %>
+        class: "flex-1 min-w-0 flex items-center gap-2 px-2 py-1 min-h-7 #{ist_offen ? 'bg-slate-50 text-slate-900 font-medium rounded-none hover:bg-slate-50' : 'rounded hover:bg-slate-700'}" do %>
     <span class="w-5 flex items-center justify-center shrink-0">
       <%= topic_marker topic, next_step: has_next, size: :md %>
     </span>

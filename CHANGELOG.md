@@ -28,6 +28,14 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- A topic's stack comes back after you leave and return, whatever tab it was
+  opened from (#1918). A topic card carries its tab in its identifier, and
+  only the task tab goes without a suffix — so a stack remembered under
+  “Knowledge” no longer matched what the server renders for `/topics/<slug>`
+  and was dropped. Tabs of the same topic now count as the same list, and the
+  rendered card is swapped for the remembered tab instead of a second list
+  card being added. Different topics, and “Knowledge” versus “Persons”, stay
+  apart as before.
 - Sorting a topic's task list had no effect, and the sort menu never showed
   what was in use (#1853). `@sort`/`@dir` were only read by the full-page
   action, not by the one every tab and toggle click goes through, so the list

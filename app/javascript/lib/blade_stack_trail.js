@@ -22,7 +22,7 @@
 //   _restoreSessionStackIfNeeded     — beim Connect ohne ?stack=
 
 import { StackSnapshotSync } from "lib/stack_snapshot_sync"
-import { einstiegsliste, sitzungsSchluessel, dauerSchluessel, nurEinstieg, passtZurListe }
+import { einstiegsliste, sitzungsSchluessel, dauerSchluessel, nurEinstieg, passtZurListe, listenKern }
   from "lib/stack_merkplatz"
 
 export const BladeStackTrailMixin = {
@@ -266,6 +266,20 @@ export const BladeStackTrailMixin = {
     if (!saved) return
     const ids = saved.split(",").map(s => s.trim()).filter(Boolean)
     if (!ids.length) return
+
+    // #1918 (Hans): Der gemerkte Stand kann mit einer ANDEREN Reiter-Variante
+    // derselben Themen-Liste beginnen als die, die der Server gerendert hat —
+    // `…:knowledge` gegen `…` (Aufgaben). Dann ist es dieselbe Liste in einem
+    // anderen Reiter: die gerenderte Card gegen sie TAUSCHEN. Würde man sie
+    // bloß anhängen, stünden zwei Listen-Cards desselben Themas im Stapel.
+    const gemerkteListe = this._einstiegsliste(ids)
+    if (gemerkteListe && liste && gemerkteListe !== liste &&
+        listenKern(gemerkteListe) === listenKern(liste)) {
+      const vorhanden = this.cardForUuid(liste)
+      if (vorhanden) await this._tauscheCardInhalt(vorhanden, gemerkteListe)
+    }
+
+    // Nach einem möglichen Tausch neu lesen.
     const open = new Set(this.openUuids())
     for (const id of ids) {
       if (open.has(id)) continue

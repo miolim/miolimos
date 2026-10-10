@@ -34,10 +34,42 @@ export function nurEinstieg(urlStack) {
   return teile.length === 1 ? einstiegsliste(teile) : null
 }
 
+// #1918 (Hans): „Wenn die Topic-Card den Stack eröffnet und ich dort
+// Wissens-Cards geöffnet habe, dann sind diese nach einem Wechsel wieder
+// geschlossen … Aufgaben-Cards bleiben dagegen stehen."
+//
+// Der Grund ist nicht die Art der Cards, sondern der REITER. Eine Themen-Card
+// trägt ihren Reiter in der Kennung — `list:topic:<slug>:knowledge` —, nur der
+// Aufgaben-Reiter kommt ohne Suffix (`list:topic:<slug>`, siehe
+// topics/_index_list_blade). Beim Wiederaufruf von `/topics/<slug>` rendert der
+// Server den Aufgaben-Reiter; der gemerkte Stand begann aber mit der
+// knowledge-Variante, der Vergleich schlug fehl, und der Stand wurde
+// verworfen. Im Aufgaben-Reiter stimmten die Kennungen zufällig überein —
+// deshalb blieb dort alles stehen.
+//
+// Zwei Varianten derselben Themen-Liste sind dieselbe Liste. Genau diese
+// Normalisierung gibt es im Stapel schon einmal (#354, für den Instanz-Zähler:
+// „Tab-Suffix gilt nicht als Identitätswechsel") — sie steht jetzt hier als
+// EINE Funktion, und der Zähler nutzt sie mit. Zwei Fassungen derselben Regel
+// wären die Fehlerklasse aus #563.
+export function listenKern(id) {
+  const s = String(id || "")
+  if (!s) return ""
+  if (s.startsWith("list:topic:")) {
+    const rest = s.slice("list:topic:".length)
+    const trenner = rest.indexOf(":")
+    return `list:topic:${trenner > 0 ? rest.slice(0, trenner) : rest}`
+  }
+  return s
+}
+
 // Darf ein unter dem Pfad-Schlüssel gefundener Stand für `liste` gelten?
 // Nur, wenn er mit derselben Liste beginnt — sonst holte „Wissen" den
-// Personen-Stapel.
+// Personen-Stapel. Reiter-Varianten derselben Themen-Liste zählen als
+// dieselbe (#1918).
 export function passtZurListe(stand, liste) {
   if (!stand) return false
-  return einstiegsliste(String(stand).split(",")) === liste
+  const gemerkt = einstiegsliste(String(stand).split(","))
+  if (!gemerkt || !liste) return false
+  return listenKern(gemerkt) === listenKern(liste)
 }

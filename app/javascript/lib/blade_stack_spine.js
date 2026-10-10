@@ -96,6 +96,16 @@ export const BladeStackSpineMixin = {
   // `list:topic:slug:tab` und `list:topic:slug` zaehlen als dieselbe
   // Topic-Instanz (Tabs sind unterschiedliche Views derselben Sache).
   // Alle anderen UUIDs sind ihr eigener Key.
+  // #1918: Dieselbe Regel braucht auch der Merkplatz („derselbe Stapel, nur
+  // anderer Reiter", lib/stack_merkplatz.js#listenKern). Zusammenführen geht
+  // hier NICHT: Beide Dateien werden von `node --test` direkt geladen, und ein
+  // Import über die importmap-Kennung („lib/…") ist für Node nicht auflösbar —
+  // ein relativer Import wäre im Projekt ein neues Muster.
+  //
+  // Statt eine Fassung blind zu doppeln, hält ein Wächter sie zusammen:
+  // test/javascript/listen_kern_waechter.test.js vergleicht beide für eine
+  // Liste echter Kennungen. Driften sie, wird er rot. Gleiches Vorgehen wie
+  // beim JS↔Ruby-Wächter der Stapel-Arten (#1838).
   _instanceGroupKey(uuid) {
     if (!uuid) return ""
     if (uuid.startsWith("list:topic:")) {

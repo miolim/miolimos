@@ -125,3 +125,46 @@ test("eine Adresse, die NUR die Liste nennt, gilt als Einstieg", () => {
   assert.equal(s._nurEinstieg("p1"), null, "keine Liste")
   assert.equal(s._nurEinstieg(""), null)
 })
+
+// #1918 (Hans): „Wenn die Topic-Card den Stack eröffnet und ich dort
+// Wissens-Cards geöffnet habe, dann sind diese nach einem Wechsel wieder
+// geschlossen … Aufgaben-Cards bleiben dagegen stehen."
+//
+// Der Grund ist nicht die Art der Cards, sondern der REITER: Eine Themen-Card
+// trägt ihn in der Kennung (`list:topic:<slug>:knowledge`), nur der
+// Aufgaben-Reiter kommt ohne Suffix. Beim Wiederaufruf von `/topics/<slug>`
+// rendert der Server den Aufgaben-Reiter — und der exakte Vergleich verwarf
+// den gemerkten Stand. Im Aufgaben-Reiter stimmten die Kennungen zufällig,
+// deshalb blieb dort alles stehen.
+test("der Stand kommt zurueck, auch wenn ein anderer Reiter gerendert wird", () => {
+  const s = stapel()
+  // So, wie Hans ihn verlassen hat: Wissens-Reiter mit zwei Wissens-Cards.
+  s._persistSession([ "list:topic:bls-alumni:knowledge", "ki-1", "ki-2" ])
+  // Beim Wiederaufruf rendert der Server den Aufgaben-Reiter.
+  assert.equal(s._gemerkterStand("list:topic:bls-alumni"),
+               "list:topic:bls-alumni:knowledge,ki-1,ki-2")
+})
+
+test("und umgekehrt genauso", () => {
+  const s = stapel()
+  s._persistSession([ "list:topic:bls-alumni", "task:1" ])
+  assert.equal(s._gemerkterStand("list:topic:bls-alumni:persons"),
+               "list:topic:bls-alumni,task:1")
+})
+
+// Die Grenze bleibt: Ein FREMDES Thema holt seinen Stand nicht.
+test("ein anderes Thema bekommt den Stand nicht", () => {
+  const s = stapel()
+  s._persistSession([ "list:topic:bls-alumni:knowledge", "ki-1" ])
+  assert.equal(s._gemerkterStand("list:topic:zuria"), null)
+  assert.equal(s._gemerkterStand("list:topic:zuria:knowledge"), null)
+})
+
+// Und der Fall, der #1850 ausgelöst hat, darf nicht zurückkommen: „Wissen"
+// und „Personen" liegen beide unter /knowledge_items und sind verschiedene
+// Listen — kein Reiter desselben Themas.
+test("Wissen und Personen bleiben getrennte Listen", () => {
+  const s = stapel()
+  s._persistSession([ "list:persons", "p1" ])
+  assert.equal(s._gemerkterStand("list:knowledge_items"), null)
+})

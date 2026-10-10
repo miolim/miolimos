@@ -248,6 +248,15 @@ de:
     toggle_content_mode: "Inhalt umschalten (Titel / Erster Absatz / Voll)"
     properties:       "Eigenschaften"
     customer:         "Kunde"
+    # #1920: zustaendiger Agent des Themas.
+    default_agent:      "Zuständiger Agent"
+    default_agent_hint: "(bekommt ganz links einen Reiter mit seinem Stand)"
+    default_agent_none: "— keiner —"
+    agent_tab:
+      kein_agent:  "Für dieses Thema ist kein Agent zuständig."
+      ausserhalb:
+        one:   "Eine weitere offene Aufgabe außerhalb dieses Themas — im Dashboard"
+        other: "%{count} weitere offene Aufgaben außerhalb dieses Themas — im Dashboard"
     person_org_placeholder: "Person/Organisation …"
     send_link:        "Link senden"
     send_link_title:  "Anmelde-Link per E-Mail verschicken"

@@ -247,6 +247,15 @@ en:
     toggle_content_mode: "Toggle content (title / first paragraph / full)"
     properties:       "Properties"
     customer:         "Customer"
+    # #1920: the agent responsible for this topic.
+    default_agent:      "Responsible agent"
+    default_agent_hint: "(gets a tab of its own, leftmost, showing where it stands)"
+    default_agent_none: "— none —"
+    agent_tab:
+      kein_agent:  "No agent is responsible for this topic."
+      ausserhalb:
+        one:   "One more open task outside this topic — see the dashboard"
+        other: "%{count} more open tasks outside this topic — see the dashboard"
     person_org_placeholder: "Person/organization …"
     send_link:        "Send link"
     send_link_title:  "Send login link by email"

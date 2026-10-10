@@ -17,6 +17,13 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- A topic can name the agent responsible for it (#1920). Pick one in the
+  topic's properties card and the topic card grows a tab of its own, leftmost,
+  showing where that agent stands: its open tasks in this topic, unread
+  replies, recent activity, and the button that asks it to check its inbox —
+  the same section the dashboard shows. The tab is filtered to the topic, with
+  a line naming how many tasks the agent has open elsewhere; without an agent
+  there is no tab.
 - Cards can be focused by a single key (#1916). Each card's spine shows the
   key that focuses it — 1 to 9, then 0, then the row below. The mark sits on
   the copy-link button and gives way to the copy symbol when you hover it, so

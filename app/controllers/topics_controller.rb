@@ -6,7 +6,7 @@ class TopicsController < ApplicationController
                                    :reorder_tasks, :set_next_step, :clear_next_step,
                                    :detail_pane, :card, :list_card, :create_source,
                                    :render_preview, :render_card, :refs_card,
-                                   :properties_card, :set_customer, :portal_preview,
+                                   :properties_card, :set_customer, :set_default_agent, :portal_preview,
                                    :calendar_tab]
 
   # #456 (Hans, 2026-06-02): /topics ist jetzt eine vollwertige Blade-

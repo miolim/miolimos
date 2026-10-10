@@ -43,6 +43,9 @@ const GROUPS = [
     ["Tab / Shift + Tab", "shortcut_help.indent"],
   ] },
   { title: "shortcut_help.group_cards", rows: [
+    // #1916: Die Marken am Rücken zeigen die Tasten ohnehin — in der Übersicht
+    // steht die Regel, damit man sie auch ohne Hinsehen versteht.
+    ["1 … 9  0   q … p", "shortcut_help.tastenmarken"],
     ["Cmd/Ctrl + Alt + ← / →", "shortcut_help.focus_move"],
     ["Cmd/Ctrl + Shift + ← / →", "shortcut_help.card_move"],
     ["Cmd/Ctrl + Alt + ↑", "shortcut_help.expand_or_close"],

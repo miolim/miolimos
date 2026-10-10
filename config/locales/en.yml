@@ -1876,6 +1876,7 @@ en:
       save_preview: "Save, back to preview"
       publish: "Publish draft"
       esc_edit: "Leave edit without saving"
+      tastenmarken: "Focus the card at that position in the stack — its key is shown on the spine"
       focus_move: "Move card focus"
       card_move: "Move active card"
       expand_or_close: "Collapsed → expand, otherwise close card"

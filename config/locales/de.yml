@@ -1894,6 +1894,7 @@ de:
       save_preview: "Speichern, zurück zur Vorschau"
       publish: "Entwurf veröffentlichen"
       esc_edit: "Bearbeiten verlassen ohne Speichern"
+      tastenmarken: "Karte an dieser Stelle im Stapel fokussieren — die Taste steht an ihrem Rücken"
       focus_move: "Karten-Fokus wechseln"
       card_move: "Aktive Karte verschieben"
       expand_or_close: "Eingeklappt → ausklappen, sonst Karte schließen"

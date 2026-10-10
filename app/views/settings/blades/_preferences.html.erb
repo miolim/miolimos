@@ -99,6 +99,21 @@
       </div>
     </section>
 
+    <%# #1916 (Hans): Tastenmarken am Rücken. Abschaltbar, weil Einzeltasten
+        ohne Zusatztaste bei Sprachsteuerung ungewollt auslösen (WCAG 2.1.4) —
+        und weil die Kästchen Geschmackssache sind. Das versteckte Feld sorgt
+        dafür, dass ein abgewähltes Häkchen auch ankommt. %>
+    <section class="px-4 py-3">
+      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.tastenmarken_title") %></h2>
+      <p class="text-xs text-slate-500 mb-3"><%= t("preferences.tastenmarken_help") %></p>
+      <label class="flex items-center gap-2 text-sm">
+        <%= hidden_field_tag "preferences[stack_tastenmarken]", "0", id: nil %>
+        <input type="checkbox" name="preferences[stack_tastenmarken]" value="1"
+               <%= "checked" if current_actor.pref_stack_tastenmarken %>>
+        <span><%= t("preferences.tastenmarken_label") %></span>
+      </label>
+    </section>
+
     <section class="px-4 py-3">
       <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.wheel_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.wheel_help") %></p>

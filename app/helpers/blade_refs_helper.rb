@@ -67,7 +67,15 @@ module BladeRefsHelper
     refs = blade_refs(stack_id)
     return "".html_safe if refs.blank?
     link, wikilink = refs.values_at(:link, :wikilink)
-    button_tag(icon("copy", size: "w-3.5 h-3.5"),
+    # #1916 (Hans): „Dann dort die Kopier-Funktion ergänzen … Beim Drüberfahren
+    # kann das Kopier-Icon erscheinen." Der Knopf trägt jetzt beides: Im Ruhe-
+    # zustand die Tastenmarke (die der Stapel clientseitig hineinschreibt, weil
+    # die Position einer Card erst dort feststeht), beim Darüberfahren das
+    # Kopier-Symbol. Gleiches Muster wie das Hover-Kreuz am Rücken-Icon (#289).
+    inhalt = tag.span(icon("copy", size: "w-3.5 h-3.5"),
+                      class: "block transition-opacity",
+                      data: { blade_copy_icon: "1" })
+    button_tag(inhalt,
       type:  "button",
       title: wikilink ? t("shared.blade_copy.title_with_wikilink") : t("shared.blade_copy.title"),
       "aria-label": t("shared.blade_copy.aria"),
@@ -77,7 +85,8 @@ module BladeRefsHelper
               copy_clipboard_toast_value: t("shared.blade_copy.link_copied", ref: link.truncate(60)),
               copy_clipboard_wikilink_value: wikilink,
               copy_clipboard_wikilink_toast_value: wikilink && t("shared.blade_copy.wikilink_copied", ref: wikilink.truncate(60)) }.compact,
-      class: "shrink-0 p-0.5 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-200 cursor-pointer")
+      class: "blade-copy group/marke relative shrink-0 p-0.5 rounded text-slate-400 " \
+             "hover:text-slate-700 hover:bg-slate-200 cursor-pointer")
   end
 
   private

@@ -37,6 +37,8 @@ module ApplicationHelper
     voll   = current_actor.pref_card_full_width
     %{data-blade-stack-card-widths-value='#{ERB::Util.html_escape(widths.to_json)}' } +
       %{data-blade-stack-card-full-width-value='#{ERB::Util.html_escape(voll.to_json)}' } +
+      # #1916: Tastenmarken am Rücken (Zahl/Buchstabe je Stapelposition).
+      %{data-blade-stack-tastenmarken-value="#{current_actor.pref_stack_tastenmarken}" } +
       %{data-blade-stack-wheel-threshold-value="#{wheel["threshold"]}" } +
       %{data-blade-stack-wheel-lock-ms-value="#{wheel["lock_ms"]}"}
   end

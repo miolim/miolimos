@@ -10,7 +10,34 @@
 //   isTextEditing     — Ziel ist Eingabefeld? (Shortcuts dann unterdrücken)
 //   openShortcutHelp  — Modal mit der Shortcut-Übersicht (this-unabhängig)
 
+import { indexFuerCode } from "lib/stack_tastenmarken"
+
 export const BladeStackKeyboardMixin = {
+  // #1916: Fokussiert die Card an dieser Stelle — wie ein Klick auf ihren
+  // Rücken: eingeklappte klappen auf, sonst Fokus setzen und ins Bild holen.
+  //
+  // Ein Tastendruck ist ein BEWUSSTER Fokuswechsel, also bekommt die Card den
+  // Platzanspruch aus #1914 (setActiveCard tut das per Vorgabe) und die
+  // Breiten-Verteilung aus #1851 folgt ihr. Der Stufen-Anker gilt dabei nur,
+  // wenn im Stapel wirklich eine Card auf volle Breite steht — genau wie in
+  // moveActive.
+  _kartePerTaste(karte, index, anzahl) {
+    if (!karte) return
+    if (karte.dataset.collapsed === "true") this._expandCard(karte)
+    this.setActiveCard(karte)
+    if (this.cardFullWidthValue?.length) this.restickify(null, { animiert: true })
+    this._focusCardBody?.(karte)
+    const inStufen = !!this.containerTarget.querySelector(".stack-card[data-volle-breite]")
+    this.scrollCardIntoView(karte, index, anzahl, inStufen ? "stufe" : undefined)
+  },
+
+  // #1916: Die Marken sind abschaltbar — Einzeltasten ohne Zusatztaste lösen
+  // bei Sprachsteuerung ungewollt aus (Zugänglichkeitsregel WCAG 2.1.4), und
+  // wem die Kästchen am Rücken zu unruhig sind, schaltet sie ebenfalls aus.
+  tastenmarkenAktiv() {
+    return this.tastenmarkenValue !== false
+  },
+
   handleKeydown(event) {
     const mod   = event.metaKey || event.ctrlKey
     const inText = this.isTextEditing(event.target)
@@ -38,6 +65,26 @@ export const BladeStackKeyboardMixin = {
         this._gPending = true
         if (this._gTimer) clearTimeout(this._gTimer)
         this._gTimer = setTimeout(() => { this._gPending = false }, 1200)
+        return
+      }
+    }
+
+    // #1916 (Hans): Ziffern und die Reihe darunter fokussieren die Card an
+    // der entsprechenden Stelle im Stapel — die Marke dazu steht an ihrem
+    // Rücken. Erkannt wird die LAGE der Taste (event.code), nicht ihr
+    // Zeichen: `q w e r t z u i o p` ist die deutsche Reihe, auf anderen
+    // Layouts steht dort anderes (siehe lib/stack_tastenmarken.js).
+    //
+    // Ohne Zusatztaste und nicht in Textfeldern — sonst springt der Fokus,
+    // während man eine Notiz schreibt. Nach dem g-Chord oben, damit `g q`
+    // den Chord verwirft und dann regulär auf die Taste wirkt.
+    if (!inText && !mod && !event.altKey && !event.shiftKey &&
+        this.tastenmarkenAktiv?.()) {
+      const karten = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
+      const index  = indexFuerCode(event.code, karten.length)
+      if (index != null) {
+        event.preventDefault()
+        this._kartePerTaste(karten[index], index, karten.length)
         return
       }
     }

@@ -38,7 +38,11 @@
   <% if local_assigns[:icon_html] %>
     <span class="shrink-0 <%= icon_class %>"><%= icon_html %></span>
   <% end %>
-  <% if local_assigns[:copy] && copy_id %>
+  <%# #1916 (Hans): „Sollte es auf jeder Karte geben." Der Kopier-Knopf traegt
+      jetzt auch die Tastenmarke, und die soll keine Karte auslassen — gerade
+      Listen-Karten stehen meist an erster Stelle, also auf Taste 1. Deshalb
+      per Vorgabe AN; vorher setzte ihn keiner der 25 Aufrufer. %>
+  <% if local_assigns.fetch(:copy, true) && copy_id %>
     <%= blade_copy_button(copy_id) %>
   <% end %>
   <span class="text-xs <%= scheme[:label] %> font-medium whitespace-nowrap overflow-hidden text-ellipsis

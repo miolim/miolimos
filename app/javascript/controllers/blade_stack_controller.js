@@ -12,6 +12,7 @@ import { BladeStackRoutes } from "lib/blade_stack_routes"
 import { BladeStackEditModeMixin } from "lib/blade_stack_edit_mode"
 import { BladeStackMobileMixin } from "lib/blade_stack_mobile"
 import { BladeStackResizeMixin } from "lib/blade_stack_resize"
+import { BladeStackTastenmarkenMixin } from "lib/blade_stack_tastenmarken"
 import { focusTargetAfterClose, endSpacerWidth, standingSpacerWidth, nextShelfStop, prevShelfStop } from "lib/blade_stack_close"
 import { stickyOffsets } from "lib/blade_stack_sticky"
 import { overhangClips } from "lib/blade_stack_overhang"
@@ -80,6 +81,8 @@ class BladeStackController extends Controller {
     // freien Platz nehmen. Die Breite bleibt daneben stehen und gilt als
     // Untergrenze — bleibt weniger übrig, gewinnt sie.
     cardFullWidth:     { type: Array,  default: [] },
+    // #1916: Tastenmarken am Ruecken — abschaltbar (Vorliebe).
+    tastenmarken:      { type: Boolean, default: true },
     wheelThreshold:    { type: Number, default: 20  },
     wheelLockMs:       { type: Number, default: 110 }
   }
@@ -2527,6 +2530,10 @@ class BladeStackController extends Controller {
     // #1228: Breiten koennen sich geaendert haben (Resize, neue Card) —
     // der Ueberstand haengt an ihnen.
     this._clipOverhang()
+    // #1916: Die Marke haengt an der POSITION — nach jedem Layout nachziehen,
+    // sonst zeigt eine Card nach dem Oeffnen oder Schliessen einer anderen die
+    // Taste ihres Vorgaengers.
+    this._tastenmarkenSetzen()
   }
 
   // #1228 (Hans): Schneidet ab, was eine Card rechts ueber ihre
@@ -2647,5 +2654,7 @@ Object.assign(BladeStackController.prototype, BladeStackKeyboardMixin)
 Object.assign(BladeStackController.prototype, BladeStackEditModeMixin)
 Object.assign(BladeStackController.prototype, BladeStackMobileMixin)
 Object.assign(BladeStackController.prototype, BladeStackResizeMixin)
+// #1916: Tastenmarken am Ruecken (Zahl/Buchstabe je Stapelposition).
+Object.assign(BladeStackController.prototype, BladeStackTastenmarkenMixin)
 
 export default BladeStackController

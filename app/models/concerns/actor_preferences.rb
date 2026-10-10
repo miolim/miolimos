@@ -139,6 +139,19 @@ module ActorPreferences
     pref_card_full_width.include?(kind.to_s)
   end
 
+  # #1916 (Hans): Tastenmarken am Rücken — Ziffern und die Reihe darunter
+  # fokussieren die Card an der entsprechenden Stelle. An, solange niemand
+  # ausdrücklich abschaltet: Die Marken sind der Weg, auf dem man die Tasten
+  # überhaupt entdeckt.
+  #
+  # Abschaltbar, weil Einzeltasten ohne Zusatztaste bei Sprachsteuerung
+  # ungewollt auslösen (Zugänglichkeitsregel WCAG 2.1.4) — und weil die
+  # Kästchen am Rücken Geschmackssache sind.
+  def pref_stack_tastenmarken
+    val = preferences["stack_tastenmarken"]
+    val.nil? ? true : ActiveModel::Type::Boolean.new.cast(val)
+  end
+
   def pref_wheel_preset
     val = preferences["wheel_preset"].to_s
     WHEEL_PRESETS.key?(val) ? val : "normal"
@@ -388,6 +401,9 @@ module ActorPreferences
         # Zeichen-Regel wie bei card_widths — die Arten wachsen clientseitig.
         new_prefs["card_full_width"] = Array(value).map(&:to_s)
           .select { |k| k.match?(/\A[a-z0-9_:.-]{1,64}\z/i) }.uniq
+      when "stack_tastenmarken"
+        # #1916: Ein Häkchen — die Marken am Rücken samt Tastenzugriff.
+        new_prefs["stack_tastenmarken"] = ActiveModel::Type::Boolean.new.cast(value)
       when "wheel_preset"
         new_prefs["wheel_preset"] = value.to_s if WHEEL_PRESETS.key?(value.to_s)
       when "cm6_editor"

@@ -1684,6 +1684,10 @@ en:
     # #1851: card types that take whatever space is free.
     card_full_width_short: "full width"
     card_full_width_hint:  "These cards take the space the others leave over. The width beside it stays as the lower bound — if less is free, that one applies."
+    # #1916: key marks on the spine.
+    tastenmarken_title: "Focus cards by key"
+    tastenmarken_help:  "Each card's spine shows the key that focuses it — 1 to 9, then 0, then the row below (on a German keyboard q w e r t z u i o p). The mark sits on the copy-link button; hover it and the copy symbol returns. The keys stay quiet while you are typing in a field."
+    tastenmarken_label: "Show key marks and act on the keys"
     wheel_title:       "Wheel speed"
     wheel_help:        "How fast a horizontal mouse-wheel/trackpad swipe moves to the next card."
     recent_topics_title: "Recently opened topics in the sidebar"
@@ -1819,6 +1823,9 @@ en:
       # #1851 R1: state text on the toolbar toggle.
       volle_breite_an:  "Full width is on — click for the configured width"
       volle_breite_aus: "Configured width — click for full width"
+      # #1916: the mark alone does not say that a click copies the link —
+      # the tooltip names both.
+      tastenmarke_titel: "Key %{taste} · %{titel}"
     pdf:
       fullblade_title: "Show PDF in the whole card"
       back_to_normal: "Back to normal view"

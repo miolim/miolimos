@@ -90,13 +90,7 @@ _verteileFreienPlatz(cards, { animiert = false } = {}) {
   this._faerbeRestbreitenKnoepfe(cards)
   if (!this.cardFullWidthValue?.length) return
 
-  // #1914: Hängt der gemerkte Platzanspruch an einer Card, die nicht mehr im
-  // Stapel steht (geschlossen, durch einen Morph ersetzt), gilt wieder die
-  // angeklickte Card — sonst hätte plötzlich niemand Anspruch, und die
-  // Verteilung würde sich ohne Zutun ändern.
-  const platzFokus = (this._platzFokus && cards.includes(this._platzFokus))
-    ? this._platzFokus
-    : cards.find(c => c.dataset.active === "true")
+  const platzFokus = this._platzFokusVon(cards)
 
   const eintraege = cards.map(card => {
     // #1851 R5: Eine EINGEKLAPPTE Card ist 28 px breit, und zwar per
@@ -271,6 +265,50 @@ _setWidthAnimiert(card, px) {
   // Wer die Breite vor dem Ende neu setzt, räumt die alte Marke selbst ab —
   // ohne restickify, denn der Aufrufer legt ja gerade einen neuen Stand an.
   card._restbreiteNachlauf = () => { abmelden(); delete card.dataset.zielBreite }
+},
+
+// #1914 Nachtrag (gemeldet von schuliq_builder): Welche Card hat den
+// Platzanspruch — auch wenn ihr Element inzwischen ersetzt wurde?
+//
+// Das Element allein genügt nicht. `refreshCard` tauscht eine Card gegen
+// frisches Markup (`old.replaceWith`), und danach zeigt der gemerkte Anspruch
+// auf einen Knoten, der nicht mehr im Stapel hängt. Der Rückfall auf
+// „die angeklickte Card" machte dann genau den Fehler wieder, den #1914
+// behoben hat: In schuliq wird die Szenario-Card nach jeder Wahl
+// aufgefrischt, und der Stapel versprang erneut (960 → 1154).
+//
+// Deshalb drei Stufen:
+//   1. Das gemerkte Element, wenn es noch im Stapel steht.
+//   2. Sonst die Card mit derselben UUID — sofern sie EINDEUTIG ist. Damit
+//      übersteht der Anspruch jede Ersetzung, ohne dass die ersetzende Stelle
+//      ihn kennen muss. Das sind heute sechs Stellen in vier Dateien
+//      (refreshCard, Inhalts-Tausch, Bearbeiten-Umschalter, Reiterwechsel,
+//      Zeit-Bearbeitung, Absatz-Aktionen) — sie alle einzeln zu bedienen wäre
+//      dieselbe Fehlerklasse wie die doppelte Routing-Tabelle aus #563.
+//   3. Sonst die angeklickte Card. Dann ist der Anspruch wirklich weg (Card
+//      geschlossen), und irgendwer muss ihn haben.
+//
+// Mehrfach geöffnete Instanzen derselben UUID (#320) sind in Stufe 2 bewusst
+// ausgenommen: Dort wäre nicht entscheidbar, welche gemeint ist.
+// #1914 Nachtrag: Wird eine Card gegen frisches Markup getauscht, geht der
+// Platzanspruch mit — dieselbe Vererbung wie beim aktiven Zustand. Das deckt
+// den Fall sofort und lesbar ab; _platzFokusVon fängt darüber hinaus jede
+// Stelle, die diese Zeile nicht kennt.
+_platzFokusErben(alt, neu) {
+  if (this._platzFokus === alt) this._platzFokus = neu
+},
+
+_platzFokusVon(cards) {
+  if (this._platzFokus && cards.includes(this._platzFokus)) return this._platzFokus
+
+  if (this._platzFokusUuid) {
+    const gleiche = cards.filter(c => c.dataset.uuid === this._platzFokusUuid)
+    if (gleiche.length === 1) {
+      this._platzFokus = gleiche[0]
+      return gleiche[0]
+    }
+  }
+  return cards.find(c => c.dataset.active === "true")
 },
 
 // _breiteVon (#1851 R5) steht im Scroll-Mixin — dort wird es gelesen.

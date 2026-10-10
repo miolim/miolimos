@@ -74,6 +74,33 @@ class StapelKlickVerteiltNicht1914Test < ApplicationSystemTestCase
                  "ein Klick in den Inhalt darf den Stapel nicht umbauen"
   end
 
+  # Nachtrag (gemeldet von schuliq_builder): In seiner Konstellation wird die
+  # Card mit dem Platzanspruch nach jeder Wahl aufgefrischt. refreshCard
+  # ersetzt dabei das Element — der gemerkte Anspruch zeigte danach auf einen
+  # Knoten, der nicht mehr im Stapel hing, und der Rückfall auf „die
+  # angeklickte Card" machte den Fehler wieder auf.
+  test "ein Auffrischen der Card mit dem Platzanspruch laesst die Breiten in Ruhe" do
+    stapel_oeffnen
+    vorher = breiten
+    uuid = @items.last.uuid
+
+    # In die ERSTE Card klicken (verschiebt den Anspruch nicht) …
+    first("#blade_stack_container .stack-card[data-uuid]").click
+    sleep 0.3
+    # … und dann die Card auffrischen, die den Anspruch hat.
+    page.execute_script(<<~JS)
+      const el = document.querySelector('[data-controller~="blade-stack"]');
+      const ctl = window.Stimulus.getControllerForElementAndIdentifier(el, 'blade-stack');
+      ctl.refreshCard('#{uuid}');
+    JS
+    sleep 1.2
+    page.execute_script("window.dispatchEvent(new CustomEvent('blade-stack:relayout'))")
+    sleep 0.6
+
+    assert_equal vorher, breiten,
+                 "nach dem Auffrischen muss der Platzanspruch bei derselben Card liegen"
+  end
+
   # Die Gegenprobe: Ein BEWUSSTER Fokuswechsel verteilt weiter neu — sonst
   # hätte ich #1851 mit diesem Fix wieder ausgehebelt.
   test "ein Fokuswechsel per Tastatur verteilt weiter neu" do

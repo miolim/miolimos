@@ -777,7 +777,12 @@ class BladeStackController extends Controller {
   // entsteht: der Klick in den Inhalt und der Scroll-Abgleich. Der Standard
   // ist `true` — ein neuer Aufrufer ist im Zweifel eine Navigation.
   setActiveCard(card, { platzFokus = true } = {}) {
-    if (platzFokus) this._platzFokus = card
+    if (platzFokus) {
+      this._platzFokus = card
+      // #1914 Nachtrag: Die UUID dazu, damit der Anspruch eine Ersetzung des
+      // Elements übersteht — siehe _platzFokusVon.
+      this._platzFokusUuid = card?.dataset?.uuid || null
+    }
     // #288 v4 (Hans, 2026-05-25): vor dem Umschalten den bisherigen
     // active-Spine als _prevActiveUuid merken (unabhaengig davon, WIE
     // der bisherige Focus entstanden ist). Damit funktioniert der
@@ -2076,6 +2081,9 @@ class BladeStackController extends Controller {
     this._refreshingCard = true
     old.replaceWith(...nodes)
     if (wasActive) fresh.dataset.active = "true"
+    // #1914 Nachtrag: Der Platzanspruch wird genauso vererbt wie der aktive
+    // Zustand eine Zeile darüber — sonst zeigt er auf das ersetzte Element.
+    this._platzFokusErben(old, fresh)
     if (eigeneBreite) {
       fresh.dataset.ownWidth = eigeneBreite
       if (breiteVorher) {
@@ -2202,6 +2210,11 @@ class BladeStackController extends Controller {
     this._refreshingCard = true
     alt.replaceWith(...nodes)
     if (warAktiv) card.dataset.active = "true"
+    // #1914 Nachtrag: Hier tritt eine ANDERE Card an dieselbe Stelle (#1674,
+    // „Klick ersetzt rechts"). Das ist eine Navigation, also erbt sie den
+    // Platzanspruch — wie den aktiven Zustand. Ohne das fiele er weg, und der
+    // Stapel verspränge beim nächsten Neu-Layout.
+    this._platzFokusErben(alt, card)
     if (breite) { card.style.width = breite; card.style.maxWidth = "none" }
     setTimeout(() => { this._refreshingCard = false }, 0)
     this._applySavedWidth(card)

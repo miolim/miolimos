@@ -325,6 +325,8 @@ export const BladeStackScrollMixin = {
         bestDist = dist
       }
     })
-    if (best) this.setActiveCard(best)
+    // #1914: Der Scroll-Abgleich folgt der Ansicht, er navigiert nicht —
+    // kein neuer Platzanspruch (siehe setActiveCard).
+    if (best) this.setActiveCard(best, { platzFokus: false })
   }
 }

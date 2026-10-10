@@ -90,6 +90,14 @@ _verteileFreienPlatz(cards, { animiert = false } = {}) {
   this._faerbeRestbreitenKnoepfe(cards)
   if (!this.cardFullWidthValue?.length) return
 
+  // #1914: Hängt der gemerkte Platzanspruch an einer Card, die nicht mehr im
+  // Stapel steht (geschlossen, durch einen Morph ersetzt), gilt wieder die
+  // angeklickte Card — sonst hätte plötzlich niemand Anspruch, und die
+  // Verteilung würde sich ohne Zutun ändern.
+  const platzFokus = (this._platzFokus && cards.includes(this._platzFokus))
+    ? this._platzFokus
+    : cards.find(c => c.dataset.active === "true")
+
   const eintraege = cards.map(card => {
     // #1851 R5: Eine EINGEKLAPPTE Card ist 28 px breit, und zwar per
     // `!important` aus der Collapse-Regel — eine Breite hineinzuschreiben wäre
@@ -103,7 +111,12 @@ _verteileFreienPlatz(cards, { animiert = false } = {}) {
       boden: elastisch ? this._standardBreite(card) : 0,
       // #1851 R4/R5: Der Fokus ist der diskrete Zustand, an dem die Breite
       // hängt — Cards rechts von ihm zählen nur mit ihrem Rücken.
-      aktiv: card.dataset.active === "true"
+      //
+      // #1914: Gemeint ist der PLATZANSPRUCH, nicht „gerade angeklickt".
+      // Sonst verschob ein Klick in eine Card den ganzen Stapel, sobald
+      // danach aus irgendeinem Grund neu gelayoutet wurde — ein Frame, der
+      // in der Card nachlädt, genügte. Siehe setActiveCard.
+      aktiv: card === platzFokus
     }
   })
 

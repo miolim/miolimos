@@ -196,7 +196,9 @@ class BladeStackController extends Controller {
       // als „hatte Focus" — der Focus wanderte dann weg vom eigentlich
       // fokussierten Blade.
       if (e.target.closest?.('[data-action*="blade-stack#closeCard"]')) return
-      this.setActiveCard(card)
+      // #1914: Ein Klick in den Inhalt ist keine Navigation — er darf den
+      // Platzanspruch nicht verschieben (siehe setActiveCard).
+      this.setActiveCard(card, { platzFokus: false })
       if (e.type !== "pointerdown") return
       const onInteractive = e.target.closest(
         // #864 (Hans): Textfelder (input/textarea/contenteditable) ausgenommen,
@@ -754,7 +756,28 @@ class BladeStackController extends Controller {
 
   // ─── Aktive Card ────────────────────────────────────────────────
 
-  setActiveCard(card) {
+  // #1914 (Hans über schuliq #1912): „Bei einem Klick auf einen Schalter auf
+  // der Szenario-Card wird immer die Card maximiert … Stattdessen soll sich
+  // die Stack-Ansicht dadurch nicht verändern."
+  //
+  // Seit #1851 R4/R5 hängt die Breiten-Verteilung am Fokus: Cards rechts von
+  // ihm zählen nur mit ihrem Rücken. Ein Klick IN eine Card setzt sie aktiv —
+  // und das nächste Neu-Layout aus beliebigem Grund (ein Frame, der in der
+  // Card nachlädt, refreshCard, nachgeladener Inhalt über den
+  // Breiten-Beobachter) rechnete dann mit diesem Fokus und verschob den
+  // ganzen Stapel. Niemand hatte navigiert.
+  //
+  // Deshalb sind es jetzt ZWEI Dinge: welche Card angeklickt ist
+  // (`data-active`, steuert Tastatur, Werkzeugleisten, Scrollen) und welche
+  // den Platz beanspruchen darf (`_platzFokus`). Letzteres wechselt nur,
+  // wenn der Fokus Ausdruck einer Navigationsabsicht ist — Card öffnen, zu
+  // einer springen, mit Tastatur oder Rad durchblättern, schließen.
+  //
+  // `platzFokus: false` setzen die Wege, auf denen der Fokus nebenbei
+  // entsteht: der Klick in den Inhalt und der Scroll-Abgleich. Der Standard
+  // ist `true` — ein neuer Aufrufer ist im Zweifel eine Navigation.
+  setActiveCard(card, { platzFokus = true } = {}) {
+    if (platzFokus) this._platzFokus = card
     // #288 v4 (Hans, 2026-05-25): vor dem Umschalten den bisherigen
     // active-Spine als _prevActiveUuid merken (unabhaengig davon, WIE
     // der bisherige Focus entstanden ist). Damit funktioniert der

@@ -99,6 +99,7 @@ class TopicsController < ApplicationController
 
   def list_card
     @tab = (params[:tab].presence || "tasks").to_s
+    load_topic_agent_bundle if @tab == "agent"   # #1920
     load_topic_show_lists if @tab == "tasks"
     load_topic_waiting_list if @tab == "waiting"
     load_topic_communications_list if @tab == "communications"
@@ -132,6 +133,7 @@ class TopicsController < ApplicationController
     @dir  = params[:dir].to_s.presence
     @q    = params[:q].to_s.strip.presence
 
+    load_topic_agent_bundle                if @tab == "agent"   # #1920
     load_topic_show_lists                  if @tab == "tasks"
     load_topic_waiting_list                if @tab == "waiting"
     load_topic_communications_list         if @tab == "communications"
@@ -344,6 +346,18 @@ class TopicsController < ApplicationController
     # #571: das Eigenschaften-Blade komplett neu rendern — Chip UND
     # Kundenportal-Sektion (erscheint/verschwindet mit der Zuordnung) leben
     # beide dort.
+    render turbo_stream: turbo_stream.replace("stack_card_topicprops:#{@topic.slug}",
+      partial: "topics/properties_blade_card", locals: { topic: @topic })
+  end
+
+  # #1920 (Hans): Der zuständige Agent des Themas. Leer = keiner, dann
+  # verschwindet auch der Reiter wieder.
+  def set_default_agent
+    wunsch = params[:default_agent_id].to_s.strip
+    # Nur aktive Agenten — und nur, wenn es wirklich einer ist. Sonst könnte
+    # ein getippter Wert jeden Actor zum „Agenten" des Themas machen.
+    agent = wunsch.present? ? AgentActor.where(active: true).find_by(id: wunsch) : nil
+    @topic.update!(default_agent: agent)
     render turbo_stream: turbo_stream.replace("stack_card_topicprops:#{@topic.slug}",
       partial: "topics/properties_blade_card", locals: { topic: @topic })
   end

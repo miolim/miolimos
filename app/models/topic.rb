@@ -89,6 +89,11 @@ class Topic < ApplicationRecord
   belongs_to :parent_topic, class_name: "Topic", optional: true
   has_many :sub_topics, class_name: "Topic", foreign_key: :parent_topic_id, dependent: :nullify
 
+  # #1920 (Hans): Der zuständige Agent dieses Themas. Ist einer gesetzt, bekommt
+  # die Themen-Card einen eigenen Reiter mit seinem Stand — ohne Agenten gibt es
+  # den Reiter nicht.
+  belongs_to :default_agent, class_name: "AgentActor", optional: true
+
   has_many :task_topics, dependent: :destroy
   has_many :tasks, through: :task_topics
 

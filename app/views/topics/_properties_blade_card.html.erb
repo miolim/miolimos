@@ -36,6 +36,27 @@
             allow_create: true, create_types: %w[organization person] %>
     </div>
 
+    <%# #1920 (Hans): Der zuständige Agent dieses Themas. Ist einer gesetzt,
+        bekommt die Themen-Card ganz links einen Reiter mit seinem Stand —
+        offene Aufgaben, Kommentare, Verlauf, Anstoß-Knopf. Leer = keiner,
+        dann verschwindet der Reiter wieder. %>
+    <div class="space-y-1 text-[13px] pt-3 border-t border-slate-200">
+      <div class="text-xs text-slate-600">
+        <%= t("topics.default_agent") %>
+        <span class="text-slate-400"><%= t("topics.default_agent_hint") %></span>
+      </div>
+      <%= form_with url: set_default_agent_topic_path(topic), method: :post,
+                    data: { turbo_stream: true } do %>
+        <%= select_tag :default_agent_id,
+              options_from_collection_for_select(
+                AgentActor.where(active: true).order(:name), :id, :name,
+                topic.default_agent_id),
+              include_blank: t("topics.default_agent_none"),
+              onchange: "this.form.requestSubmit()",
+              class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
+      <% end %>
+    </div>
+
     <%# #571 (Hans): Kundenportal-Sektion lebt HIER (selten genutzt, nahm im
         Topic-Blade zu viel vertikalen Platz ein). %>
     <% if topic.project? %>

@@ -2765,7 +2765,8 @@ CREATE TABLE public.topics (
     work_tree_subtitle character varying,
     customer_uuid character varying,
     billable boolean DEFAULT false NOT NULL,
-    visibility integer DEFAULT 0 NOT NULL
+    visibility integer DEFAULT 0 NOT NULL,
+    default_agent_id bigint
 );
 
 
@@ -5725,6 +5726,13 @@ CREATE INDEX index_topics_on_customer_uuid ON public.topics USING btree (custome
 
 
 --
+-- Name: index_topics_on_default_agent_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_topics_on_default_agent_id ON public.topics USING btree (default_agent_id);
+
+
+--
 -- Name: index_topics_on_parent_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6550,6 +6558,14 @@ ALTER TABLE ONLY public.task_attachments
 
 
 --
+-- Name: topics fk_rails_ebf0a55515; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topics
+    ADD CONSTRAINT fk_rails_ebf0a55515 FOREIGN KEY (default_agent_id) REFERENCES public.actors(id);
+
+
+--
 -- Name: llm_activities fk_rails_ecc2899b91; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6604,6 +6620,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261010150500'),
 ('20260926120000'),
 ('20260923183000'),
 ('20260923172000'),

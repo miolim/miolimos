@@ -25,6 +25,15 @@ module TopicListLoading
     @q    = params[:q].to_s.strip.presence
   end
 
+  # #1920 (Hans): Der Agenten-Reiter zeigt denselben Abschnitt wie das
+  # Dashboard, auf dieses Thema gefiltert. Dieselbe Rechnung (AgentBuendel),
+  # nur fuer EINEN Agenten.
+  def load_topic_agent_bundle
+    @agent_buendel = AgentBuendel.fuer_agenten(@topic.default_agent,
+                                               betrachter: current_actor,
+                                               thema: @topic)
+  end
+
   # #148: Wartepunkte im Topic-Tab — gleiche Filter/Sort-Konventionen
   # wie auf /awaitings, gescopt auf das Topic.
   def load_topic_waiting_list

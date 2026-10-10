@@ -216,6 +216,8 @@ Rails.application.routes.draw do
       get  :calendar_tab
       # #566: Kunde (Person/Org-KI) zuordnen/lösen — value leer = lösen.
       post :set_customer
+      # #1920: zuständiger Agent des Themas (leer = keiner).
+      post :set_default_agent
       post :instantiate
       post :reorder_tasks
       # #494 (Hans, 2026-06-03): „Quelle aufnehmen" — neue Quelle anlegen + zuordnen.

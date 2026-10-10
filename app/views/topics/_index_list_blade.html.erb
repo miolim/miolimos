@@ -47,9 +47,19 @@
   # #384 Phase 2 (Hans, 2026-05-27): Diskussions-Counter — KIs des
   # Topics, die mindestens einen App-Nutzer per @-Mention adressieren.
   discussion_count     = topic.knowledge_items.joins(:actor_mentions).distinct.count
+  # #1920: offene Aufgaben des zuständigen Agenten in DIESEM Thema.
+  agent_offene_count   = topic.default_agent &&
+                         topic.tasks.open.without_template_tasks
+                              .where(assignee_id: topic.default_agent_id).count
   # #484 (Hans, 2026-06-03): Reiter-Reihenfolge linksbündig festgelegt;
   # Diskussion rechtsbündig (separat, mit ml-auto im nav).
   tabs = [
+    # #1920 (Hans): „Wenn es einen gibt, hat der ganz links auf der Topic-Card
+    # einen eigenen Reiter." Nur dann — ohne zuständigen Agenten fehlt er, und
+    # die Reiter-Reihenfolge der anderen Themen bleibt, wie sie war. Der Zähler
+    # nennt die offenen Aufgaben des Agenten IN DIESEM Thema.
+    *([ [ "agent", topic.default_agent.name, "bot",
+          (agent_offene_count if agent_offene_count&.positive?) ] ] if topic.default_agent),
     ["tasks",          t("topics.tabs.tasks"),          "tasks",          (tasks_count          if tasks_count          > 0)],
     ["waiting",        t("topics.tabs.waiting"),        "waiting",        (waiting_count        if waiting_count        > 0)],
     ["communications", t("topics.tabs.communications"), "communications", (communications_count if communications_count > 0)],
@@ -147,7 +157,10 @@
         immer weggescrollt werden, sodass der Sticky-Header des Tabs
         oben am Card-Rand sitzt. %>
     <div class="p-3 space-y-3 min-h-full">
-      <% if @tab == "tasks" %>
+      <%# #1920: Der Agenten-Reiter zeigt denselben Abschnitt wie das Dashboard. %>
+      <% if @tab == "agent" %>
+        <%= render "topics/index_blade_agent_tab", topic: @topic %>
+      <% elsif @tab == "tasks" %>
         <%= render "topics/index_blade_tasks_tab", topic: @topic %>
       <% elsif @tab == "waiting" %>
         <%= render "topics/index_blade_waiting_tab", topic: @topic %>

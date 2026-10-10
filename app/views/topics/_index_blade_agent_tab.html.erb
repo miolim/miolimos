@@ -1,0 +1,32 @@
+<%# #1920 (Hans): „Inhalt der Card ist dann dasselbe, was auf dem Dashboard
+    steht; ich kann von dort also den Agenten neu anstoßen und die offenen
+    Aufgaben, Kommentare und den Verlauf sehen."
+
+    Genau dasselbe Partial wie dort — nur mit einem Bündel, das auf dieses
+    Thema gefiltert ist. Die Card sagt im Kopf „dieses Thema"; alles, was der
+    Agent darüber hinaus offen hat, steht im Dashboard. Die Zeile am Fuß nennt
+    die Zahl, damit die Beschränkung sichtbar ist und nicht wie ein Verlust
+    aussieht.
+
+    @agent_buendel füllt TopicsController (show/list_card/card). %>
+<% if @agent_buendel.nil? %>
+  <p class="text-sm text-slate-500 px-1"><%= t("topics.agent_tab.kein_agent") %></p>
+<% else %>
+  <div class="space-y-3">
+    <%= render "dashboard/agent_section", agent: @agent_buendel[:agent],
+               bundle: @agent_buendel %>
+
+    <% if @agent_buendel[:ausserhalb].to_i.positive? %>
+      <p class="text-xs text-slate-500 px-1">
+        <%= link_to t("topics.agent_tab.ausserhalb",
+                      count: @agent_buendel[:ausserhalb]),
+                    dashboard_path,
+                    data: { action: "click->blade-link#append",
+                            controller: "blade-link",
+                            blade_link_kind_value: "list",
+                            blade_link_id_value: "dashboard" },
+                    class: "underline hover:text-slate-800" %>
+      </p>
+    <% end %>
+  </div>
+<% end %>

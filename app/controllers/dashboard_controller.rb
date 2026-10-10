@@ -164,7 +164,9 @@ class DashboardController < ApplicationController
     # ist mit zwei Agenten unübersichtlich. Jeder Agent bekommt jetzt:
     # offene Tasks (assignee), ungelesene Kommentare auf seinen Tasks,
     # Activity-Stream seiner eigenen Aktionen.
-    @agent_bundles = build_agent_bundles
+    # #1920: Die Rechnung liegt jetzt in AgentBuendel — denselben Kern nutzt
+    # der Agenten-Reiter einer Themen-Card.
+    @agent_bundles = AgentBuendel.fuer_dashboard(betrachter: current_actor)
   end
 
   # #153: Pro aktiven Agent ein Daten-Bündel. Keine includes-Magie über
@@ -179,96 +181,10 @@ class DashboardController < ApplicationController
   # as-read fliegt damit raus — Hans hat das explizit als „kann neu
   # getrackt werden, aktueller Stand braucht nicht erhalten bleiben"
   # freigegeben.
-  def build_agent_bundles
-    agents = AgentActor.where(active: true, show_in_dashboard: true)
-                       .order(:name).to_a
-    return [] if agents.empty?
-
-    reply_enum  = KnowledgeItem.item_types[:reply]
-    last_views  = ActorView.where(actor_id: current_actor.id, viewable_type: "Task")
-                           .group(:viewable_id)
-                           .maximum(:viewed_at)
-
-    # #457 (Hans, 2026-06-02): Gesamtzahl ALLER (veroeffentlichten)
-    # Antworten je Task — fuer das `(##)` im Aktivitaets-Eintrag. Zaehlt
-    # alle Autoren (auch Hans), nicht nur den Agenten.
-    total_reply_counts = KnowledgeItem
-                           .where(item_type: reply_enum, parent_type: "Task")
-                           .where.not(published_at: nil)
-                           .group(:parent_id_int).count
-
-    agent_replies = KnowledgeItem
-                      .where(item_type: reply_enum, parent_type: "Task",
-                             creator_id: agents.map(&:id))
-                      .where.not(published_at: nil)
-                      .includes(:creator)
-                      .order(created_at: :desc)
-                      .to_a
-
-    # Tasks vor-laden, damit der View task.title / task.topics rendern
-    # kann (Replies sind ueber parent_id_int verknuepft, nicht ueber
-    # ActiveRecord-Assoziation).
-    task_ids = agent_replies.map(&:parent_id_int).uniq
-    tasks_by_id = Task.where(id: task_ids)
-                      .includes(:topics, :assignee, :subtasks, :predecessors).index_by(&:id)
-
-    agents.map do |agent|
-      open_tasks = Task.open
-                       .without_template_tasks
-                       .where(assignee_id: agent.id)
-                       .includes(:topics, :assignee, :subtasks, :predecessors)
-                       .order(created_at: :desc)
-                       .to_a
-
-      mine = agent_replies.select { |r| r.creator_id == agent.id }
-                          .filter_map { |r| wrap_reply_for_dashboard(r, tasks_by_id) }
-
-      unread = mine.select do |entry|
-        # #393 Iter 2 (Hans, 2026-05-30): ActorView.viewable_id ist eine
-        # varchar-Spalte (polymorphisch fuer Task-IDs UND KI-UUIDs), die
-        # `group(:viewable_id).maximum(...)`-Map kommt deshalb mit
-        # String-Keys. Wenn wir mit dem int task.id nachschlagen, ist
-        # die Antwort immer nil → ALLE Replies bleiben dauerhaft
-        # „unread", der zentrale Mark-Read-Button schien wirkungslos.
-        last_seen = last_views[entry[:task].id.to_s]
-        last_seen.nil? || entry[:reply].created_at > last_seen
-      end
-
-      # #457 (Hans, 2026-06-02): Aktivitaet je Aufgabe zusammenfassen —
-      # nur die juengste Aktivitaet pro Task, plus die Gesamtzahl der
-      # Aktivitaeten dieser Task. `mine` ist bereits created_at-DESC, also
-      # ist der erste Eintrag pro Gruppe der juengste. Sortierung der
-      # Gruppen nach ihrer juengsten Aktivitaet (DESC).
-      activity = mine.group_by { |e| e.task.id }.values.map { |entries|
-        { entry: entries.first,
-          count: total_reply_counts[entries.first.task.id] || entries.size }
-      }.sort_by { |h| h[:entry].created_at }.reverse.first(30)
-
-      {
-        agent:    agent,
-        tasks:    open_tasks,
-        unread:   unread,
-        activity: activity
-      }
-    end
-  end
-
-  # Reply-KI in eine Struct packen, die _agent_section.html.erb
-  # erwartet (.task, .id, .created_at, .body). Struct (statt Hash),
-  # damit `bundle[:unread].group_by(&:task)` funktioniert.
-  ReplyEntry = Struct.new(:reply, :task, :id, :body, :created_at, keyword_init: true)
-
-  def wrap_reply_for_dashboard(reply, tasks_by_id)
-    task = tasks_by_id[reply.parent_id_int]
-    return nil unless task
-    ReplyEntry.new(
-      reply:      reply,
-      task:       task,
-      id:         reply.uuid,
-      body:       reply.body,
-      created_at: reply.created_at
-    )
-  end
+  # #1920: build_agent_bundles, ReplyEntry und wrap_reply_for_dashboard sind
+  # nach app/services/agent_buendel.rb gewandert — der Agenten-Reiter einer
+  # Themen-Card braucht dieselbe Rechnung fuer EINEN Agenten, auf ein Thema
+  # gefiltert. Eine Rechnung, zwei Einstiegstueren.
 
   # Liefert eine Liste von Hashes { topic:, next_step:, awaitings: } für
   # jedes non-template-Topic, das entweder einen Next-Step oder offene

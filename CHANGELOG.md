@@ -15,6 +15,44 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+### Added
+
+- Cards can be focused by a single key (#1916). Each card's spine shows the
+  key that focuses it — 1 to 9, then 0, then the row below. The mark sits on
+  the copy-link button and gives way to the copy symbol when you hover it, so
+  it costs no extra room; list cards got that button for the first time. The
+  keys are recognised by their physical position, not by the character printed
+  on them, so the row works on any keyboard layout; where the browser can name
+  the real labels, the marks show those. Off in Settings → Preferences for
+  anyone who does not want single-key shortcuts.
+
+### Fixed
+
+- Sorting a topic's task list had no effect, and the sort menu never showed
+  what was in use (#1853). `@sort`/`@dir` were only read by the full-page
+  action, not by the one every tab and toggle click goes through, so the list
+  stayed in manual order. The menu also lost the running sort direction when
+  you picked a column (and vice versa), reset every toggle — assignment,
+  status, search — when you sorted, and its “reset” link built a second `?`
+  into the address. The default sort is now marked as such.
+- A card set to full width now takes the space that frees up when the sidebar
+  collapses (#1858, reported through schuliq). The stack watched the cards for
+  width changes but not its own container, so nothing happened until the
+  window was resized. Hovering the narrow sidebar still leaves the stack
+  alone, because it overlays rather than resizes.
+- With a topic stack open, the sidebar highlights the topic instead of the
+  “Topics” entry (#1861). A sidebar row counted as current for every page
+  below its path, which is right only where the sub-page has no row of its
+  own. The topic row also carried the old dark stripe; it now uses the same
+  light one as every other current row — the colour of the ground around the
+  stack.
+- A click inside a card no longer rearranges the stack (#1914, reported
+  through schuliq). Since full-width cards follow the focus, clicking into a
+  card to press a button made the next relayout — a frame reloading inside the
+  card was enough — treat it as the card that may claim the space. “Clicked”
+  and “may claim the space” are now two different things; the latter changes
+  only when you actually navigate.
+
 ## [0.7.1] - 2026-10-08
 
 ### Added

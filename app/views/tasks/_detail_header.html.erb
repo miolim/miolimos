@@ -47,9 +47,13 @@
           Eigene id je Task: Turbo transplantiert permanente Elemente bei
           Visits per id, und das generierte `task_title` wäre über mehrere
           offene Cards dupliziert. %>
+      <%# #1926: Das Titelfeld hatte keinen zugänglichen Namen — der
+          Beschriftungs-Modus fand für es keinen Marker, und Vorleseprogramme
+          auch keine Ansage. `data-i18n-key` nennt es ohne Rückfrage. %>
       <%= f.text_area :title,
             id: "task_title_#{task.id}",
-            data: { turbo_permanent: true },
+            data: { turbo_permanent: true, i18n_key: "tasks.title_label" },
+            aria: { label: t("tasks.title_label") },
             rows: 1,
             class: "w-full text-lg font-semibold bg-transparent border border-transparent rounded px-2 py-1 -mx-2
                     resize-none overflow-hidden [field-sizing:content]

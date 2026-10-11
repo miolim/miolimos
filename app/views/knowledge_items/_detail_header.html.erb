@@ -151,7 +151,11 @@
     <%# textarea statt text_field, damit lange KI-Titel umbrechen
         koennen statt zu truncaten. field-sizing:content laesst das
         Textarea so hoch wachsen wie der Inhalt es braucht. %>
+    <%# #1926: wie bei der Aufgabe — Name fürs Vorleseprogramm UND Marker für
+        den Beschriftungs-Modus. %>
     <%= f.text_area :title, value: item.title, rows: 1,
+          data: { i18n_key: "knowledge.form.title" },
+          aria: { label: t("knowledge.form.title") },
           class: "w-full text-lg font-semibold bg-transparent border border-transparent rounded px-2 py-1 -mx-2
                   hover:border-slate-200 focus:border-slate-400 focus:bg-white focus:outline-none
                   resize-none [field-sizing:content] whitespace-normal break-words leading-snug",

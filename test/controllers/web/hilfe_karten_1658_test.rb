@@ -338,6 +338,20 @@ class HilfeKarten1658Test < ActionDispatch::IntegrationTest
     assert_equal "knowledge.editors.relationships.target_placeholder", daten["treffer"].first["schluessel"]
   end
 
+  # #1926: Der Beschriftungs-Modus streicht Auslassung und Doppelpunkt, bevor
+  # er fragt („In Karte suchen …" → „In Karte suchen"); unsere Übersetzungen
+  # tragen die Auslassung aber MIT. Ein exakter Vergleich fand solche Felder
+  # darum nie — gemessen am Suchfeld der Cards.
+  test "#1926: Auslassung und Doppelpunkt stören den Nachschlag nicht" do
+    anmelden(@admin)
+    gespeichert = I18n.t("tasks.search_card_placeholder")
+    assert_match(/…\z/, gespeichert, "Vorbedingung: der Platzhalter endet auf eine Auslassung")
+
+    get help_bezeichnungen_path(text: gespeichert.sub(/\s*…\z/, ""))
+    treffer = JSON.parse(@response.body)["treffer"].map { |t| t["schluessel"] }
+    assert_includes treffer, "tasks.search_card_placeholder"
+  end
+
   test "#1658 R6: die Suche findet Bezeichnungen nach dem sichtbaren Wort" do
     anmelden(@admin)
     get help_bezeichnungen_path(q: "beziehung")

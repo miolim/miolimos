@@ -79,7 +79,12 @@ class I18nBeschriftungen
       text = sichtbarer_text.to_s.strip
       return [] if text.empty? || text.length > MAX_LAENGE
 
-      treffer = alle.select { |_, wert| wert == text }.keys
+      # #1926: Beidseitig OHNE Auslassung und Doppelpunkt vergleichen. Der
+      # Beschriftungs-Modus schickt den sichtbaren Text durch `ohneZusatz`
+      # („In Karte suchen …" → „In Karte suchen"); unsere Übersetzungen tragen
+      # die Auslassung aber MIT. Ein exakter Vergleich konnte solche Felder
+      # darum nie finden — gemessen am Suchfeld der Cards.
+      treffer = alle.select { |_, wert| ohne_zusatz(wert) == ohne_zusatz(text) }.keys
       return treffer if treffer.size < 2 || bereich.blank?
 
       stamm = stamm_von(bereich) or return treffer
@@ -88,6 +93,9 @@ class I18nBeschriftungen
     end
 
     def zuruecksetzen! = @alle = nil
+
+    # Gegenstück zu `ohneZusatz` in lib/hilfe_marker_fuer.js (#1926).
+    def ohne_zusatz(text) = text.to_s.sub(/\s*(…|\.\.\.|:)\s*\z/, "").strip
 
     # Die Karten-Art als Wortstamm, wie er in den Übersetzungsschlüsseln
     # vorkommt: „list:tasks" → „task", „ki.master_data" → „knowledge". Treffer

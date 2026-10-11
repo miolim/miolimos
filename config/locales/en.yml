@@ -287,6 +287,7 @@ en:
       back_to_tasks: "Back to tasks"
       restore: "Restore"
     no_longer_next_step: "No longer the next step"
+    title_label: "Title"                             # #1926
     backlinks: "Links to this task"                  # #1672
     open_card: "Open task card"
     older_replies_toggle: "Toggle older replies"

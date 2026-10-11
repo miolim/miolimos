@@ -2,7 +2,7 @@
 // DOM — Elemente sind Attrappen mit closest/querySelector.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { markerOhneNachfrage } from "../../app/javascript/lib/hilfe_marker_fuer.js"
+import { markerOhneNachfrage, feldText, ohneZusatz } from "../../app/javascript/lib/hilfe_marker_fuer.js"
 
 // `oben`: Selektor → Vorfahr (closest), `unten`: Selektor → Nachfahr (querySelector).
 function element({ oben = {}, unten = {} } = {}) {
@@ -41,4 +41,105 @@ test("eine benannte Überschrift wird zum Bereich", () => {
 test("ohne alles: nichts — dann fragt der Modus den Server", () => {
   assert.equal(markerOhneNachfrage(element()), null)
   assert.equal(markerOhneNachfrage(null), null)
+})
+
+// ---------------------------------------------------------------------------
+// #1926 (aus immoOS #1818; Hans dort: „Auswahlfelder … haben keine Marker"):
+// Was benennt ein EINGABEFELD? Attrappen wie oben, nur mit Beschriftung,
+// dd/dt, Optionen und Attributen.
+const textknoten = (t) => ({ nodeType: 3, textContent: t })
+function knoten({ key, kinder = [], matches = () => false } = {}) {
+  return { nodeType: 1, dataset: key ? { i18nKey: key } : {}, childNodes: kinder, matches,
+           querySelector: () => null }
+}
+function feld({ tag = "INPUT", attrs = {}, key, label, dt, option, liste } = {}) {
+  const el = {
+    tagName: tag, dataset: key ? { i18nKey: key } : {},
+    labels: label ? [label] : [],
+    selectedOptions: option ? [option] : [],
+    getAttribute: (a) => attrs[a] ?? null,
+    closest: (sel) => {
+      if (sel.startsWith("input")) return el
+      if (sel === "label") return label ?? null
+      if (sel === "dd") return dt ? { previousElementSibling: dt } : null
+      if (sel.startsWith("[role=listbox]")) return liste ?? null
+      return null
+    },
+    querySelector: () => null
+  }
+  return el
+}
+
+test("Auswahlfeld ohne Beschriftung: die gewählte Option — mit Schlüssel sofort als Marker", () => {
+  const option = { dataset: { i18nKey: "topics.default_agent_none" }, textContent: "— keiner —" }
+  const auswahl = feld({ tag: "SELECT", option })
+  assert.deepEqual(feldText(auswahl), { schluessel: "topics.default_agent_none" })
+  assert.equal(markerOhneNachfrage(auswahl), ":feld:topics.default_agent_none:")
+})
+
+test("Auswahlfeld ohne Schlüssel an der Option: deren Text, den der Server nachschlägt", () => {
+  const auswahl = feld({ tag: "SELECT", option: { dataset: {}, textContent: " Offen " } })
+  assert.deepEqual(feldText(auswahl), { text: "Offen" })
+  assert.equal(markerOhneNachfrage(auswahl), null, "Text → erst nachschlagen, kein Ersatz-Marker")
+})
+
+test("die Beschriftung geht der Option vor — Schlüssel oder Text des <label>", () => {
+  const option = { dataset: { i18nKey: "x.option" }, textContent: "Offen" }
+  const mitSchluessel = { dataset: { i18nKey: "documents.fields.status" }, querySelector: () => null, childNodes: [] }
+  assert.deepEqual(feldText(feld({ tag: "SELECT", option, label: mitSchluessel })),
+                   { schluessel: "documents.fields.status" })
+  const nurText = { dataset: {}, querySelector: () => null,
+                    childNodes: [textknoten("Status "), knoten({ matches: (s) => s.includes("select") })] }
+  assert.deepEqual(feldText(feld({ tag: "SELECT", option, label: nurText })), { text: "Status" })
+})
+
+test("Feld im <dd>: das <dt> davor nennt es", () => {
+  const dt = { matches: (s) => s === "dt", dataset: {},
+               querySelector: () => ({ dataset: { i18nKey: "documents.fields.infoblock_fields" } }),
+               childNodes: [] }
+  assert.deepEqual(feldText(feld({ dt })), { schluessel: "documents.fields.infoblock_fields" })
+})
+
+test("Raster Beschriftung | Feld: der benannte Vorgänger des Felds oder seiner Hülle", () => {
+  const span = { dataset: { i18nKey: "tasks.list_search_placeholder" }, matches: () => false,
+                 querySelector: () => null }
+  const form = { previousElementSibling: span, parentElement: null, matches: () => false }
+  const datum = feld({})
+  datum.parentElement = form
+  assert.deepEqual(feldText(datum), { schluessel: "tasks.list_search_placeholder" })
+  // Enthält der Vorgänger selbst ein Feld, ist er keine Beschriftung — sie
+  // gehört dann zu jenem Feld, nicht zu diesem.
+  const anderesFeld = { dataset: {}, matches: () => false,
+                        querySelector: (s) => (s.startsWith("input") ? {} : { dataset: { i18nKey: "x" } }) }
+  const zweites = feld({ attrs: { placeholder: "Notiz" } })
+  zweites.parentElement = { previousElementSibling: anderesFeld, parentElement: null, matches: () => false }
+  assert.deepEqual(feldText(zweites), { text: "Notiz" })
+})
+
+test("nur Platzhalter, aria-label oder title: dieser Text", () => {
+  assert.deepEqual(feldText(feld({ attrs: { placeholder: "Suchen …" } })), { text: "Suchen …" })
+  assert.deepEqual(feldText(feld({ attrs: { "aria-label": "Suchen" } })), { text: "Suchen" })
+  assert.deepEqual(feldText(feld({ attrs: { title: "Fällig am" } })), { text: "Fällig am" })
+})
+
+test("ein eigener Schlüssel am Feld geht allem vor", () => {
+  assert.deepEqual(feldText(feld({ key: "shared.list_search.placeholder", attrs: { placeholder: "x" } })),
+                   { schluessel: "shared.list_search.placeholder" })
+})
+
+test("Auswahlliste mit aria-label — die allgemeine ARIA-Regel", () => {
+  const zeile = { closest: (sel) => (sel.startsWith("[role=listbox]")
+                                      ? { getAttribute: () => "Rechnung zuordnen" } : null) }
+  assert.deepEqual(feldText(zeile), { text: "Rechnung zuordnen" })
+})
+
+test("kein Feld: nichts", () => {
+  assert.equal(feldText({ closest: () => null }), null)
+  assert.equal(feldText(null), null)
+})
+
+test("ohneZusatz: Auslassung und Doppelpunkt fallen weg", () => {
+  assert.equal(ohneZusatz("Rechnung zuordnen …"), "Rechnung zuordnen")
+  assert.equal(ohneZusatz("Betrag:"), "Betrag")
+  assert.equal(ohneZusatz("Notiz (optional)"), "Notiz (optional)")
 })

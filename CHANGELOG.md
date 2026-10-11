@@ -17,6 +17,20 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Input fields name themselves in label mode (#1926, taken from immoOS #1818).
+  Clicking a field used to copy nothing but the card's breadcrumb. The marker
+  now comes from the field's own key, its `<label>` or the `<dt>` of its row,
+  the label beside it in a two-column grid, the selected option of a dropdown,
+  or its placeholder — whichever names what you actually see. Two upstream
+  adjustments were needed and are measured, not assumed: the lookup now
+  ignores a trailing ellipsis or colon on both sides (our translations carry
+  the ellipsis, the browser strips it, so such fields could never match), and
+  an unkeyed grid label counts by its text — the fork annotates labels with
+  keys across 172 view files, we do across 16. A guard test walks every
+  visible field of the task, knowledge-item and invoice cards and fails on any
+  that stays nameless; it found eight, all now named. The task and
+  knowledge-item title fields gained an accessible name along the way — they
+  had none at all, which screen readers noticed too.
 - A topic can name the agent responsible for it (#1920). Pick one in the
   topic's properties card and the topic card grows a tab of its own, leftmost,
   showing where that agent stands: its open tasks in this topic, unread

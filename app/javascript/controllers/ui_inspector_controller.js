@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { markerOhneNachfrage, markerArt } from "lib/hilfe_marker_fuer"
+import { markerOhneNachfrage, markerArt, feldText, ohneZusatz } from "lib/hilfe_marker_fuer"
 
 // #704 (Hans, 2026-06-15): Interface-Kommunikationshilfe — ein
 // „Beschriftungs-Modus". Schalter an: Mouse-Over hebt das Element/den
@@ -122,6 +122,9 @@ export default class extends Controller {
 
   // Sieht das aus wie eine Beschriftung? (Kurzer eigener Text, kein Eingabefeld.)
   _istBeschriftung(ziel) {
+    // #1926 (aus immoOS #1818): Ein Eingabefeld mit nachschlagbarem Text (Option, Platzhalter) ist
+    // ebenfalls eine Beschriftung — der Tooltip zeigt dann „:feld:…".
+    if (feldText(ziel)) return true
     const el = ziel.closest?.("label, th, summary, h1, h2, h3, h4, dt, span, div, button, a") || ziel
     const text = (el.textContent || "").trim()
     return text.length > 0 && text.length <= 60 && !el.querySelector?.("input, textarea, select")
@@ -210,12 +213,23 @@ export default class extends Controller {
   }
 
   async _beschriftungsMarker(ziel, { still = false } = {}) {
-    const el = ziel.closest?.("label, th, summary, h1, h2, h3, h4, dt, span, div, button, a") || ziel
-    const text = (el.textContent || "").trim()
-    if (!text || text.length > 60 || el.querySelector?.("input, textarea, select")) return null
+    // #1926 (aus immoOS #1818): Eingabefelder nennen sich über Beschriftung, gewählte Option oder
+    // Platzhalter (lib/hilfe_marker_fuer#feldText) — der Text wird wie eine
+    // Beschriftung nachgeschlagen.
+    const feld = feldText(ziel)
+    let text, typ
+    if (feld?.text) {
+      text = ohneZusatz(feld.text)
+      typ = "feld"
+    } else {
+      const el = ziel.closest?.("label, th, summary, h1, h2, h3, h4, dt, span, div, button, a") || ziel
+      text = ohneZusatz((el.textContent || "").trim())
+      if (!text || text.length > 60 || el.querySelector?.("input, textarea, select")) return null
+      typ = ziel.closest?.("h1, h2, h3, h4, summary") ? "bereich" : "feld"
+    }
+    if (!text || text.length > 60) return null
 
     const art = ziel.closest?.("article.stack-card")?.dataset?.uuid?.split(":")[0] || ""
-    const typ = ziel.closest?.("h1, h2, h3, h4, summary") ? "bereich" : "feld"
     // Gemerkt: Beim Überfahren fragt sonst jedes Element erneut nach.
     this._gemerkt ||= new Map()
     const merkschluessel = `${typ}|${art}|${text}`

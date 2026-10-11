@@ -49,6 +49,16 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Images in reply and note text can be opened again (#1930, from immoOS #1924).
+  Measured in the task card: the thumbnails in the *attachment list* sit inside
+  a link and open in a new tab, but an image in the text was a bare `<img>` —
+  with nothing to click, neither a plain nor a Ctrl-click could do anything,
+  while the server had been serving the file with 200 all along. #1835 had
+  settled where a *link* in a reply belongs; images were never covered, because
+  Markdown turns `![…](…)` into no link at all. Every image now carries a frame
+  link to itself and opens in a new tab, exactly like the attachment list; an
+  image you linked yourself keeps its own target, and `data:`/`blob:` sources
+  stay unwrapped because no tab can open them.
 - A topic card keeps one stack, whichever tab it is opened with (#1927).
   Hans's rule: the card defines the stack, not the tab — switching tabs does
   not change which cards are open. Measured, not guessed: the per-list memory

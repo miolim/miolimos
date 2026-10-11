@@ -14,6 +14,7 @@ require "nokogiri"
 #   6. KnowledgeMarkdown::Citations.resolve   — [@slug] → <a class=source-cite>
 #   7. KnowledgeMarkdown::ExternalLinks.annotate — http(s)/mailto-Links
 #      und InternalLinks.annotate — eigene Adressen als Card/neuer Tab (#1835)
+#   8. KnowledgeMarkdown::Bilder.verlinken — Bilder anklickbar (#1930)
 #
 # #564: in vier Concerns zerlegt (reine Code-Moves) — diese Klasse hält nur
 # noch den Pipeline-Durchlauf + Wikilink-Stash/Restore:
@@ -31,7 +32,7 @@ class KnowledgeMarkdown
   # Pipeline (Regex, Pass-Reihenfolge, Markup) hochzaehlen, sonst liefert
   # der kmd-Fragment-Cache (#578) bis zu 12h den alten Output (so geschehen
   # beim Highlight-Limit-Fix: Body unveraendert -> Key unveraendert).
-  RENDER_CACHE_VERSION = 8
+  RENDER_CACHE_VERSION = 9
 
   ANCHOR_RE = /[ \t]+\^([a-z0-9][a-z0-9-]*)[ \t]*$/
 
@@ -126,6 +127,11 @@ class KnowledgeMarkdown
     # #1835: Links auf die eigene Anwendung öffnen als Card bzw. im neuen Tab,
     # statt im Antworten-Frame zu landen („Content missing").
     html = InternalLinks.annotate(html)
+    # #1930 (aus immoOS #1924): Bilder im Text sind anklickbar — sie bekommen
+    # einen Rahmen-Link auf sich selbst (neuer Tab, wie die Anhang-Liste).
+    # NACH InternalLinks, damit dieser Link nicht noch als Card-Link gedeutet
+    # wird; ein Anhang ist keine Card.
+    html = Bilder.verlinken(html)
     # #402 Phase C (Hans, 2026-05-28): Highlight-Filter — wenn aktiv,
     # zeigen wir NUR die `<mark>`-Texte der gewaehlten Farben,
     # getrennt durch `<hr>`. Reduziert die KI-Vorschau auf die

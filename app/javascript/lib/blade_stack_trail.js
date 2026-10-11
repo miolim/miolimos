@@ -22,8 +22,8 @@
 //   _restoreSessionStackIfNeeded     — beim Connect ohne ?stack=
 
 import { StackSnapshotSync } from "lib/stack_snapshot_sync"
-import { einstiegsliste, sitzungsSchluessel, dauerSchluessel, nurEinstieg, passtZurListe, listenKern }
-  from "lib/stack_merkplatz"
+import { einstiegsliste, sitzungsSchluessel, dauerSchluessel, nurEinstieg, passtZurListe, listenKern,
+         reiterZeigerSchluessel, leseListe, nenntReiter } from "lib/stack_merkplatz"
 
 export const BladeStackTrailMixin = {
   // ─── Action-Handler ───────────────────────────────────────────────
@@ -204,6 +204,22 @@ export const BladeStackTrailMixin = {
   // dieser Liste holen, statt die Adresse gewinnen zu lassen.
   _nurEinstieg(urlStack) { return nurEinstieg(urlStack) },
 
+  // #1927: Zeiger auf den zuletzt benutzten Reiter dieses Pfads — in beiden
+  // Speichern, damit er einen Browser-Neustart übersteht (wie #434).
+  _reiterZeigerKey() { return reiterZeigerSchluessel(window.location.pathname) },
+
+  _reiterZeigerSetzen(liste) {
+    try { sessionStorage.setItem(this._reiterZeigerKey(), liste) } catch (_) { /* silent */ }
+    try { localStorage.setItem(this._reiterZeigerKey(), liste) } catch (_) { /* silent */ }
+  },
+
+  _reiterZeigerLesen() {
+    let v = null
+    try { v = sessionStorage.getItem(this._reiterZeigerKey()) } catch (_) { /* silent */ }
+    if (!v) { try { v = localStorage.getItem(this._reiterZeigerKey()) } catch (_) { /* silent */ } }
+    return v
+  },
+
   _persistSession(uuids) {
     const val = uuids.join(",")
     // Beim LEEREN gibt es keine Einstiegsliste mehr — dann die des bisherigen
@@ -214,6 +230,10 @@ export const BladeStackTrailMixin = {
                   (uuids.length ? null : this._einstiegsliste(String(this._gemerkterStand(null) || "").split(",")))
     const schluessel = [ [ this._sessionKey(), this._lastStackKey() ] ]
     if (liste) schluessel.push([ this._sessionKey(liste), this._lastStackKey(liste) ])
+    // #1927: Welcher Reiter war der letzte? Beim Wiederaufruf ohne Reiter
+    // („/topics/<slug>" rendert den Vorgabe-Reiter) führt dieser Zeiger auf
+    // dessen eigenen Merkplatz — sonst käme nur der Vorgabe-Reiter zurück.
+    if (liste && uuids.length) this._reiterZeigerSetzen(liste)
     for (const [ sitzung, dauerhaft ] of schluessel) {
       try {
         if (uuids.length) sessionStorage.setItem(sitzung, val)
@@ -239,8 +259,21 @@ export const BladeStackTrailMixin = {
       return v
     }
     if (liste) {
-      const eigen = lies(this._sessionKey(liste)) || lies(this._lastStackKey(liste))
+      // #1927: Nennt die gerenderte Liste keinen Reiter, gilt der zuletzt
+      // benutzte Reiter desselben Themas.
+      const ziel = leseListe(liste, this._reiterZeigerLesen())
+      const eigen = lies(this._sessionKey(ziel)) || lies(this._lastStackKey(ziel))
       if (eigen) return eigen
+      if (ziel !== liste) {
+        const direkt = lies(this._sessionKey(liste)) || lies(this._lastStackKey(liste))
+        if (direkt) return direkt
+      }
+      // #1927: Der alte, gemeinsame Pfad-Schlüssel bleibt Rückfall für
+      // Altbestände — aber NUR, wenn kein Reiter genannt ist. Sonst holte ein
+      // ausdrücklich gewählter Reiter den Stapel eines anderen, und genau das
+      // war der Verlust: Der fremde Stand wurde gezeigt UND überschrieb beim
+      // nächsten Speichern den eigenen.
+      if (nenntReiter(liste)) return null
       const alt = lies(this._sessionKey()) || lies(this._lastStackKey())
       return passtZurListe(alt, liste) ? alt : null
     }

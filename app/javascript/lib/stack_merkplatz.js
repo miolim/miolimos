@@ -63,6 +63,45 @@ export function listenKern(id) {
   return s
 }
 
+// #1927 (Hans): „Wenn ich den Stack wieder aufrufe, ist die Card weg."
+//
+// Gemessen an seiner Adresse: GESCHRIEBEN wurde der Merkplatz je Liste unter
+// der Kennung MIT Reiter (`…@list:topic:zuria:agent`), GELESEN beim
+// Wiederaufruf aber unter der Kennung OHNE (`…@list:topic:zuria`) — denn
+// `/topics/<slug>` rendert serverseitig den Vorgabe-Reiter. Der Merkplatz je
+// Liste traf damit nie; es zählte nur der alte, gemeinsame Pfad-Schlüssel, und
+// um den streiten sich alle Reiter desselben Themas: wer zuletzt da war,
+// überschrieb den Stapel des anderen. Das war der Rest von #1918 — dort wurde
+// der VERGLEICH reiter-unabhängig, der SCHLÜSSEL nicht.
+//
+// Jeder Reiter behält jetzt seinen eigenen Merkplatz. Ein gemeinsamer je Thema
+// kann es nicht sein: Die Zusatz-Cards eines Reiters gehören zu SEINEM
+// Zusammenhang — sie unter einem anderen anzuhängen wäre falsch, sie zu
+// verwerfen wäre genau der Verlust aus #1927.
+//
+// Damit #1918 erfüllt bleibt, merkt sich der Stapel zusätzlich, welcher Reiter
+// des Pfads der letzte war.
+export function reiterZeigerSchluessel(pfad) {
+  return `stack.tab.${pfad}`
+}
+
+// Nennt diese Kennung einen Reiter? (Nur Themen-Listen können einen tragen.)
+export function nenntReiter(liste) {
+  return !!liste && listenKern(liste) !== liste
+}
+
+// Welche Listen-Kennung ist beim LESEN gemeint?
+//   • Nennt die gerenderte Liste einen Reiter, gewinnt sie (die Adresse zählt).
+//   • Nennt sie keinen (Vorgabe-Reiter des Servers), gilt der zuletzt benutzte
+//     Reiter desselben Themas — so kommen Hans' Wissens-Cards nach einem
+//     Wechsel zurück (#1918).
+export function leseListe(liste, zeiger = null) {
+  if (!liste) return null
+  if (listenKern(liste) !== liste) return liste
+  if (zeiger && listenKern(zeiger) === listenKern(liste)) return zeiger
+  return liste
+}
+
 // Darf ein unter dem Pfad-Schlüssel gefundener Stand für `liste` gelten?
 // Nur, wenn er mit derselben Liste beginnt — sonst holte „Wissen" den
 // Personen-Stapel. Reiter-Varianten derselben Themen-Liste zählen als

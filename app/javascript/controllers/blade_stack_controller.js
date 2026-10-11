@@ -674,8 +674,18 @@ class BladeStackController extends Controller {
     //     leere Anfangsstand den vorher gemerkten); stattdessen den
     //     gemerkten Stand restaurieren. _appendBladeAtUrl loest Mutations-
     //     Observer + syncUrl aus, der dann wieder persistiert.
+    //   - #1927: … AUSSER die Adresse nennt nur die Einstiegsliste. Die ist
+    //     seit #1850 ausdrücklich NICHT kanonisch (der gemerkte Stapel dieser
+    //     Liste darf sie überstimmen) — sofortiges Speichern überschrieb dann
+    //     den gemerkten Stand mit der einen gerenderten Card, BEVOR der
+    //     Restore ihn lesen konnte. Genau so verschwand Hans' Aufgaben-Card:
+    //     gemessen stand hinterher „…@list:topic:x:agent" = „list:topic:x:agent".
+    //     Nebenbei kam der Restore bei JEDER Adresse mit `?stack=` nie zum
+    //     Zug, weshalb die Einstiegs-Regel aus #1850 ins Leere lief.
     const _urlStack = new URL(window.location.href).searchParams.get("stack")
-    if (_urlStack) {
+    if (_urlStack && this._nurEinstieg(_urlStack)) {
+      this._restoreSessionStackIfNeeded()
+    } else if (_urlStack) {
       this._persistSession(this.openUuids())
     } else if (this.serverRestoredValue && this.openUuids().length) {
       // #1573 (Hans): „im URL-Feld steht nur os.miolim.de/dashboard, und

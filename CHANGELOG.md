@@ -49,19 +49,21 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
-- Each tab of a topic keeps its own stack, and a visit to another tab no longer
-  erases it (#1927). Measured, not guessed: the per-list memory was *written*
-  under the identifier with the tab (`…@list:topic:x:agent`) but *read* under
-  the one without it, because `/topics/<slug>` renders the default tab. It
-  therefore never matched, everything fell back to the single key per path —
-  and every tab of the topic overwrote the previous one's stack. Two further
-  findings came out of the same measurement: opening an address that names only
-  the entry list immediately persisted that one card over the remembered stack
-  before the restore could read it, and because of that same branch the
-  entry-list rule from #1850 never ran at all for addresses carrying `?stack=`.
-  A pointer to the last tab used keeps the promise from #1918 — entering
-  `/topics/<slug>` without a tab brings that tab's stack back; naming a tab
-  explicitly now wins over the remembered one.
+- A topic card keeps one stack, whichever tab it is opened with (#1927).
+  Hans's rule: the card defines the stack, not the tab — switching tabs does
+  not change which cards are open. Measured, not guessed: the per-list memory
+  was *written* under the identifier with the tab (`…@list:topic:x:agent`) but
+  *read* under the one without it, because `/topics/<slug>` renders the default
+  tab. It therefore never matched, everything fell back to the single key per
+  path, and every tab of the topic overwrote the previous one's stack. The key
+  now stands on the list's core, so writing and reading cannot drift apart
+  again. Two further findings came out of the same measurement: opening an
+  address that names only the entry list immediately persisted that one card
+  over the remembered stack before the restore could read it, and because of
+  that same branch the restore never ran at all for addresses carrying
+  `?stack=` — which quietly disabled the entry-list rule from #1850. Naming a
+  tab in the address now keeps that tab and still restores the whole stack;
+  entering without one brings back the tab last used (#1918).
 - A topic's stack comes back after you leave and return, whatever tab it was
   opened from (#1918). A topic card carries its tab in its identifier, and
   only the task tab goes without a suffix — so a stack remembered under

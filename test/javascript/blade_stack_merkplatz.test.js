@@ -26,22 +26,13 @@ const PFAD = "/knowledge_items"
 const s_key = (liste) => M.sitzungsSchluessel(PFAD, liste)
 const d_key = (liste) => M.dauerSchluessel(PFAD, liste)
 
-const z_key = () => M.reiterZeigerSchluessel(PFAD)
-const zeiger = () => sitzung.get(z_key()) ?? dauerhaft.get(z_key()) ?? null
-
 // Dieselbe Lesereihenfolge wie im Mixin: Sitzung vor Dauer, eigener Platz vor
-// Pfad — und seit #1927 löst der Reiter-Zeiger die Liste ohne Reiter auf.
+// Pfad. Der eigene Schlüssel steht seit #1927 auf dem KERN der Liste.
 function gemerkterStand(liste) {
   const lies = (k) => sitzung.get(k) ?? dauerhaft.get(k) ?? null
   if (liste) {
-    const ziel = M.leseListe(liste, zeiger())
-    const eigen = lies(s_key(ziel)) || lies(d_key(ziel))
+    const eigen = lies(s_key(liste)) || lies(d_key(liste))
     if (eigen) return eigen
-    if (ziel !== liste) {
-      const direkt = lies(s_key(liste)) || lies(d_key(liste))
-      if (direkt) return direkt
-    }
-    if (M.nenntReiter(liste)) return null
     const alt = lies(s_key(null)) || lies(d_key(null))
     return M.passtZurListe(alt, liste) ? alt : null
   }
@@ -59,8 +50,6 @@ function persist(uuids) {
     if (uuids.length) { sitzung.set(a, val); dauerhaft.set(b, val) }
     else { sitzung.delete(a); dauerhaft.delete(b) }
   }
-  // #1927: Zeiger auf den zuletzt benutzten Reiter.
-  if (liste && uuids.length) { sitzung.set(z_key(), liste); dauerhaft.set(z_key(), liste) }
 }
 
 const stapel = () => ({
@@ -157,47 +146,48 @@ test("der Stand kommt zurueck, auch wenn ein anderer Reiter gerendert wird", () 
                "list:topic:bls-alumni:knowledge,ki-1,ki-2")
 })
 
-// #1927: Hier hat sich die Erwartung GEÄNDERT. Vorher holte auch ein
-// ausdrücklich genannter Reiter den Stand eines anderen — genau das war der
-// Verlust: Der fremde Stapel wurde gerendert UND überschrieb beim Speichern
-// den eigenen. Ein ausdrücklich genannter Reiter gewinnt jetzt.
-test("ein ausdruecklich genannter Reiter holt NICHT den Stand eines anderen", () => {
+test("und umgekehrt genauso", () => {
   const s = stapel()
   s._persistSession([ "list:topic:bls-alumni", "task:1" ])
-  assert.equal(s._gemerkterStand("list:topic:bls-alumni:persons"), null)
-  // Der Vorgabe-Reiter (ohne Suffix) bekommt ihn weiterhin — über den Zeiger.
-  assert.equal(s._gemerkterStand("list:topic:bls-alumni"), "list:topic:bls-alumni,task:1")
+  assert.equal(s._gemerkterStand("list:topic:bls-alumni:persons"),
+               "list:topic:bls-alumni,task:1")
 })
 
-// Der Fall aus #1927, Hans' Messung: Agenten-Reiter mit Aufgaben-Card, dann
-// EIN Besuch im Wissens-Reiter — danach muss der Agenten-Stapel noch da sein.
-test("#1927: ein Besuch im anderen Reiter loescht den ersten Stapel nicht", () => {
+// #1927 (Hans): „definierend ist nur die Card, nicht der Reiter. Der Stack
+// ändert sich ja auch nicht, wenn ich die Reiter wechsle." Der Schlüssel des
+// Merkplatzes steht deshalb auf dem KERN der Liste — vorher wurde MIT Reiter
+// geschrieben und OHNE gelesen, der eigene Platz traf nie, und der gemeinsame
+// Pfad-Schlüssel wurde von jedem Reiter überschrieben.
+test("#1927: der Schluessel steht auf der Card, nicht auf dem Reiter", () => {
+  const s = stapel()
+  assert.equal(s._sessionKey("list:topic:zuria:agent"), "stack./knowledge_items@list:topic:zuria")
+  assert.equal(s._sessionKey("list:topic:zuria:knowledge"), s._sessionKey("list:topic:zuria"))
+  // Nicht-Themen-Listen bleiben unberührt.
+  assert.equal(s._sessionKey("list:persons"), "stack./knowledge_items@list:persons")
+})
+
+// Hans' Messung: Agenten-Reiter mit Aufgaben-Card, dann EIN Besuch im
+// Wissens-Reiter. Danach muss die Aufgaben-Card noch im Stapel sein — es ist
+// derselbe Stapel, nur ein anderer Reiter.
+test("#1927: ein Besuch im anderen Reiter verliert die Card nicht", () => {
   const s = stapel()
   s._persistSession([ "list:topic:zuria:agent", "task:1924" ])
-  s._persistSession([ "list:topic:zuria:knowledge" ])
+  // Der Wissens-Reiter wird mit DEMSELBEN Stapel verlassen.
+  s._persistSession([ "list:topic:zuria:knowledge", "task:1924" ])
 
-  assert.equal(s._gemerkterStand("list:topic:zuria:agent"), "list:topic:zuria:agent,task:1924",
-    "der Agenten-Stapel ueberlebt den Reiterwechsel")
-  assert.equal(s._gemerkterStand("list:topic:zuria:knowledge"), "list:topic:zuria:knowledge")
-  // Ohne Reiter aufgerufen: der zuletzt benutzte Reiter gewinnt (#1918).
-  assert.equal(s._gemerkterStand("list:topic:zuria"), "list:topic:zuria:knowledge")
+  for (const variante of [ "list:topic:zuria:agent", "list:topic:zuria:knowledge",
+                           "list:topic:zuria" ]) {
+    assert.equal(s._gemerkterStand(variante), "list:topic:zuria:knowledge,task:1924",
+                 `${variante} muss denselben Stapel finden`)
+  }
 })
 
-test("#1927: der Zeiger fuehrt den Vorgabe-Reiter auf den letzten Stapel", () => {
+// Die Grenze bleibt: ein FREMDES Thema holt den Stapel nicht.
+test("#1927: ein anderes Thema bekommt den Stapel nicht", () => {
   const s = stapel()
   s._persistSession([ "list:topic:zuria:agent", "task:1924" ])
-  assert.equal(s._gemerkterStand("list:topic:zuria"), "list:topic:zuria:agent,task:1924")
-})
-
-// Die Grenze des Zeigers: Er darf nur innerhalb DESSELBEN Themas auflösen.
-test("#1927: ein Zeiger auf ein fremdes Thema zieht dessen Stapel nicht herein", () => {
-  const s = stapel()
-  // Ein fremder Stapel liegt da, und der Zeiger zeigt darauf.
-  sitzung.set(s_key("list:topic:anderes:agent"), "list:topic:anderes:agent,task:9")
-  sitzung.set(z_key(), "list:topic:anderes:agent")
-
-  assert.equal(s._gemerkterStand("list:topic:zuria"), null,
-    "der fremde Stapel darf nicht als Stand von zuria gelten")
+  assert.equal(s._gemerkterStand("list:topic:anderes"), null)
+  assert.equal(s._gemerkterStand("list:topic:anderes:agent"), null)
 })
 
 // Die Grenze bleibt: Ein FREMDES Thema holt seinen Stand nicht.

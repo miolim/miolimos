@@ -4,10 +4,14 @@ require "application_system_test_case"
 # habe ich es hier … mit der Aufgaben-Card. Wenn ich den Stack wieder aufrufe,
 # ist die Card weg."
 #
-# Gemessen an seiner Adresse: Geschrieben wurde der Merkplatz je Liste unter der
-# Kennung MIT Reiter, gelesen unter der OHNE — er traf nie. Es zählte nur der
-# gemeinsame Pfad-Schlüssel, um den sich alle Reiter desselben Themas stritten:
-# wer zuletzt da war, überschrieb den Stapel des anderen (Rest von #1918).
+# Seine Regel dazu: „definierend ist nur die Card, nicht der Reiter. Der Stack
+# ändert sich ja auch nicht, wenn ich die Reiter wechsle. Das heißt: Egal, mit
+# welchem Reiter die Topic-Card aufgerufen wird, es wird immer derselbe
+# Card-Stack wiederhergestellt."
+#
+# Gemessen war der Fehler: Der Merkplatz je Liste wurde MIT Reiter geschrieben
+# und OHNE gelesen — er traf nie, und der gemeinsame Pfad-Schlüssel wurde von
+# jedem Reiter überschrieben (Rest von #1918).
 class StackReiterMerkplatz1927Test < ApplicationSystemTestCase
   setup do
     @hans = create_human
@@ -30,39 +34,43 @@ class StackReiterMerkplatz1927Test < ApplicationSystemTestCase
     )
   end
 
-  def oeffne(stack)
-    visit "/topics/#{@thema.slug}?stack=#{CGI.escape(stack)}"
+  def oeffne(stack = nil)
+    visit(stack ? "/topics/#{@thema.slug}?stack=#{CGI.escape(stack)}" : "/topics/#{@thema.slug}")
     assert_selector "#blade_stack_container .stack-card", wait: 15
-    sleep 1.2   # Merkplatz-Schreiben + etwaiger Restore laufen nach dem Connect
+    sleep 1.5   # Merkplatz-Schreiben und Wiederherstellen laufen nach dem Connect
   end
 
-  test "#1927: ein Besuch im anderen Reiter loescht den Stapel des ersten nicht" do
+  test "#1927: derselbe Stapel, egal mit welchem Reiter die Card aufgerufen wird" do
     agent_liste = "list:topic:#{@thema.slug}:agent"
     wissen      = "list:topic:#{@thema.slug}:knowledge"
+    karte       = "task:#{@aufgabe.id}"
 
     # 1. Agenten-Reiter mit der Aufgaben-Card — so, wie Hans ihn verlässt.
-    oeffne("#{agent_liste},task:#{@aufgabe.id}")
-    assert_equal [ agent_liste, "task:#{@aufgabe.id}" ], cards
+    oeffne("#{agent_liste},#{karte}")
+    assert_equal [ agent_liste, karte ], cards
 
-    # 2. EIN Besuch im Wissens-Reiter. Genau hier ging der Stapel verloren.
+    # 2. Wissens-Reiter ausdrücklich aufgerufen: SEIN Reiter bleibt stehen,
+    #    der Stapel ist derselbe. Genau hier ging die Card bisher verloren.
     oeffne(wissen)
-    assert_equal [ wissen ], cards
+    assert_equal [ wissen, karte ], cards,
+                 "der Reiter wechselt, der Stapel nicht"
 
-    # 3. Agenten-Reiter wieder aufgerufen: die Aufgaben-Card muss zurückkommen.
+    # 3. Ohne Reiter wieder aufgerufen: der gemerkte Reiter samt Stapel.
+    oeffne
+    assert_equal [ wissen, karte ], cards
+
+    # 4. Und wieder über den Agenten-Reiter — die Card ist weiterhin da.
     oeffne(agent_liste)
-    assert_equal [ agent_liste, "task:#{@aufgabe.id}" ], cards,
-                 "der Stapel des Agenten-Reiters muss den Reiterwechsel ueberleben"
+    assert_equal [ agent_liste, karte ], cards
   end
 
-  # Und die Zusage aus #1918 bleibt: Ohne Reiter aufgerufen kommt der ZULETZT
-  # benutzte Reiter samt seinen Cards zurück, nicht nur der Vorgabe-Reiter.
+  # Die Zusage aus #1918 bleibt: Ohne Reiter aufgerufen kommt der zuletzt
+  # benutzte Reiter zurück, nicht bloß der Vorgabe-Reiter.
   test "#1927: ohne Reiter aufgerufen kommt der zuletzt benutzte zurueck" do
     agent_liste = "list:topic:#{@thema.slug}:agent"
     oeffne("#{agent_liste},task:#{@aufgabe.id}")
 
-    visit "/topics/#{@thema.slug}"
-    assert_selector "#blade_stack_container .stack-card", wait: 15
-    sleep 1.5
+    oeffne
     assert_equal [ agent_liste, "task:#{@aufgabe.id}" ], cards
   end
 end

@@ -19,12 +19,20 @@ export function einstiegsliste(ids) {
 
 // Merkplatz-Schlüssel. Ohne Liste der alte Schlüssel je Pfad — er bleibt als
 // Rückfall für ältere Stände und für Stapel ohne Liste vorn.
+// #1927 (Hans): „definierend ist nur die Card, nicht der Reiter. Der Stack
+// ändert sich ja auch nicht, wenn ich die Reiter wechsle." Deshalb steht der
+// Schlüssel auf dem KERN der Liste — alle Reiter einer Themen-Card teilen
+// einen Merkplatz. Genau hier lag der Fehler: #1918 hat den VERGLEICH
+// reiter-unabhängig gemacht (listenKern), den Schlüssel nicht. Geschrieben
+// wurde unter `…@list:topic:x:agent`, gelesen unter `…@list:topic:x` — der
+// Merkplatz je Liste traf nie, und es zählte nur der gemeinsame Pfad-
+// Schlüssel, um den sich alle Reiter stritten.
 export function sitzungsSchluessel(pfad, liste = null) {
-  return `stack.${pfad}${liste ? `@${liste}` : ""}`
+  return `stack.${pfad}${liste ? `@${listenKern(liste)}` : ""}`
 }
 
 export function dauerSchluessel(pfad, liste = null) {
-  return `stack.last.${pfad}${liste ? `@${liste}` : ""}`
+  return `stack.last.${pfad}${liste ? `@${listenKern(liste)}` : ""}`
 }
 
 // Nennt die Adresse NUR eine Einstiegsliste, ist sie ein Einstieg — dann darf
@@ -63,43 +71,11 @@ export function listenKern(id) {
   return s
 }
 
-// #1927 (Hans): „Wenn ich den Stack wieder aufrufe, ist die Card weg."
-//
-// Gemessen an seiner Adresse: GESCHRIEBEN wurde der Merkplatz je Liste unter
-// der Kennung MIT Reiter (`…@list:topic:zuria:agent`), GELESEN beim
-// Wiederaufruf aber unter der Kennung OHNE (`…@list:topic:zuria`) — denn
-// `/topics/<slug>` rendert serverseitig den Vorgabe-Reiter. Der Merkplatz je
-// Liste traf damit nie; es zählte nur der alte, gemeinsame Pfad-Schlüssel, und
-// um den streiten sich alle Reiter desselben Themas: wer zuletzt da war,
-// überschrieb den Stapel des anderen. Das war der Rest von #1918 — dort wurde
-// der VERGLEICH reiter-unabhängig, der SCHLÜSSEL nicht.
-//
-// Jeder Reiter behält jetzt seinen eigenen Merkplatz. Ein gemeinsamer je Thema
-// kann es nicht sein: Die Zusatz-Cards eines Reiters gehören zu SEINEM
-// Zusammenhang — sie unter einem anderen anzuhängen wäre falsch, sie zu
-// verwerfen wäre genau der Verlust aus #1927.
-//
-// Damit #1918 erfüllt bleibt, merkt sich der Stapel zusätzlich, welcher Reiter
-// des Pfads der letzte war.
-export function reiterZeigerSchluessel(pfad) {
-  return `stack.tab.${pfad}`
-}
-
-// Nennt diese Kennung einen Reiter? (Nur Themen-Listen können einen tragen.)
+// #1927: Nennt diese Kennung einen Reiter? (Nur Themen-Listen können einen
+// tragen.) Entscheidet beim Wiederherstellen, ob die ADRESSE den Reiter
+// vorgibt — dann zählt der gerenderte Reiter — oder ob der gemerkte gilt.
 export function nenntReiter(liste) {
   return !!liste && listenKern(liste) !== liste
-}
-
-// Welche Listen-Kennung ist beim LESEN gemeint?
-//   • Nennt die gerenderte Liste einen Reiter, gewinnt sie (die Adresse zählt).
-//   • Nennt sie keinen (Vorgabe-Reiter des Servers), gilt der zuletzt benutzte
-//     Reiter desselben Themas — so kommen Hans' Wissens-Cards nach einem
-//     Wechsel zurück (#1918).
-export function leseListe(liste, zeiger = null) {
-  if (!liste) return null
-  if (listenKern(liste) !== liste) return liste
-  if (zeiger && listenKern(zeiger) === listenKern(liste)) return zeiger
-  return liste
 }
 
 // Darf ein unter dem Pfad-Schlüssel gefundener Stand für `liste` gelten?

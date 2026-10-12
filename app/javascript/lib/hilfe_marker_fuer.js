@@ -22,8 +22,18 @@ export function markerArt(element) {
 export function markerOhneNachfrage(ziel) {
   if (!ziel) return null
 
+  // #1947 (Hans): „Der Marker für alle Reiter ist identisch
+  // :ui:thema_reiter_waehlen:. Ist das gewollt?" Nein. Ein Katalog-Eintrag
+  // nennt eine FUNKTION; dieselbe Funktion tragen alle zwölf Reiter einer
+  // Themen-Card, und ein Hilfetext konnte damit keinen EINZELNEN meinen.
+  //
+  // Die Grenze verläuft dort, wo der Knopf einen eigenen Namen hat: Trägt das
+  // Bedienelement SELBST einen Beschriftungsschlüssel, ist der Katalog-Eintrag
+  // die Gattung und der Schlüssel das Exemplar — dann gewinnt das Exemplar.
+  // Steht der Schlüssel dagegen an einem anderen Element (Vorfahr, Nachbar),
+  // bleibt es bei der Regel aus #1683: Das Bedienelement geht vor.
   const ui = ziel.closest?.("[data-ui-icon]") || ziel.querySelector?.("[data-ui-icon]")
-  if (ui) return `:ui:${ui.dataset.uiIcon}:`
+  if (ui && !ui.dataset?.i18nKey) return `:ui:${ui.dataset.uiIcon}:`
 
   // #1926 (aus immoOS #1818): Ein Eingabefeld nennt sich über seinen Schlüssel oder den
   // seiner Beschriftung. Nur einen TEXT (gewählte Option, Platzhalter) muss der

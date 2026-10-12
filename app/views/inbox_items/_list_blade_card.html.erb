@@ -119,8 +119,13 @@
         <%# Zeile 2: Reiter WIP | Importe (Prozess vs. Ergebnis). %>
         <nav class="flex items-center gap-4 text-xs border-b border-slate-200">
           <% tabs.each do |t, spec| %>
+            <%# #1947: eigener Schlüssel je Reiter — sonst nennen sich alle
+                gleich (der Katalog-Eintrag nennt die Funktion, nicht diesen
+                Reiter). %>
             <%= ui_link :posteingang_reiter_waehlen, list_card_inbox_items_path(tab: t),
-                  title: spec[:label], data: { turbo_frame: "inbox_list_blade_frame" },
+                  title: spec[:label],
+                  data: { turbo_frame: "inbox_list_blade_frame",
+                          i18n_key: "inbox_items.tab_#{t}" },
                   class: "pb-1.5 -mb-px border-b-2 #{t == tab ? 'border-slate-700 font-medium text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}" do %>
               <%= spec[:label] %><span class="text-slate-400">&nbsp;(<%= tab_counts[t] %>)</span>
             <% end %>

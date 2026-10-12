@@ -170,6 +170,12 @@ de:
       discussion:     "Diskussion"
       sources:        "Quellen"
       subtopics:      "Sub-Themen"
+      # #1947: Diese vier fehlten — „Gliederungen" und „Kalender" standen
+      # hartkodiert in der View, „Zeiten" nur als default-Rückfall.
+      agent:          "Zuständiger Agent"
+      trees:          "Gliederungen"
+      times:          "Zeiten"
+      kalender:       "Kalender"
       work_tree:      "Gliederung"
     next_task:        "Nächste Aufgabe"
     no_tasks:         "Noch keine Aufgaben."

@@ -259,4 +259,33 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
     assert InboxItem.exists?(eintrag.id), "der Posteingangs-Eintrag selbst bleibt"
     assert_nil mail.reload.suggested_topic_id
   end
+
+  # #1947 (Hans): „Der Marker für alle Reiter ist identisch
+  # :ui:thema_reiter_waehlen: — ist das gewollt?" Nein: Der Katalog-Eintrag
+  # nennt die Funktion, gemeint ist aber EIN Reiter. Jeder trägt jetzt seinen
+  # eigenen Beschriftungsschlüssel.
+  test "#1947: jeder Themen-Reiter traegt seinen eigenen Schluessel" do
+    topic = create_topic(name: "Markenthema")
+    get "/topics/#{topic.slug}/list_card"
+    assert_response :ok
+
+    reiter = @response.body.scan(/data-ui-icon="thema_reiter_waehlen"[^>]*/)
+    assert_operator reiter.size, :>=, 8, "die Reiterleiste muss gerendert sein"
+
+    schluessel = reiter.map { |r| r[/data-i18n-key="([^"]+)"/, 1] }
+    assert_empty schluessel.compact_blank.select { |k| !k.start_with?("topics.tabs.") },
+                 "alle Schluessel gehoeren unter topics.tabs."
+    assert_nil schluessel.index(nil), "kein Reiter ohne Schluessel: #{schluessel.inspect}"
+    assert_equal schluessel.uniq.size, schluessel.size,
+                 "die Schluessel muessen sich unterscheiden: #{schluessel.inspect}"
+    assert_includes schluessel, "topics.tabs.knowledge"
+  end
+
+  # Die vier Reiter-Namen, die bisher fehlten bzw. hartkodiert waren.
+  test "#1947: die nachgetragenen Reiter-Namen gibt es in beiden Sprachen" do
+    %w[agent trees times kalender].each do |key|
+      assert I18n.t("topics.tabs.#{key}", locale: :de, default: nil).present?, "de fehlt: #{key}"
+      assert I18n.t("topics.tabs.#{key}", locale: :en, default: nil).present?, "en fehlt: #{key}"
+    end
+  end
 end

@@ -169,6 +169,11 @@ en:
       discussion:     "Discussion"
       sources:        "Sources"
       subtopics:      "Subtopics"
+      # #1947
+      agent:          "Responsible agent"
+      trees:          "Outlines"
+      times:          "Times"
+      kalender:       "Calendar"
       work_tree:      "Work tree"
     next_task:        "Next task"
     no_tasks:         "No tasks yet."

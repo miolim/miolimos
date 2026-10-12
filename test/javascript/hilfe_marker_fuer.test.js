@@ -26,6 +26,26 @@ test("ein Bedienelement aus dem Katalog geht allem vor", () => {
   assert.equal(markerOhneNachfrage(svg), ":ui:baum_aufklappen:")
 })
 
+// #1947 (Hans): „Der Marker für alle Reiter ist identisch
+// :ui:thema_reiter_waehlen:." Ein Katalog-Eintrag nennt eine FUNKTION — die
+// tragen alle zwölf Reiter einer Themen-Card gemeinsam. Trägt der Knopf selbst
+// einen Beschriftungsschlüssel, ist der Eintrag die Gattung und der Schlüssel
+// das Exemplar; dann gewinnt das Exemplar.
+test("#1947: ein selbst benanntes Bedienelement nennt sich beim Namen", () => {
+  const reiterKnopf = { dataset: { uiIcon: "thema_reiter_waehlen", i18nKey: "topics.tabs.knowledge" },
+                        closest: () => null }
+  const svg = element({ oben: { "[data-ui-icon]": reiterKnopf, "[data-i18n-key]": reiterKnopf } })
+  assert.equal(markerOhneNachfrage(svg), ":feld:topics.tabs.knowledge:")
+})
+
+test("#1947: die Grenze — ein Schlüssel woanders aendert nichts", () => {
+  // Der Schlüssel sitzt an einem ANDEREN Element (Vorfahr) — dann bleibt es
+  // bei #1683: das Bedienelement geht vor.
+  const svg = element({ oben: { "[data-ui-icon]": { dataset: { uiIcon: "baum_aufklappen" } },
+                                "[data-i18n-key]": reiter } })
+  assert.equal(markerOhneNachfrage(svg), ":ui:baum_aufklappen:")
+})
+
 test("ein nacktes Symbol (Zähler, Ebenen-Symbol) bleibt :icon:", () => {
   assert.equal(markerOhneNachfrage(element({ oben: { "[data-icon]": haus } })), ":icon:home:")
   // … auch wenn irgendwo UNTERHALB des überfahrenen Kastens etwas Benanntes liegt

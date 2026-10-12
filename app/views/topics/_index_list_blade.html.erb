@@ -68,11 +68,12 @@
     ["sources",        t("topics.tabs.sources"),        "quote",          (sources_count        if sources_count        > 0)],
     ["knowledge",      t("topics.tabs.knowledge"),      "knowledge",      (knowledge_count      if knowledge_count      > 0)],
     # #325/#592 (Hans): Gliederungen — alle Bäume (Werk + Zweckgeflecht).
-    ["trees",          "Gliederungen", "file_text", (trees_count if trees_count > 0)],
+    # #1947: stand hartkodiert auf Deutsch, wie „Kalender" und „Zeiten".
+    ["trees",          t("topics.tabs.trees"),          "file_text",      (trees_count if trees_count > 0)],
     # #533 1d: Zeiten-Reiter (Projekt-Zeitbuchungen).
-    ["times",          t("topics.tabs.times", default: "Zeiten"), "timer", (times_count if times_count > 0)],
+    ["times",          t("topics.tabs.times"),          "timer",          (times_count if times_count > 0)],
     # #573 v2: Kalender-Reiter (Zeitobjekte dieses Topics).
-    ["kalender",       "Kalender", "calendar", nil]
+    ["kalender",       t("topics.tabs.kalender"),       "calendar",       nil]
   ]
   discussion_tab = ["discussion", t("topics.tabs.discussion", default: "Diskussion"), "message_square", (discussion_count if discussion_count > 0)]
 %>
@@ -134,9 +135,18 @@
         <%# #399 (Hans, 2026-05-28): Badge oberhalb des Icons. #484 (Hans,
             2026-06-03): Diskussion rechtsbündig (ml-auto am Diskussions-Reiter). %>
         <% (tabs + [discussion_tab]).each do |(key, label, icon_name, badge)| %>
+          <%# #1947 (Hans): „Der Marker für alle Reiter ist identisch
+              :ui:thema_reiter_waehlen:. Ist das gewollt?" Nein — der
+              Katalog-Eintrag nennt die FUNKTION (einen Reiter wählen), und die
+              gilt für alle. Gemeint ist aber dieser eine Reiter. Jeder trägt
+              deshalb jetzt seinen eigenen Schlüssel; die Marker-Regel lässt
+              einen selbst benannten Knopf vor dem Katalog-Eintrag gewinnen
+              (lib/hilfe_marker_fuer). So war #1683 gedacht — upstream fehlten
+              den Reitern nur die Schlüssel. %>
           <%= ui_link :thema_reiter_waehlen, topic_path(@topic, tab: key),
                 title: label, "aria-label": label,
                 data: { action: "click->topic-tabs#switch",
+                        i18n_key: "topics.tabs.#{key}",
                         "topic-tabs-url-param": list_card_topic_path(@topic, tab: key) },
                 class: "flex flex-col items-center shrink-0 px-1.5 py-1 border-b-2 leading-none #{'ml-auto' if key == 'discussion'} #{@tab == key ? "border-emerald-500 text-emerald-700 font-medium" : "border-transparent text-slate-500 hover:text-slate-800"}" do %>
             <span class="text-[10px] tabular-nums h-3 leading-3">

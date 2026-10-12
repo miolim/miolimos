@@ -60,6 +60,18 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Every card tab names itself instead of its function (#1947). All twelve tabs
+  of a topic card offered the same marker in label mode, because a catalogue
+  control wins over everything else and one catalogue entry covers them all —
+  so a help text could never point at a single tab, which is exactly what
+  #1683 set out to allow. The rule is now drawn where the button has a name of
+  its own: if the control itself carries a label key, the catalogue entry is
+  the genus and the key the specimen, and the specimen wins; a key sitting on
+  some other element still loses to the control, as before. Topic (12),
+  inbox (2) and time (3) tabs gained their keys; the person tabs had carried
+  theirs all along and only now come through. Four tab names were missing from
+  the locales — two were hardcoded German in the view — and are now in both
+  languages.
 - The search field's suggestion list closes again (#1937). Pressing Enter opens
   the full results card and clears the field, but measured in the browser the
   answer to the last keystroke arrived 74 ms *after* that cleanup and painted

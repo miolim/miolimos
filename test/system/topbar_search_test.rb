@@ -41,4 +41,71 @@ class TopbarSearchTest < ApplicationSystemTestCase
     assert_no_selector "[data-quick-create-target='slot'][data-slot='task']:not(.hidden)", wait: 5
     assert Task.exists?(title: "Neue Aufgabe aus Slot"), "Task sollte angelegt sein"
   end
+
+  # #1937 (Hans): „Wenn man eine Suche macht und mit Enter bestätigt, bleibt die
+  # Ergebnisliste des Feldes stehen und kann nicht ausgeblendet werden."
+  #
+  # Gemessen war es ein Wettlauf: Die Antwort auf die letzte Tipp-Anfrage traf
+  # 74 ms NACH dem Aufräumen ein und malte die Liste wieder hin. Seitdem gilt:
+  # Die Liste gehört zu einer nicht-leeren Eingabe.
+  def such_treffer_laenge
+    page.evaluate_script("document.getElementById('search_results')?.innerHTML.trim().length ?? -1")
+  end
+
+  # Ende-zu-Ende: Card auf, Liste zu, Feld leer. Gegengeprueft — dieser Test
+  # allein deckt den WETTLAUF NICHT ab: Mit abgeschalteter Regel bleibt er
+  # gruen, weil der Testserver schneller antwortet als das Aufraeumen kommt.
+  # Der Waechter darueber ist der naechste Test.
+  test "#1937: nach Enter bleibt die Vorschlagsliste geschlossen" do
+    hans = create_human
+    grant(hans, "Task", %w[read create update delete])
+    grant(hans, "KnowledgeItem", %w[read])
+    Task.create!(creator: hans, title: "Vorgeschlagener Treffer", status: :open)
+
+    login_as(hans)
+    fill_in "q", with: "Vorgeschlagen"
+    assert_selector "#search_results", text: "Vorgeschlagener Treffer", wait: 5
+
+    find_field("q").send_keys(:enter)
+    # Die Ergebnis-Card oeffnet sich …
+    assert_selector "article[data-uuid^='list:search:']", wait: 10
+    # … und die Vorschlagsliste ist weg und bleibt weg, auch wenn eine
+    # verspaetete Antwort noch eintrifft.
+    sleep 1.5
+    assert_equal 0, such_treffer_laenge, "die Vorschlagsliste muss geschlossen bleiben"
+    assert_equal "", find_field("q").value, "das Feld wird beim Anhaengen geleert"
+  end
+
+  # DER Waechter: die verspaetete Antwort nachgestellt, unabhaengig von der
+  # Laufzeit des Servers. Gegengeprueft — ohne die Regel faellt er um
+  # („expected not to find visible css #spaete_antwort, found 1 match").
+  test "#1937: eine Antwort bei leerem Feld malt nichts mehr hin" do
+    hans = create_human
+    grant(hans, "Task", %w[read])
+    login_as(hans)
+
+    page.execute_script(<<~JS)
+      const frame = document.getElementById("search_results")
+      document.querySelector('input[name="q"]').value = ""
+      frame.innerHTML = "<div id='spaete_antwort'>Treffer von vorhin</div>"
+      frame.dispatchEvent(new CustomEvent("turbo:frame-load", { bubbles: true }))
+    JS
+    assert_no_selector "#spaete_antwort", wait: 5
+  end
+
+  test "#1937: Escape schliesst die Liste, der Suchtext bleibt" do
+    hans = create_human
+    grant(hans, "Task", %w[read create update delete])
+    grant(hans, "KnowledgeItem", %w[read])
+    Task.create!(creator: hans, title: "Escape-Treffer", status: :open)
+
+    login_as(hans)
+    fill_in "q", with: "Escape"
+    assert_selector "#search_results", text: "Escape-Treffer", wait: 5
+
+    find_field("q").send_keys(:escape)
+    assert_equal 0, such_treffer_laenge, "Escape muss die Liste schliessen"
+    assert_equal "Escape", find_field("q").value,
+                 "der Suchtext bleibt stehen — zum Weitertippen"
+  end
 end

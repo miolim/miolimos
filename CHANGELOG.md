@@ -60,6 +60,15 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- The search field's suggestion list closes again (#1937). Pressing Enter opens
+  the full results card and clears the field, but measured in the browser the
+  answer to the last keystroke arrived 74 ms *after* that cleanup and painted
+  the list back — and nothing would ever clear it again. The rule is now
+  simpler than cancelling the request (which Turbo does not offer for frames):
+  the suggestion list belongs to a non-empty query, so a response that arrives
+  while the field is empty is discarded. It can also be dismissed by hand now —
+  Escape (keeping the typed text, and only when a list is actually open, so
+  Escape still closes cards otherwise) or a click outside.
 - Images in reply and note text can be opened again (#1930, from immoOS #1924).
   Measured in the task card: the thumbnails in the *attachment list* sit inside
   a link and open in a new tab, but an image in the text was a bare `<img>` —

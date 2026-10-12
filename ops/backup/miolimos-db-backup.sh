@@ -191,6 +191,9 @@ done
 #   BACKUP_PASSPHRASE_FILE=/home/hans/.miolimos-backup-pass        (chmod 600)
 #   OFFSITE_RETENTION_DAYS=60        (optional; Datenbank-Abzuege, #1472)
 #   OFFSITE_DATA_RETENTION_DAYS=7    (optional; Datenarchive, #1472)
+#   OFFSITE_CAPS="b2:miolimOS=10"    (optional; Grenze je Ziel in GB, #1932 —
+#                                     nur fuer Ziele ohne `rclone about`)
+#   FUELL_WARNUNG=80 / FUELL_ALARM=90 (optional; Prozent, #1932)
 #   HEALTHCHECK_URL=https://hc-ping.com/<uuid>  (optional)
 #
 # #1472 (Hans, 2026-08-26): „Storage Cap Reached 100%" bei Backblaze.
@@ -209,6 +212,14 @@ done
 #
 # Beharrungszustand danach: rund 8,5 GB statt 28.
 #
+# #1932 (2026-10-12): Dieselbe Meldung kam wieder — und die Rechnung von oben
+# stimmt nicht mehr. Gemessen an diesem Tag: Abzuege 300 MB/Tag (nicht 96),
+# weil die Fork-Datenbanken gewachsen sind (stocker 133 MB, immoos 150 MB je
+# Tag gegen miolimOS 17 MB). Bei 60 Tagen Tiefe sind das allein 18 GB. Im
+# B2-Bucket lagen 9,5 von 10 GiB, davon 5,5 GB stocker-Abzuege.
+# Die Tiefe/Kosten-Frage liegt bei Hans; was hier NICHT mehr passieren darf,
+# ist das stille Hineinlaufen — dafuer sorgt `fuellstand` weiter unten.
+#
 # Das Muster trifft die Archive aus der Datenverzeichnis-Schleife oben
 # (`${inst}-data-${ts}.tar.gz.gpg`). Der Signierschluessel heisst
 # `signing-…tar.gz.gpg` und faellt bewusst NICHT darunter: winzig, und ohne
@@ -221,13 +232,82 @@ DATEN_MUSTER="*-data-*.tar.gz.gpg"
 # das nicht aufraeumt, laeuft in die Grenze und dann irgendwann ins Leere.
 # Deshalb zaehlt der Fehlschlag jetzt als Fehler und geht ueber den
 # Dead-Man-Switch hinaus in die Welt.
+#
+# #1932 (Hans, 2026-10-12): Bei Google Drive gab das Aufraeumen KEINEN Platz
+# frei. rclone loescht dort standardmaessig in den Papierkorb, und der zaehlt
+# gegen das Kontingent — gemessen lagen 2,5 GB abgelaufener Sicherungen darin,
+# bei 15 GB Gesamtgroesse. Die Aufbewahrung lief also sauber durch („retention
+# ok") und das Konto fuellte sich trotzdem weiter. `--drive-use-trash=false`
+# loescht endgueltig; fuer andere Ziele ist die Option wirkungslos.
 verfallen() { # verfallen <remote> <was> <tage> <rclone-filter...>
   local remote="$1" was="$2" tage="$3"; shift 3
-  if "$RCLONE" delete "$remote/" --min-age "${tage}d" "$@" 2>>"$LOG"; then
+  if "$RCLONE" delete "$remote/" --min-age "${tage}d" --drive-use-trash=false "$@" 2>>"$LOG"; then
     echo "[$(stamp)] retention ok $remote $was (aelter als ${tage}d)" >>"$LOG"
   else
     echo "[$(stamp)] retention FAILED $remote $was (${tage}d)" >>"$LOG"
     had_error=1
+  fi
+}
+
+# #1932 (Hans, 2026-10-12): „Storage Cap Reached 100%" — zum zweiten Mal, nach
+# #1472. Nichts war kaputt, die Menge ist wieder gewachsen (die Fork-Datenbanken
+# liefern heute rund 300 MB Abzuege pro Tag statt der 96 MB von damals). Gelernt:
+# Eine Rechnung im Kommentar veraltet, ein Messwert nicht. Deshalb misst der Lauf
+# jetzt selbst, wie voll die Ziele sind, und meldet es, BEVOR die Grenze
+# zuschlaegt.
+#
+# Google Drive beantwortet `rclone about`; ein B2-Bucket nicht („doesn't support
+# about"). Fuer solche Ziele zaehlt die eigene Belegung gegen eine konfigurierte
+# Grenze: OFFSITE_CAPS="b2:miolimOS=10" (GB, Leerzeichen-getrennt). Ohne Grenze
+# steht nur die Groesse im Bericht — geraten wird nichts.
+FUELL_WARNUNG=${FUELL_WARNUNG:-80}
+FUELL_ALARM=${FUELL_ALARM:-90}
+FUELL_BERICHT=""
+
+zahl_aus_json() { sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\([0-9]\+\).*/\1/p" <<<"$1" | head -1; }
+
+grenze_fuer() { # grenze_fuer <remote> -> GB oder leer
+  local eintrag
+  for eintrag in ${OFFSITE_CAPS:-}; do
+    [[ "${eintrag%%=*}" == "$1" ]] && { echo "${eintrag##*=}"; return 0; }
+  done
+  # Ohne Treffer AUSDRUECKLICH 0: Das Skript laeuft unter `set -e`, und eine
+  # Zuweisung aus einer fehlschlagenden Ersetzung bricht den ganzen Lauf ab —
+  # ein nicht konfiguriertes Ziel haette die Sicherung gekillt.
+  return 0
+}
+
+fuellstand() { # fuellstand <remote> — haengt eine Zeile an FUELL_BERICHT an
+  local remote="$1" auskunft total used grenze groesse bytes prozent=""
+  auskunft=$("$RCLONE" about "$remote" --json 2>/dev/null) || auskunft=""
+  total=$(zahl_aus_json "$auskunft" total); used=$(zahl_aus_json "$auskunft" used)
+  if [[ -n "$total" && -n "$used" && "$total" -gt 0 ]]; then
+    prozent=$(( used * 100 / total ))
+    FUELL_BERICHT+="$remote: $(( used / 1073741824 )) von $(( total / 1073741824 )) GiB (${prozent}%)"$'\n'
+  else
+    groesse=$("$RCLONE" size "$remote" --json 2>/dev/null) || groesse=""
+    bytes=$(zahl_aus_json "$groesse" bytes)
+    grenze=$(grenze_fuer "$remote")
+    if [[ -n "$bytes" && -n "$grenze" && "$grenze" -gt 0 ]]; then
+      prozent=$(( bytes * 100 / (grenze * 1073741824) ))
+      FUELL_BERICHT+="$remote: $(( bytes / 1073741824 )) von ${grenze} GiB (${prozent}%)"$'\n'
+    elif [[ -n "$bytes" ]]; then
+      FUELL_BERICHT+="$remote: $(( bytes / 1073741824 )) GiB belegt (keine Grenze konfiguriert)"$'\n'
+    else
+      FUELL_BERICHT+="$remote: Fuellstand nicht ermittelbar"$'\n'
+      return 0
+    fi
+  fi
+
+  [[ -z "$prozent" ]] && return 0
+  if (( prozent >= FUELL_ALARM )); then
+    # Ein Alarm geht ueber den Dead-Man-Switch hinaus in die Welt — sonst
+    # merkt es wieder nur die Mail des Anbieters, und zwar zu spaet.
+    echo "[$(stamp)] FUELLSTAND ALARM $remote ${prozent}% (>= ${FUELL_ALARM}%)" >>"$LOG"; had_error=1
+  elif (( prozent >= FUELL_WARNUNG )); then
+    echo "[$(stamp)] Fuellstand-Warnung $remote ${prozent}% (>= ${FUELL_WARNUNG}%)" >>"$LOG"
+  else
+    echo "[$(stamp)] Fuellstand $remote ${prozent}%" >>"$LOG"
   fi
 }
 
@@ -315,6 +395,8 @@ offsite() {
     # der andere aus. Kein Objekt faellt durch beide Raster.
     verfallen "$remote" "Datenarchive" "${OFFSITE_DATA_RETENTION_DAYS:-7}"  --include "$DATEN_MUSTER"
     verfallen "$remote" "Dumps"        "${OFFSITE_RETENTION_DAYS:-60}"      --exclude "$DATEN_MUSTER"
+    # #1932: NACH dem Aufraeumen messen — vorher waere der Wert zu hoch.
+    fuellstand "$remote"
   done
 
   # 3) lokale .gpg wieder entfernen (unverschluesselte .dump bleiben lokal)
@@ -327,11 +409,13 @@ if [[ -f "$CONF" ]]; then
   # shellcheck disable=SC1090
   source "$CONF"
   if [[ -n "${HEALTHCHECK_URL:-}" ]]; then
-    if [[ "$had_error" == "0" ]]; then
-      curl -fsS -m 15 --retry 3 "$HEALTHCHECK_URL" -o /dev/null 2>>"$LOG" || true
-    else
-      curl -fsS -m 15 --retry 3 "${HEALTHCHECK_URL%/}/fail" -o /dev/null 2>>"$LOG" || true
-    fi
+    # #1932: Der Fuellstand reist im Ping-Rumpf mit — healthchecks.io zeigt ihn
+    # im Verlauf und in der Benachrichtigung. Ein Wert, den man nur im Log
+    # findet, hilft genau dann nicht, wenn man ihn braucht.
+    ziel="$HEALTHCHECK_URL"
+    [[ "$had_error" == "0" ]] || ziel="${HEALTHCHECK_URL%/}/fail"
+    curl -fsS -m 15 --retry 3 --data-raw "${FUELL_BERICHT:-ohne Fuellstand-Angabe}" \
+         "$ziel" -o /dev/null 2>>"$LOG" || true
   fi
 fi
 

@@ -194,7 +194,19 @@ module TopicListLoading
       done_scope = apply_topic_assignee_filter(done_scope, key: :assignee_id)
       done_scope = done_scope.where("tasks.tags && ARRAY[?]::varchar[]", [@filter_tag]) if @filter_tag
       done_scope = done_scope.where(tasks: { priority: @filter_priority }) if @filter_priority && Task.priorities.key?(@filter_priority)
-      @done_tasks = done_scope
+      # #1946 (Hans): „Wenn man die Sortierung nach Geändert wählt und dann die
+      # Sortierreihenfolge umkehrt — passiert nichts."
+      #
+      # Gemessen an seinem Thema: Die OFFENE Liste reagiert sehr wohl (asc
+      # [38, 86, 37 …] gegen desc [276, 383, 380 …]). Die ERLEDIGTE nicht — sie
+      # stand fest auf `completed_at: :desc` und hat Sortierung wie Richtung
+      # ignoriert. Bei 612 erledigten Aufgaben in diesem Thema ist das die
+      # Liste, die den Reiter füllt; dort passierte tatsächlich nichts.
+      #
+      # `apply_topic_task_sort` arbeitet mit `reorder` und gibt den Scope bei
+      # leerer oder manueller Sortierung unverändert zurück — die Vorgabe
+      # „zuletzt erledigt zuerst" bleibt damit erhalten.
+      @done_tasks = apply_topic_task_sort(done_scope)
     end
   end
 

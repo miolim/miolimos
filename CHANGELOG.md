@@ -60,6 +60,15 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Completed tasks follow the chosen sort order too (#1946). On a topic's tasks
+  tab, picking a sort and then reversing the direction appeared to do nothing.
+  Measured: the *open* list reacts fine (asc [38, 86, 37 …] against desc
+  [276, 383, 380 …] on the reporter's own topic, and the click path carries
+  both parameters). The *completed* list did not — it was pinned to
+  `completed_at: :desc` and ignored sort and direction alike, and with 612
+  completed tasks in that topic it is the list that fills the tab. It now runs
+  through the same sort as the open list; with nothing chosen, “most recently
+  completed first” stays the default.
 - Every card tab names itself instead of its function (#1947). All twelve tabs
   of a topic card offered the same marker in label mode, because a catalogue
   control wins over everything else and one catalogue entry covers them all —

@@ -149,4 +149,47 @@ class TopicTasksSort1853Test < ActionDispatch::IntegrationTest
     assert_includes @response.body, I18n.t("tasks.sort_last_reply")
     assert_match(/name="sort"[^>]*value="last_reply"/, @response.body)
   end
+
+  # #1946 (Hans): „Wenn man die Sortierung nach Geändert wählt und dann die
+  # Sortierreihenfolge umkehrt — passiert nichts."
+  #
+  # Gemessen: Die OFFENE Liste reagierte sehr wohl. Die ERLEDIGTE nicht — sie
+  # stand fest auf completed_at DESC und ignorierte Sortierung UND Richtung.
+  # In Hans' Thema sind 612 Aufgaben erledigt; dort passierte wirklich nichts.
+  test "#1946: auch die erledigten Aufgaben folgen der gewaehlten Sortierung" do
+    alt = Task.create!(title: "Frueh erledigt", creator: @hans, status: "done",
+                       completed_at: 1.day.ago)
+    neu = Task.create!(title: "Spaet erledigt", creator: @hans, status: "done",
+                       completed_at: 1.hour.ago)
+    TaskTopic.create!(task: alt, topic: @topic, position: 3)
+    TaskTopic.create!(task: neu, topic: @topic, position: 4)
+    # Geaendert-Zeitpunkte GEGEN die Erledigt-Reihenfolge setzen, damit sich
+    # die beiden Sortierungen unterscheiden muessen.
+    alt.update_columns(updated_at: 1.hour.ago)
+    neu.update_columns(updated_at: 1.day.ago)
+
+    get "/topics/#{@topic.slug}/list_card",
+        params: { tab: "tasks", task_status: "done", sort: "updated_at", dir: "desc" }
+    assert_response :ok
+    assert_equal [ alt.id, neu.id ], reihenfolge(@response.body),
+                 "absteigend nach Geaendert: die zuletzt geaenderte zuerst"
+
+    get "/topics/#{@topic.slug}/list_card",
+        params: { tab: "tasks", task_status: "done", sort: "updated_at", dir: "asc" }
+    assert_equal [ neu.id, alt.id ], reihenfolge(@response.body),
+                 "die Richtung muss auch hier umschalten"
+  end
+
+  test "#1946: ohne gewaehlte Sortierung bleibt zuletzt erledigt zuerst" do
+    alt = Task.create!(title: "Frueh erledigt", creator: @hans, status: "done",
+                       completed_at: 1.day.ago)
+    neu = Task.create!(title: "Spaet erledigt", creator: @hans, status: "done",
+                       completed_at: 1.hour.ago)
+    TaskTopic.create!(task: alt, topic: @topic, position: 3)
+    TaskTopic.create!(task: neu, topic: @topic, position: 4)
+
+    get "/topics/#{@topic.slug}/list_card", params: { tab: "tasks", task_status: "done" }
+    assert_equal [ neu.id, alt.id ], reihenfolge(@response.body),
+                 "die Vorgabe der Erledigt-Liste bleibt completed_at absteigend"
+  end
 end

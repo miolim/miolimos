@@ -320,6 +320,7 @@ en:
     sort_created:     "Created"
     sort_manual:      "Manual"
     sort_updated:     "Updated"
+    sort_last_reply:  "Last reply"              # #1934
     sort_title:       "Title"
     sort_priority:    "Priority"
     sort_due:         "Due date"

@@ -1,4 +1,35 @@
 class Task < ApplicationRecord
+  # #1934 (Hans): „Die Sortierung nach ‚Geändert' scheint nur eine Änderung der
+  # Aufgabe selbst oder der Meta-Daten zu erfassen. Darüber hinaus sollte es
+  # eine Sortierung nach ‚Letzter Antwort' geben."
+  #
+  # Nachgemessen, bevor gebaut: Bei 59 von 1.555 Aufgaben mit Antworten ist die
+  # letzte Antwort NEUER als `tasks.updated_at` — eine Antwort fasst die Aufgabe
+  # also nicht an. (Dass die Zeiten oft übereinstimmen, ist Zufall: Wer
+  # antwortet, ändert meist im selben Zug auch WIP oder Status.)
+  #
+  # Der Ausdruck steht HIER, weil zwei Stellen sortieren: TaskQuery (Hauptliste)
+  # und TopicListLoading (Themen-Reiter). Zwei Fassungen derselben Regel sind
+  # die Fehlerklasse aus #563 — ein Wächter-Test hält beide zusammen.
+  #
+  # Nur VERÖFFENTLICHTE Antworten zählen, wie in KnowledgeItem.replies_for: Ein
+  # Entwurf ist noch nicht im Gespräch. Der Index index_ki_on_parent_int
+  # (parent_type, parent_id_int) trägt die Unterabfrage.
+  #
+  # `item_type` ist eine ZAHLEN-Spalte (Rails-Enum) — `= 'reply'` wirft
+  # PG::InvalidTextRepresentation. Die Zahl steht deshalb nicht hier, sondern
+  # kommt per `fetch` aus dem Enum: Wird der Wert dort umbenannt, schlägt es
+  # laut fehl statt still falsch zu sortieren. Methode statt Konstante, damit
+  # KnowledgeItem erst beim ersten Aufruf geladen wird (keine Ladereihenfolge).
+  def self.letzte_antwort_sql
+    @letzte_antwort_sql ||= <<~SQL.squish
+      (SELECT MAX(ki.published_at) FROM knowledge_items ki
+        WHERE ki.item_type = #{KnowledgeItem.item_types.fetch("reply")}
+          AND ki.parent_type = 'Task' AND ki.parent_id_int = tasks.id
+          AND ki.published_at IS NOT NULL)
+    SQL
+  end
+
   # #602 S1: sichtbar = eigene/zugewiesene Tasks + Tasks an sichtbaren Topics.
   include VisibleVia
   visible_via join: "TaskTopic", join_fk: :task_id,

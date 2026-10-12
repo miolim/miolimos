@@ -98,8 +98,15 @@
     <%= render "shared/list_toolbar",
           path:          list_card_topic_path(topic, base_params),
           frame_reload:  true,
-          sort_options:  [["Manuell", :manual], ["Geändert", :updated_at],
-                          ["Titel", :title], ["Priorität", :priority], ["Fällig am", :due_date]],
+          # #1934: „Letzte Antwort" neu — und die Beschriftungen laufen jetzt
+          # über t() wie in der Hauptliste (sie standen hier hartkodiert,
+          # entgegen der Sprachparität aus #619).
+          sort_options:  [[t("tasks.sort_manual"), :manual],
+                          [t("tasks.sort_updated"), :updated_at],
+                          [t("tasks.sort_last_reply"), :last_reply],
+                          [t("tasks.sort_title"), :title],
+                          [t("tasks.sort_priority"), :priority],
+                          [t("tasks.sort_due"), :due_date]],
           filter_fields: [
             { name: :priority, type: :select, label: t("tasks.filter_priority"), options: priority_options },
             { name: :tag,      type: :select, label: t("tasks.filter_tag"),       options: tag_options }

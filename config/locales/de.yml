@@ -324,6 +324,7 @@ de:
     sort_created:     "Erstellt"
     sort_manual:      "Manuell"
     sort_updated:     "Geändert"
+    sort_last_reply:  "Letzte Antwort"          # #1934
     sort_title:       "Titel"
     sort_priority:    "Priorität"
     sort_due:         "Fällig am"

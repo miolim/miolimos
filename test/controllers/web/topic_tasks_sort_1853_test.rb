@@ -119,4 +119,34 @@ class TopicTasksSort1853Test < ActionDispatch::IntegrationTest
     assert_equal 1, reset.count("?"), "genau ein Fragezeichen: #{reset}"
     assert_includes reset, "task_status=all", "der Status muss das Zurücksetzen überleben"
   end
+
+  # #1934 (Hans): „Darüber hinaus sollte es eine Sortierung nach ‚Letzter
+  # Antwort' geben." Der Reiter ist die Stelle, die er genannt hat — hier läuft
+  # sie über TopicListUpdating, nicht über TaskQuery.
+  test "#1934: der Reiter sortiert nach der letzten Antwort" do
+    antwort = lambda do |task, zeit|
+      KnowledgeItem.create!(uuid: SecureRandom.uuid, title: "R-#{SecureRandom.hex(2)}",
+                            item_type: :reply, creator: @hans, file_path: "x/#{SecureRandom.hex(3)}.md",
+                            content_hash: "h", body: "Beitrag", parent_type: "Task",
+                            parent_id_int: task.id, published_at: zeit, created_at: zeit)
+    end
+    # Zebra steht manuell vorn, hat aber die AELTERE Antwort.
+    antwort.call(@zebra, 3.days.ago)
+    antwort.call(@alpha, 1.hour.ago)
+
+    # Ohne Richtung: neueste Antwort oben — alles andere wäre hier sinnlos.
+    get "/topics/#{@topic.slug}/list_card", params: { tab: "tasks", sort: "last_reply" }
+    assert_response :ok
+    assert_equal [ @alpha.id, @zebra.id ], reihenfolge(@response.body),
+                 "ohne dir-Parameter gilt absteigend"
+
+    get "/topics/#{@topic.slug}/list_card", params: { tab: "tasks", sort: "last_reply", dir: "asc" }
+    assert_equal [ @zebra.id, @alpha.id ], reihenfolge(@response.body)
+  end
+
+  test "#1934: die Sortierung steht im Menue des Reiters" do
+    get "/topics/#{@topic.slug}/list_card", params: { tab: "tasks" }
+    assert_includes @response.body, I18n.t("tasks.sort_last_reply")
+    assert_match(/name="sort"[^>]*value="last_reply"/, @response.body)
+  end
 end

@@ -20,6 +20,10 @@ class TaskQuery
     "created_at" => :desc,
     "manual"     => :desc,
     "updated_at" => :desc,
+    # #1934: Ohne Eintrag hier faellt `@sort` auf DEFAULT_SORT zurueck — der
+    # Zweig in apply_order waere nie erreichbar. Vorgabe absteigend: Wer nach
+    # der letzten Antwort sortiert, will die frischeste oben.
+    "last_reply" => :desc,
     "title"      => :asc,
     "priority"   => :desc,
     "due_date"   => :asc
@@ -76,6 +80,9 @@ class TaskQuery
     when "due_date"   then scope.order(Arel.sql("tasks.due_date #{direction} NULLS LAST"))
     when "updated_at" then scope.order(updated_at: direction)
     when "created_at" then scope.order(created_at: direction)
+    # #1934: Aufgaben ohne Antwort haben keinen Zeitpunkt — die gehören ans
+    # Ende, in beide Richtungen (NULLS LAST).
+    when "last_reply" then scope.order(Arel.sql("#{Task.letzte_antwort_sql} #{direction} NULLS LAST"))
     else                   scope.order(Arel.sql(COMMITMENT_ORDER)).order(priority: :desc, due_date: :asc)
     end
   end

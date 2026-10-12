@@ -224,12 +224,18 @@ module TopicListLoading
   # `manual` (= task_topics.position) bleibt unangetastet.
   def apply_topic_task_sort(scope)
     return scope if @sort.blank? || @sort == "manual"
-    direction = @dir == "desc" ? :desc : :asc
+    # #1934: Ohne ausdrueckliche Richtung ist aufsteigend die Vorgabe — bei
+    # „Letzte Antwort" waere das die AELTESTE oben. Wie in TaskQuery (SORT_KEYS)
+    # gilt hier deshalb absteigend als Vorgabe dieser einen Sortierung.
+    gewaehlt  = @dir.presence || (@sort == "last_reply" ? "desc" : "asc")
+    direction = gewaehlt == "desc" ? :desc : :asc
     case @sort
     when "title"      then scope.reorder(Arel.sql("LOWER(tasks.title) #{direction}"))
     when "priority"   then scope.reorder(priority: direction, due_date: :asc)
     when "due_date"   then scope.reorder(Arel.sql("tasks.due_date #{direction} NULLS LAST"))
     when "updated_at" then scope.reorder(updated_at: direction)
+    # #1934: derselbe Ausdruck wie in TaskQuery — er steht in Task.
+    when "last_reply" then scope.reorder(Arel.sql("#{Task.letzte_antwort_sql} #{direction} NULLS LAST"))
     else scope
     end
   end

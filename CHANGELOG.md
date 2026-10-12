@@ -17,6 +17,17 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Task lists can be sorted by last reply (#1934). Sorting by “Updated” only
+  ever saw the task itself: measured on production, 59 of 1,555 tasks with
+  replies had a reply *newer* than the task's `updated_at`, so a reply does not
+  touch its task. “Last reply” is a new option in both task lists — the
+  topic's tasks tab and the main list — and defaults to newest first, with
+  tasks that have no reply at the end in either direction. Only published
+  replies count, as everywhere else; a draft is not yet part of the
+  conversation. The expression lives in one place (`Task.letzte_antwort_sql`)
+  because two code paths sort tasks, with a guard test holding them together,
+  and the subquery rides the existing index (5 ms for the whole list on
+  production data).
 - Input fields name themselves in label mode (#1926, taken from immoOS #1818).
   Clicking a field used to copy nothing but the card's breadcrumb. The marker
   now comes from the field's own key, its `<label>` or the `<dt>` of its row,

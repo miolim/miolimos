@@ -521,6 +521,30 @@ body:not(.has-blade-stack) .topbar-tastenhinweis {
   }
 }
 
+/* #1954 (Hans): „Bei Topics ist das Schließen-Kreuz kleiner als bei anderen
+   Karten … Ich denke, es liegt an dem Projekt-Icon, das ja nur ein Punkt ist."
+   Genau so ist es — gemessen 12×21 statt 20×20.
+
+   #289 verwandelt das OBERSTE Symbol jedes Rückens per JS in einen
+   Schließen-Knopf: Das Symbol bleibt stehen, darüber liegt ein Kreuz mit
+   `absolute inset-0`. Das Kreuz erbt damit die Größe dessen, was darunter
+   liegt. Bei den meisten Karten ist das ein 20-px-Symbol; bei der Themen-Card
+   ist es der Farbpunkt mit 12 px — und das Kreuz schrumpfte mit.
+
+   Ein Mindestmaß löst es für ALLE Rücken auf einmal, ohne die einzelnen
+   Partials anzufassen. Der Rand des eingebetteten Symbols (`mt-1` am Punkt)
+   zählt innerhalb des Knopfes nicht mehr, sonst säße der Punkt unten an. */
+.stack-card .stack-spine .spine-top-close {
+  min-width: 1.25rem;    /* 20 px — wie das Kreuz unten im Rücken */
+  min-height: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.stack-card .stack-spine .spine-top-close > * {
+  margin-top: 0;
+}
+
 /* #224 6f-1: Spine-Farbcode. Listen-Blades hell-/dunkelblau, Detail-
    Blades hell-/dunkelgruen. Helligkeit signalisiert Focus (data-active).
    Hover hebt ein bisschen an, ohne Focus zu suggerieren. */

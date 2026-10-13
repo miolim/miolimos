@@ -60,13 +60,14 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
-- The topic card closes like every other card (#1954). Its close cross looked
-  smaller than elsewhere, and measured it was: the cross in the card's spine is
-  16 px on *every* card, but the topic card was the only one without the 20 px
-  cross in its toolbar — #868 had deliberately left it out because “the topic
-  blade closes via the spine”, and that is exactly the difference one sees. The
-  toolbar cross is back, so the cross you reach is the same size as on the
-  other cards.
+- The close cross on topic cards is the same size as everywhere else (#1954).
+  Two things were off. The topic card was the only one without the 20 px cross
+  in its toolbar — #868 had deliberately left it out because “the topic blade
+  closes via the spine” — and it is back. And the cross that appears on top of
+  a spine on hover inherited the size of the icon beneath it (#289 overlays it
+  with `inset-0`): on a topic card that icon is the 12 px colour dot, so the
+  cross shrank with it, measured 12×21 instead of 20×20. A minimum size on that
+  button fixes it for every spine at once.
 - Completed tasks follow the chosen sort order too (#1946). On a topic's tasks
   tab, picking a sort and then reversing the direction appeared to do nothing.
   Measured: the *open* list reacts fine (asc [38, 86, 37 …] against desc

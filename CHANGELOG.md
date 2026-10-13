@@ -60,6 +60,16 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Ctrl/Cmd+E opens a task's description again, without needing focus in it
+  (#1962). Measured on production: the stack's edit toggle built a *knowledge
+  item* address out of whatever card was active — `/knowledge_items/task:1963/
+  edit` → 404 — and then did nothing. It worked on knowledge cards, which is
+  why it went unnoticed. A card that brings its own edit toggle (a task's
+  description, and the same for reply and help cards) now uses it, and cards
+  with a prefixed id no longer fire that pointless request. The toggle is
+  driven through its controller rather than a synthetic click, because the
+  save button listens for `mousedown` — it has to act before the textarea
+  blurs — and a programmatic click never triggers that.
 - Reactivating a task clears the strike-through at once (#1955). Unchecking a
   task left its title struck through until the card was reloaded. The title
   field is `data-turbo-permanent` (#1175, so a broadcast cannot overwrite text

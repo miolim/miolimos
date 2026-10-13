@@ -55,9 +55,51 @@ async toggleEditPreview() {
     this.submitForm(form, { keepEditing: false })
     return
   }
+  // #1962 (Hans): „Wenn das Beschreibungsfeld nicht den Fokus hat, kann ich es
+  // nicht per STRG+E ansprechen."
+  //
+  // Gemessen auf Produktion: Auf einer Aufgaben-Card baute der Umschalter blind
+  // die WISSENS-Adresse aus der Karten-Kennung —
+  // `/knowledge_items/task:1963/edit?in_stack=1` → 404 — und tat daraufhin
+  // nichts. Auf einer Wissens-Card ging es, deshalb fiel es nie auf.
+  //
+  // Trägt die Card einen eigenen Bearbeiten-Umschalter (die Beschreibung einer
+  // Aufgabe), gilt der. Das ist derselbe Knopf, den auch die Tabulator-Taste
+  // aus dem Titelfeld anspricht.
+  if (this._beschreibungUmschalten(card)) return
+
   const uuid = card.dataset.uuid
   if (!uuid || uuid === "new") return
+  // Eine Kennung MIT Präfix (`task:…`, `invoice:…`) ist kein Wissenseintrag.
+  // Ohne diese Grenze fragt jeder Tastendruck eine Adresse an, die es nicht
+  // gibt — genau die 404 von oben.
+  if (uuid.includes(":")) return
   await this.swapToEditMode(uuid)
+},
+
+// Der entitätseigene Umschalter einer Card: die Beschreibung einer Aufgabe
+// (auch an Antwort- und Hilfe-Karten). Liefert true, wenn hier umgeschaltet
+// wurde — dann hat der Stapel nichts mehr zu tun.
+//
+// Die Knöpfe werden NICHT geklickt, sondern der Controller wird direkt
+// gerufen: Der Speichern-Knopf hängt an `mousedown` (er muss vor dem Blur der
+// Textarea greifen), und ein `click()` aus dem Programm löst kein mousedown
+// aus — er täte also nichts. `save` erwartet ein Ereignis; das leere Attrappen-
+// Objekt ist dieselbe Schreibweise wie beim Einklapp-Umschalter in
+// blade_stack_keyboard.
+_beschreibungUmschalten(card) {
+  const wurzel = card.querySelector('[data-controller~="description-toggle"]')
+  if (!wurzel) return false
+  const umschalter = this.application?.getControllerForElementAndIdentifier(wurzel, "description-toggle")
+  if (!umschalter) return false
+
+  const bearbeiten = card.querySelector('[data-description-toggle-target="editBtn"]')
+  if (bearbeiten && !bearbeiten.classList.contains("hidden")) {
+    umschalter.edit()
+  } else {
+    umschalter.save({ preventDefault: () => {} })
+  }
+  return true
 },
 
 // Holt den Edit-Frame für den gegebenen Eintrag vom Server und ersetzt den

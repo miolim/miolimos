@@ -521,6 +521,16 @@ body:not(.has-blade-stack) .topbar-tastenhinweis {
   }
 }
 
+/* #1955 (Hans): Der Titel einer reaktivierten Aufgabe blieb durchgestrichen,
+   bis man die Card neu lud. Das Titelfeld ist `data-turbo-permanent` (#1175,
+   damit ein Broadcast getippten Text nicht überschreibt) — Turbo nimmt es
+   deshalb von jedem Austausch aus, samt seiner Klassen. Der Zustand steht
+   darum am Rahmen (`data-task-done` in tasks/_detail_body), der beim
+   Umschalten ohnehin ersetzt wird, und die Durchstreichung kommt von hier. */
+[data-task-done="true"] .task-titelfeld {
+  @apply text-slate-400 line-through;
+}
+
 /* #1954 (Hans): „Bei Topics ist das Schließen-Kreuz kleiner als bei anderen
    Karten … Ich denke, es liegt an dem Projekt-Icon, das ja nur ein Punkt ist."
    Genau so ist es — gemessen 12×21 statt 20×20.

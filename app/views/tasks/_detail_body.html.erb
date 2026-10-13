@@ -5,7 +5,16 @@
 
     #160: view-tracker stempelt einen actor_view-Datensatz, sobald
     das Detail mindestens 3s angezeigt wurde. %>
+<%# #1955 (Hans): „Wenn man eine Aufgabe reaktiviert, also das Häkchen entfernt,
+    bleibt der Aufgabentitel weiter durchgestrichen, bis man die Aufgabe einmal
+    refreshed." Das Titelfeld ist `data-turbo-permanent` (#1175: sonst
+    überschreibt ein Broadcast getippten Text) — Turbo nimmt es deshalb von
+    jedem Austausch AUS, mitsamt seinen Klassen. Die Durchstreichung hing bis
+    dahin als Klasse am Feld selbst und konnte so nie nachziehen.
+    Der Zustand steht jetzt HIER, am Rahmen, den der Austausch erneuert; die
+    Durchstreichung kommt per CSS daher. Das wirkt auch für Broadcasts. %>
 <div id="task_<%= task.id %>" class="space-y-4"
+     data-task-done="<%= task.done? %>"
      data-controller="view-tracker"
      data-view-tracker-viewable-type-value="Task"
      data-view-tracker-viewable-id-value="<%= task.id %>">

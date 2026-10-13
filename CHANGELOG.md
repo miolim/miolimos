@@ -60,6 +60,14 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Reactivating a task clears the strike-through at once (#1955). Unchecking a
+  task left its title struck through until the card was reloaded. The title
+  field is `data-turbo-permanent` (#1175, so a broadcast cannot overwrite text
+  you are typing), which means Turbo keeps it out of *every* replacement —
+  including its classes, and the strike-through was one of them. The state now
+  lives on the frame that `toggle_done` replaces anyway (`data-task-done`), and
+  the strike-through comes from CSS keyed off it. No JavaScript, and it works
+  for broadcasts too; the protection for text you are typing is untouched.
 - The close cross on topic cards is the same size as everywhere else (#1954).
   Two things were off. The topic card was the only one without the 20 px cross
   in its toolbar — #868 had deliberately left it out because “the topic blade

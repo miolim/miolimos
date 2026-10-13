@@ -55,10 +55,13 @@
             data: { turbo_permanent: true, i18n_key: "tasks.title_label" },
             aria: { label: t("tasks.title_label") },
             rows: 1,
-            class: "w-full text-lg font-semibold bg-transparent border border-transparent rounded px-2 py-1 -mx-2
+            # #1955: Die Durchstreichung steht NICHT mehr hier — das Feld ist
+            # turbo-permanent und wird nie ausgetauscht, die Klasse wäre also
+            # eingefroren. Sie kommt aus dem CSS, abhängig von `data-task-done`
+            # am Rahmen (tasks/_detail_body).
+            class: "task-titelfeld w-full text-lg font-semibold bg-transparent border border-transparent rounded px-2 py-1 -mx-2
                     resize-none overflow-hidden [field-sizing:content]
-                    hover:border-slate-200 focus:border-slate-400 focus:bg-white focus:outline-none
-                    #{'text-slate-400 line-through' if task.done?}",
+                    hover:border-slate-200 focus:border-slate-400 focus:bg-white focus:outline-none",
             onblur: "this.form.requestSubmit()",
             onkeydown: "if (event.key === 'Enter') { event.preventDefault(); this.blur(); } else if (event.key === 'Tab' && !event.shiftKey) { var s=document.getElementById('task_description_#{task.id}'); if (s) { event.preventDefault(); var e=s.querySelector('[data-description-toggle-target=editBtn]'); if (e) e.click(); requestAnimationFrame(function(){ var c=s.querySelector('.cm-content'); if (c) c.focus(); else { var t=s.querySelector('textarea'); if (t) t.focus(); } }); } }" %>
     <% end %>

@@ -1,8 +1,13 @@
 <%# #348 Phase 2 (Hans, 2026-05-24): Topic-Blade-Toolbar oberhalb des Titels.
     #863: Entitäts-Icons (Inbox-Import/Portal/Edit/Löschen) links.
     #868: über das gemeinsame shared/_blade_toolbar; Duplizieren/Reload
-    liefert das Partial. Kein Fokus/Schließen hier (Themen-Blade schließt
-    über den Spine). %>
+    liefert das Partial.
+    #1954 (Hans): „Bei Topics ist das Schließen-Kreuz … kleiner als bei
+    anderen Karten. Bitte genauso groß anzeigen." Gemessen ist das
+    Rücken-Kreuz auf JEDER Karte gleich groß (16 px) — was fehlte, war das
+    Kreuz in der Werkzeugleiste (20 px), das alle anderen Karten tragen.
+    #868 hatte es hier bewusst weggelassen („schließt über den Spine"); genau
+    das macht den Unterschied, den Hans sieht. Jetzt wie überall. %>
 <%# #627 (Hans): Inbox-Import direkt aus dem Topic — gleiches Formular wie der
     Topbar-Quick-Add, aber der Vorgang (und via ProcessorBase auch seine
     Ergebnisse) hängt automatisch an DIESEM Topic. Der Slug ist aus der Zeile
@@ -37,7 +42,7 @@
 <%= render "shared/blade_toolbar",
       uuid: "list:topic:#{topic.slug}",
       toolbar_class: "-mx-3 -mt-3 px-3 pt-2 pb-2 bg-white",
-      focus: false, close: false,
+      focus: false, close: true,
       entity_actions: capture { %>
   <%= render "shared/aufklapp_knopf", knopf: :inbox_import_thema,
         ziel: "topic_inbox_import_#{topic.id}", "aria-label": t("topics.inbox_import_aria"),

@@ -288,4 +288,25 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
       assert I18n.t("topics.tabs.#{key}", locale: :en, default: nil).present?, "en fehlt: #{key}"
     end
   end
+
+  # #1954 (Hans): „Bei Topics ist das Schließen-Kreuz … kleiner als bei anderen
+  # Karten. Bitte genauso groß anzeigen."
+  #
+  # Gemessen: Das Rücken-Kreuz ist auf JEDER Karte 16 px. Was der Themen-Card
+  # fehlte, war das 20-px-Kreuz in der Werkzeugleiste, das alle anderen Karten
+  # tragen — #868 hatte es hier bewusst weggelassen.
+  test "#1954: die Themen-Card traegt das Schliessen-Kreuz der Werkzeugleiste" do
+    topic = create_topic(name: "Kreuzthema")
+    get "/topics/#{topic.slug}/list_card"
+    assert_response :ok
+
+    kreuze = @response.body.scan(/<button[^>]*data-ui-icon="karte_schliessen"[^>]*>/)
+    assert_equal 2, kreuze.size,
+                 "Rücken UND Werkzeugleiste müssen je ein Kreuz tragen: #{kreuze.size}"
+    # Das Rücken-Kreuz öffnet das Menü, das der Werkzeugleiste schließt direkt —
+    # daran sind die beiden auseinanderzuhalten.
+    assert kreuze.any? { |k| k.include?("closeCardMenu") }, "Rücken-Kreuz fehlt"
+    assert kreuze.any? { |k| k.include?("closeCard") && !k.include?("closeCardMenu") },
+           "Kreuz der Werkzeugleiste fehlt"
+  end
 end

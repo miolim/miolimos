@@ -454,6 +454,16 @@ module ActorPreferences
       when "sidebar_layout"
         new_prefs["sidebar_layout"] = sanitize_sidebar_layout(value, new_prefs["sidebar_headings"],
                                                               new_prefs["sidebar_recent_lists"])
+        # #1974 R2: Das Layout entscheidet, welche Listen es GIBT. Wer die
+        # letzte Liste entfernt, schickt gar kein `sidebar_recent_lists` mehr
+        # mit (ein leerer Hash fällt aus den Parametern heraus) — ohne diese
+        # Zeile bliebe ihre Beschreibung als Leiche stehen.
+        gefuehrt = new_prefs["sidebar_layout"].values.flatten
+                     .select { |id| ActorPreferences.sidebar_recent_id?(id) }
+                     .map { |id| ActorPreferences.sidebar_recent_token(id) }
+        if new_prefs["sidebar_recent_lists"].is_a?(Hash)
+          new_prefs["sidebar_recent_lists"] = new_prefs["sidebar_recent_lists"].slice(*gefuehrt)
+        end
       when "sidebar_collapsed_headings"
         # #1612: als kommagetrennter Text (Stimulus) oder Liste (Vorgabe #1500).
         tokens = value.is_a?(String) ? value.split(",") : Array(value)

@@ -17,6 +17,11 @@ class Settings::PreferencesController < Settings::BaseController
       # den Wert auf BEIDEN Schreibwegen still weg.
       :stack_tastenmarken,
       card_widths: {}, sidebar_layout: {}, topbar_layout: {}, sidebar_headings: {},
+      # #1974: die frei angelegten Zuletzt-geöffnet-Listen ({ token => { art,
+      # anzahl } }). Genau der Fall, vor dem der Hinweis oben warnt — ohne
+      # diesen Eintrag legt die Oberfläche eine Liste an, und das Speichern
+      # verwirft sie still. Hans hat es gemeldet, bevor ich es bemerkt habe.
+      sidebar_recent_lists: {},
       # #1851: Kartenarten, die den freien Platz nehmen — eine Liste, kein Hash.
       card_full_width: []
     )

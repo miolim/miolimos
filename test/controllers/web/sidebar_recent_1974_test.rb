@@ -70,4 +70,36 @@ class SidebarRecent1974Test < ActionDispatch::IntegrationTest
     get "/dashboard"
     assert_includes @response.body, thema.name
   end
+
+  # #1974 R2 (Hans): „Der Eintrag wird in den Einstellungen zwar zunächst
+  # erstellt, nach dem Speichern ist er aber wieder weg…"
+  #
+  # Meine ersten Tests riefen `pruefe_vorlieben` DIREKT — sie liefen also am
+  # Formularweg vorbei und blieben grün, während der Controller den Wert still
+  # verwarf (er stand nicht in der Permit-Liste). Genau davor warnt der
+  # Kommentar in settings/preferences_controller seit #1851/#1916. Dieser Test
+  # geht deshalb durch das Formular, nicht am Modell vorbei.
+  test "#1974: eine im Formular angelegte Liste ueberlebt das Speichern" do
+    patch "/settings/preferences", params: { preferences: {
+      sidebar_recent_lists: { "a1b2c3d4" => { "art" => "task", "anzahl" => "4" } },
+      sidebar_layout: { "pinned" => "recent:a1b2c3d4", "scroll" => "", "hidden" => "" }
+    } }
+    @hans.reload
+    assert_equal({ "art" => "task", "anzahl" => 4 }, @hans.pref_sidebar_recent_lists["a1b2c3d4"],
+                 "die Liste muss nach dem Speichern noch da sein")
+    assert_includes @hans.pref_sidebar_layout["pinned"], "recent:a1b2c3d4"
+
+    get "/dashboard"
+    assert_includes @response.body, @task.title, "und in der Leiste erscheinen"
+  end
+
+  test "#1974: das Formular kann eine Liste auch wieder entfernen" do
+    liste_anlegen(art: "task", anzahl: 5)
+    patch "/settings/preferences", params: { preferences: {
+      sidebar_recent_lists: {},
+      sidebar_layout: { "pinned" => "", "scroll" => "", "hidden" => "" }
+    } }
+    @hans.reload
+    assert_empty @hans.pref_sidebar_recent_lists
+  end
 end

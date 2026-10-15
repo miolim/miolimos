@@ -17,7 +17,8 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
-- “Recently opened” became a kind you choose (#1974). The sidebar entry used to
+- “Recently opened” became a kind you choose (#1974, fixed in the same release
+  so that saving actually keeps the list). The sidebar entry used to
   be topics and nothing else; now you can create as many recent lists as you
   like, each with its own kind and length, and place, move or hide them like
   any other entry — the same mechanism as the free headings from #1612

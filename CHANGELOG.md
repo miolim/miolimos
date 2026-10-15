@@ -17,6 +17,17 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- “Recently opened” became a kind you choose (#1974). The sidebar entry used to
+  be topics and nothing else; now you can create as many recent lists as you
+  like, each with its own kind and length, and place, move or hide them like
+  any other entry — the same mechanism as the free headings from #1612
+  (`recent:<token>` in the layout, the details in your preferences). Topics,
+  tasks, knowledge items and sources are on offer; the topic list keeps what
+  makes it special, namely that opening a task of a topic lifts the topic
+  itself. The existing entry keeps working exactly as before. A fork registers
+  its own kinds, but note the prerequisite that the measurement turned up:
+  a card only appears here if it reports its views at all — today that is five
+  card kinds, and real estate is not among them.
 - Task lists can be sorted by last reply (#1934). Sorting by “Updated” only
   ever saw the task itself: measured on production, 59 of 1,555 tasks with
   replies had a reply *newer* than the task's `updated_at`, so a reply does not

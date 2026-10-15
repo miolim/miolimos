@@ -1,0 +1,22 @@
+<%# #1974 (Hans): Eine Zeile einer Zuletzt-geöffnet-Liste für alle Arten außer
+    Themen — die haben mit `_sidebar_recent_topic_row` ihre eigene Zeile mit
+    Farbpunkt und Nächster-Schritt-Markierung (#435/#1861).
+
+    Locals: eintrag (ein Record), art (ZuletztGeoeffnet::Art).
+
+    Die Zeile öffnet die Card im Stapel, nicht die Vollseite — derselbe Weg wie
+    bei den Themen-Zeilen (sidebar_blade_daten). Welche Card-Art und welche
+    Kennung, sagt die Art über `zeile_ziel`. %>
+<% ziel = sidebar_recent_ziel(eintrag) %>
+<div class="flex items-center group-data-[collapsed=true]/sidebar:!pl-0">
+  <%= ui_link :eintrag_in_leiste_oeffnen, ziel[:pfad],
+        title: ziel[:titel],
+        data: sidebar_blade_daten(ziel[:kind], ziel[:id],
+                { action: "click->sidebar#hoverCollapse click->mobile-nav#close" }),
+        class: "flex-1 min-w-0 flex items-center gap-2 px-2 py-1 min-h-7 rounded hover:bg-slate-700" do %>
+    <span class="w-5 flex items-center justify-center shrink-0 text-slate-400">
+      <%= icon art.icon, size: "w-4 h-4" %>
+    </span>
+    <span class="truncate group-data-[collapsed=true]/sidebar:md:hidden"><%= ziel[:titel] %></span>
+  <% end %>
+</div>

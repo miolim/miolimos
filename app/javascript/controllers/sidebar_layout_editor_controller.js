@@ -18,7 +18,13 @@ export default class extends Controller {
     default: Object, labels: Object, icons: Object,
     group:   { type: String, default: "sidebar-layout" },
     // #1612: Texte für freie Überschriften (nur der Sidebar-Editor setzt sie).
-    headingName: String, headingLabel: String, headingRemove: String
+    headingName: String, headingLabel: String, headingRemove: String,
+    // #1974: Verzeichnis der wählbaren Arten + Beschriftungen der Listen-Zeile.
+    recentArten:       { type: Object, default: {} },
+    recentArtLabel:    String,
+    recentAnzahlLabel: String,
+    recentRemove:      String,
+    recentMax:         { type: Number, default: 20 }
   }
 
   connect() {
@@ -92,6 +98,72 @@ export default class extends Controller {
     const input = li.querySelector("input")
     input.focus()
     input.select()
+  }
+
+  // #1974 (Hans): „… dass man eine oder mehrere dieser Zuletzt-geöffnet Listen
+  // erzeugen kann (mit jeweils der Angabe, wie lang die Liste sein soll) und
+  // jeweils auswählen kann, welche Entität angezeigt werden soll."
+  // Derselbe Weg wie bei einer Überschrift — die Zeile trägt nur zwei Felder
+  // statt eines: die Art und die Länge.
+  addRecentList(e) {
+    e.preventDefault()
+    const list = this.listTargets.find((l) => l.dataset.section === "scroll") || this.listTargets[0]
+    if (!list) return
+    const bytes = new Uint8Array(4)
+    crypto.getRandomValues(bytes)
+    const token = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
+    const li = this.buildRecentList(token, Object.keys(this.recentArtenValue)[0], 5)
+    list.prepend(li)
+    this.sync()
+    li.querySelector("select")?.focus()
+  }
+
+  removeRecentList(e) {
+    e.preventDefault()
+    e.currentTarget.closest("[data-item-id]")?.remove()
+    this.sync()
+  }
+
+  // Gleiches Markup wie im Vorlieben-Partial (settings/blades/_preferences).
+  buildRecentList(token, art, anzahl) {
+    const li = document.createElement("li")
+    li.dataset.itemId = `recent:${token}`
+    li.dataset.recent = ""
+    li.className = "flex items-center gap-2 px-2 py-1 rounded border border-dashed border-emerald-300 bg-emerald-50 text-sm cursor-grab select-none"
+    const grip = document.createElement("span")
+    grip.className = "text-slate-400 shrink-0"
+    grip.textContent = "⋮⋮"
+
+    const select = document.createElement("select")
+    select.name = `preferences[sidebar_recent_lists][${token}][art]`
+    select.setAttribute("aria-label", this.recentArtLabelValue)
+    select.className = "flex-1 min-w-0 select-text text-xs bg-transparent border-0 px-0 py-0 focus:outline-none focus:ring-0"
+    Object.entries(this.recentArtenValue).forEach(([schluessel, label]) => {
+      const opt = document.createElement("option")
+      opt.value = schluessel
+      opt.textContent = label
+      if (schluessel === art) opt.selected = true
+      select.appendChild(opt)
+    })
+
+    const zahl = document.createElement("input")
+    zahl.type = "number"
+    zahl.name = `preferences[sidebar_recent_lists][${token}][anzahl]`
+    zahl.value = String(anzahl)
+    zahl.min = "1"
+    zahl.max = String(this.recentMaxValue || 20)
+    zahl.setAttribute("aria-label", this.recentAnzahlLabelValue)
+    zahl.className = "w-12 shrink-0 select-text text-xs bg-transparent border-0 px-0 py-0 text-right focus:outline-none focus:ring-0"
+
+    const remove = document.createElement("button")
+    remove.type = "button"
+    remove.dataset.action = "sidebar-layout-editor#removeRecentList"
+    remove.title = this.recentRemoveValue
+    remove.setAttribute("aria-label", this.recentRemoveValue)
+    remove.className = "shrink-0 text-slate-400 hover:text-rose-600 cursor-pointer bg-transparent border-0 px-1"
+    remove.textContent = "×"
+    li.append(grip, select, zahl, remove)
+    return li
   }
 
   removeHeading(e) {

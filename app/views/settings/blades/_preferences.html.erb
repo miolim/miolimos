@@ -149,13 +149,23 @@
              data-sidebar-layout-editor-icons-value="<%= sidebar_item_icons_svg.to_json %>"
              data-sidebar-layout-editor-heading-name-value="<%= t("preferences.sidebar_heading_default") %>"
              data-sidebar-layout-editor-heading-label-value="<%= t("preferences.sidebar_heading_name") %>"
-             data-sidebar-layout-editor-heading-remove-value="<%= t("preferences.sidebar_heading_remove") %>">
+             data-sidebar-layout-editor-heading-remove-value="<%= t("preferences.sidebar_heading_remove") %>"
+             <%# #1974: Verzeichnis der wählbaren Arten — dieselbe Quelle wie die Leiste. %>
+             data-sidebar-layout-editor-recent-arten-value="<%= ZuletztGeoeffnet.arten.transform_values { |a| t(a.label_key) }.to_json %>"
+             data-sidebar-layout-editor-recent-art-label-value="<%= t("preferences.sidebar_recent_art") %>"
+             data-sidebar-layout-editor-recent-anzahl-label-value="<%= t("preferences.sidebar_recent_anzahl") %>"
+             data-sidebar-layout-editor-recent-remove-value="<%= t("preferences.sidebar_recent_remove") %>"
+             data-sidebar-layout-editor-recent-max-value="<%= ActorPreferences::SIDEBAR_RECENT_MAX %>">
       <div class="flex items-center justify-between mb-1">
         <h2 class="text-sm font-semibold text-slate-900"><%= t("preferences.sidebar_layout_title") %></h2>
         <div class="flex items-center gap-3">
           <%# #1612 (Hans): freie Überschriften für die Sidebar. %>
           <%= ui_button :sidebar_ueberschrift_hinzufuegen,
                 data: { action: "sidebar-layout-editor#addHeading" },
+                class: "text-xs text-emerald-700 hover:text-emerald-900 underline cursor-pointer" %>
+          <%# #1974: beliebig viele Zuletzt-geöffnet-Listen, je mit Art und Länge. %>
+          <%= ui_button :sidebar_zuletzt_liste_hinzufuegen,
+                data: { action: "sidebar-layout-editor#addRecentList" },
                 class: "text-xs text-emerald-700 hover:text-emerald-900 underline cursor-pointer" %>
           <%= ui_button :sidebar_layout_zuruecksetzen,
                 data: { action: "sidebar-layout-editor#reset" },
@@ -165,6 +175,7 @@
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.sidebar_layout_help") %></p>
       <% layout = current_actor.pref_sidebar_layout %>
       <% headings = current_actor.pref_sidebar_headings %>
+      <% recent_lists = current_actor.pref_sidebar_recent_lists %>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <% [["pinned", t("preferences.sidebar_layout_pinned")],
             ["scroll", t("preferences.sidebar_layout_scroll")],
@@ -174,7 +185,31 @@
             <ul data-sidebar-layout-editor-target="list" data-section="<%= section %>"
                 class="min-h-16 rounded border border-slate-200 bg-slate-50 p-1 flex flex-col gap-1">
               <% layout[section].each do |item_id| %>
-                <% if ActorPreferences.sidebar_heading_id?(item_id) %>
+                <% if ActorPreferences.sidebar_recent_id?(item_id) %>
+                <%# #1974: Zuletzt-geöffnet-Liste — Art und Länge direkt hier
+                    einstellbar, × entfernt sie. Gleiches Markup baut
+                    sidebar-layout-editor#buildRecentList. %>
+                <% token = ActorPreferences.sidebar_recent_token(item_id) %>
+                <% liste = recent_lists[token] %>
+                <li data-item-id="<%= item_id %>" data-recent
+                    class="flex items-center gap-2 px-2 py-1 rounded border border-dashed border-emerald-300 bg-emerald-50 text-sm cursor-grab select-none">
+                  <span class="text-slate-400 shrink-0">⋮⋮</span>
+                  <select name="preferences[sidebar_recent_lists][<%= token %>][art]"
+                          aria-label="<%= t("preferences.sidebar_recent_art") %>"
+                          class="flex-1 min-w-0 select-text text-xs bg-transparent border-0 px-0 py-0 focus:outline-none focus:ring-0">
+                    <% ZuletztGeoeffnet.arten.each do |schluessel, beschreibung| %>
+                      <option value="<%= schluessel %>" <%= "selected" if liste["art"] == schluessel %>><%= t(beschreibung.label_key) %></option>
+                    <% end %>
+                  </select>
+                  <input type="number" name="preferences[sidebar_recent_lists][<%= token %>][anzahl]"
+                         value="<%= liste["anzahl"] %>" min="1" max="<%= ActorPreferences::SIDEBAR_RECENT_MAX %>"
+                         aria-label="<%= t("preferences.sidebar_recent_anzahl") %>"
+                         class="w-12 shrink-0 select-text text-xs bg-transparent border-0 px-0 py-0 text-right focus:outline-none focus:ring-0">
+                  <%= ui_button :sidebar_zuletzt_liste_entfernen, size: "w-3.5 h-3.5",
+                        data: { action: "sidebar-layout-editor#removeRecentList" },
+                        class: "shrink-0 text-slate-400 hover:text-rose-600 cursor-pointer bg-transparent border-0 px-1" %>
+                </li>
+              <% elsif ActorPreferences.sidebar_heading_id?(item_id) %>
                   <%# #1612: Überschrift — Name direkt editierbar, × entfernt sie.
                       Gleiches Markup baut sidebar-layout-editor#buildHeading. %>
                   <% token = ActorPreferences.sidebar_heading_token(item_id) %>

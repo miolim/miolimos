@@ -164,6 +164,30 @@ module ApplicationHelper
     daten
   end
 
+  # #1974 (Hans): Wohin zeigt die Zeile einer Zuletzt-geöffnet-Liste? Titel,
+  # Adresse und die Card-Art für den Stapel. Themen haben ihre eigene Zeile
+  # (#435), hier stehen die übrigen Arten.
+  #
+  # Die Card-Arten sind dieselben Kennungen, die der Stapel kennt
+  # (lib/blade_stack_routes) — eine zweite Tabelle wäre die Fehlerklasse aus
+  # #563. Eine unbekannte Art fällt auf einen gewöhnlichen Link zurück, statt
+  # die Leiste zu zerreißen.
+  def sidebar_recent_ziel(eintrag)
+    case eintrag
+    when Task
+      { titel: eintrag.title.to_s, pfad: task_path(eintrag), kind: "task", id: eintrag.id }
+    when KnowledgeItem
+      { titel: eintrag.title.to_s, pfad: knowledge_item_path(eintrag.uuid), kind: "ki", id: eintrag.uuid }
+    when Source
+      { titel: eintrag.title.presence || eintrag.slug.to_s, pfad: source_path(eintrag.slug),
+        kind: "source", id: eintrag.slug }
+    when Awaiting
+      { titel: eintrag.title.to_s, pfad: awaiting_path(eintrag), kind: "awaiting", id: eintrag.id }
+    else
+      { titel: eintrag.try(:title).to_s.presence || eintrag.to_s, pfad: "#", kind: nil, id: nil }
+    end
+  end
+
   # #846: Anzeige-Label je Sidebar-Eintrag-ID. Einzige Label-Quelle —
   # sowohl der Sidebar-Render (sidebar_item) als auch der Vorlieben-Editor
   # nutzen sie, damit die Bezeichnungen konsistent bleiben.
@@ -282,6 +306,16 @@ module ApplicationHelper
   # damit Bereichszuordnung + Reihenfolge aus den Vorlieben (pref_sidebar_layout)
   # getrieben werden koennen. Unbekannte IDs => "" (robust gegen alte Layouts).
   def sidebar_item(id)
+    # #1974: eine frei angelegte Zuletzt-geöffnet-Liste — Art und Länge stehen
+    # in den Vorlieben, der Rest ist für die Leiste ein Eintrag wie jeder andere.
+    if ActorPreferences.sidebar_recent_id?(id)
+      token = ActorPreferences.sidebar_recent_token(id)
+      liste = current_actor&.pref_sidebar_recent_lists&.dig(token)
+      return "" unless liste
+
+      return render("shared/sidebar_recent_list", art: liste["art"], anzahl: liste["anzahl"])
+    end
+
     ic = sidebar_item_icon(id)
     path = sidebar_item_path(id)
     case id.to_s

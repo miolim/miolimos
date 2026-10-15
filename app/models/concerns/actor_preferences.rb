@@ -233,6 +233,40 @@ module ActorPreferences
   def self.sidebar_heading_id?(id)    = id.to_s.start_with?(SIDEBAR_HEADING_PREFIX)
   def self.sidebar_heading_token(id)  = id.to_s.delete_prefix(SIDEBAR_HEADING_PREFIX)
 
+  # #1974 (Hans): „… dass man eine oder mehrere dieser Zuletzt-geöffnet Listen
+  # erzeugen kann (mit jeweils der Angabe, wie lang die Liste sein soll) und
+  # jeweils auswählen kann, welche Entität angezeigt werden soll."
+  #
+  # Dasselbe Muster wie die Überschriften: ein Layout-Eintrag `recent:<token>`,
+  # die Einzelheiten in einer eigenen Vorliebe. Damit erbt die Liste alles, was
+  # das Layout kann — ziehen, verschieben, ausblenden.
+  #
+  # Der alte Eintrag `recent_topics` bleibt, was er ist: die Themen-Liste mit
+  # der Länge aus `sidebar_recent_topics_count`. Für niemanden ändert sich
+  # etwas, und beide Wege laufen durch dieselbe Darstellung.
+  SIDEBAR_RECENT_PREFIX = "recent:".freeze
+  SIDEBAR_RECENT_TOKEN  = /\A[0-9a-f]{8}\z/
+  SIDEBAR_RECENT_MAX    = 20
+
+  def self.sidebar_recent_id?(id)   = id.to_s.start_with?(SIDEBAR_RECENT_PREFIX)
+  def self.sidebar_recent_token(id) = id.to_s.delete_prefix(SIDEBAR_RECENT_PREFIX)
+
+  # { token => { "art" => "task", "anzahl" => 5 } } — nur gültige Tokens mit
+  # einer Art, die es im Verzeichnis gibt.
+  def pref_sidebar_recent_lists
+    raw = preferences["sidebar_recent_lists"]
+    return {} unless raw.is_a?(Hash)
+
+    raw.each_with_object({}) do |(token, wert), h|
+      t = token.to_s
+      next unless t.match?(SIDEBAR_RECENT_TOKEN)
+      art = (wert.is_a?(Hash) ? (wert["art"] || wert[:art]) : nil).to_s
+      next unless ZuletztGeoeffnet.kennt?(art)
+      anzahl = (wert.is_a?(Hash) ? (wert["anzahl"] || wert[:anzahl]) : nil).to_i
+      h[t] = { "art" => art, "anzahl" => anzahl.clamp(1, SIDEBAR_RECENT_MAX) }
+    end
+  end
+
   # { token => Name } — nur gültige Tokens mit nicht-leerem Namen.
   def pref_sidebar_headings
     raw = preferences["sidebar_headings"]
@@ -286,11 +320,12 @@ module ActorPreferences
     placed = {}
     result = { "pinned" => [], "scroll" => [], "hidden" => [] }
     headings = pref_sidebar_headings   # #1612
+    recent   = pref_sidebar_recent_lists   # #1974
     if saved.is_a?(Hash)
       SIDEBAR_SECTIONS.each do |sec|
         Array(saved[sec]).each do |raw_id|
           id = raw_id.to_s
-          next unless sidebar_layout_id?(id, headings)
+          next unless sidebar_layout_id?(id, headings, recent)
           next if placed[id]
           result[sec] << id
           placed[id] = true
@@ -383,6 +418,12 @@ module ActorPreferences
       roh = updates["sidebar_headings"] || updates[:sidebar_headings]
       new_prefs["sidebar_headings"] = sanitize_sidebar_headings(roh)
     end
+    # #1974: dieselbe Reihenfolge-Frage wie bei den Überschriften — das Layout
+    # darf nur Listen führen, deren Beschreibung es gibt.
+    if schluessel.include?("sidebar_recent_lists")
+      roh = updates["sidebar_recent_lists"] || updates[:sidebar_recent_lists]
+      new_prefs["sidebar_recent_lists"] = sanitize_sidebar_recent_lists(roh)
+    end
     updates.each do |key, value|
       case key.to_s
       when "card_widths"
@@ -411,7 +452,8 @@ module ActorPreferences
       when "sidebar_recent_topics_count"
         new_prefs["sidebar_recent_topics_count"] = value.to_i.clamp(0, SIDEBAR_RECENT_TOPICS_MAX)
       when "sidebar_layout"
-        new_prefs["sidebar_layout"] = sanitize_sidebar_layout(value, new_prefs["sidebar_headings"])
+        new_prefs["sidebar_layout"] = sanitize_sidebar_layout(value, new_prefs["sidebar_headings"],
+                                                              new_prefs["sidebar_recent_lists"])
       when "sidebar_collapsed_headings"
         # #1612: als kommagetrennter Text (Stimulus) oder Liste (Vorgabe #1500).
         tokens = value.is_a?(String) ? value.split(",") : Array(value)
@@ -461,8 +503,14 @@ module ActorPreferences
   # Ort liegen). Reihenfolge = Eingabe-Reihenfolge. Fehlende IDs werden beim
   # Auslesen (pref_sidebar_layout) automatisch ergaenzt, hier NICHT.
   # #1612: Layout-ID gültig = fester Eintrag ODER Überschrift mit Namen.
-  def sidebar_layout_id?(id, headings)
+  def sidebar_layout_id?(id, headings, recent_lists = nil)
     return true if SIDEBAR_ITEM_IDS.include?(id)
+    # #1974: eine Zuletzt-geöffnet-Liste gilt, solange es ihre Beschreibung gibt
+    # — dieselbe Regel wie bei einer Überschrift ohne Namen.
+    if ActorPreferences.sidebar_recent_id?(id)
+      return (recent_lists || pref_sidebar_recent_lists)
+               .key?(ActorPreferences.sidebar_recent_token(id))
+    end
     return false unless ActorPreferences.sidebar_heading_id?(id)
 
     (headings || {}).key?(ActorPreferences.sidebar_heading_token(id))
@@ -479,7 +527,21 @@ module ActorPreferences
     end
   end
 
-  def sanitize_sidebar_layout(value, headings = nil)
+  # #1974: { token => { art, anzahl } } aus dem Formular. Unbekannte Arten und
+  # kaputte Tokens fallen weg; die Länge wird in die erlaubte Spanne gezogen.
+  def sanitize_sidebar_recent_lists(value)
+    src = value.respond_to?(:to_h) ? value.to_h : {}
+    src.each_with_object({}) do |(token, wert), h|
+      t = token.to_s
+      next unless t.match?(SIDEBAR_RECENT_TOKEN)
+      art = (wert.respond_to?(:[]) ? (wert["art"] || wert[:art]) : nil).to_s
+      next unless ZuletztGeoeffnet.kennt?(art)
+      anzahl = (wert.respond_to?(:[]) ? (wert["anzahl"] || wert[:anzahl]) : nil).to_i
+      h[t] = { "art" => art, "anzahl" => anzahl.clamp(1, SIDEBAR_RECENT_MAX) }
+    end
+  end
+
+  def sanitize_sidebar_layout(value, headings = nil, recent_lists = nil)
     src    = value.respond_to?(:to_h) ? value.to_h : {}
     seen   = {}
     layout = { "pinned" => [], "scroll" => [], "hidden" => [] }
@@ -488,7 +550,7 @@ module ActorPreferences
       ids = raw.is_a?(String) ? raw.split(",") : Array(raw)
       ids.each do |raw_id|
         id = raw_id.to_s.strip
-        next unless sidebar_layout_id?(id, headings)
+        next unless sidebar_layout_id?(id, headings, recent_lists)
         next if seen[id]
         layout[sec] << id
         seen[id] = true

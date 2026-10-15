@@ -702,6 +702,10 @@ sidebar_gruppe_klappen:
 thema_in_leiste_oeffnen:
   label: nav.topics
 
+# #1974: Zeile einer Zuletzt-geöffnet-Liste (Aufgabe, Wissenseintrag, Quelle …).
+eintrag_in_leiste_oeffnen:
+  label: shared.sidebar.recently_opened
+
 # ── Rechnungen (#1672 Etappe 10) ─────────────────────────────────────────
 rechnung_vorschau:
   icon: external_link
@@ -830,6 +834,12 @@ zweitfaktor_einschalten:
   label: settings.two_factor.enable
 sidebar_ueberschrift_hinzufuegen:
   label: preferences.sidebar_heading_add
+# #1974: frei anlegbare Zuletzt-geöffnet-Listen
+sidebar_zuletzt_liste_hinzufuegen:
+  label: preferences.sidebar_recent_add
+sidebar_zuletzt_liste_entfernen:
+  icon: x
+  label: preferences.sidebar_recent_remove
 sidebar_layout_zuruecksetzen:
   label: preferences.sidebar_layout_reset
 topbar_layout_zuruecksetzen:

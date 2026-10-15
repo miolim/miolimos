@@ -1743,6 +1743,16 @@ de:
     sidebar_heading_default: "Neue Überschrift"
     sidebar_heading_name:    "Name der Überschrift"
     sidebar_heading_remove:  "Überschrift entfernen"
+    # #1974: frei anlegbare Zuletzt-geöffnet-Listen
+    sidebar_recent_add:      "Zuletzt-Liste hinzufügen"
+    sidebar_recent_remove:   "Liste entfernen"
+    sidebar_recent_art:      "Art"
+    sidebar_recent_anzahl:   "Länge"
+    recent_arten:
+      topic:     "Themen"
+      task:      "Aufgaben"
+      knowledge: "Wissenseinträge"
+      source:    "Quellen"
     topbar_layout_title: "Kopfleiste"
     topbar_layout_help:  "Welche Icons in welcher Zone der Kopfleiste erscheinen und in welcher Reihenfolge. Per Ziehen zwischen den Spalten verschieben und innerhalb sortieren. „Ausgeblendet“ erscheint gar nicht. Suche, Name und Abmelden bleiben immer sichtbar."
     topbar_layout_left:  "Links (nach der Suche)"

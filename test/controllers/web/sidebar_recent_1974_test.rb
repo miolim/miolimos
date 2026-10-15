@@ -1,0 +1,73 @@
+require "test_helper"
+
+# #1974 (Hans): Eine angelegte Zuletzt-geöffnet-Liste muss in der Leiste
+# erscheinen — und in den Einstellungen mit Art und Länge einstellbar sein.
+class SidebarRecent1974Test < ActionDispatch::IntegrationTest
+  setup do
+    @hans = HumanActor.create!(name: "Hans", email: "hans-1974-#{SecureRandom.hex(3)}@t.local",
+                               password: "secretsecret", role: :admin)
+    %w[Task Topic Actor KnowledgeItem Source].each { |r| grant(@hans, r, %w[read create update delete]) }
+    post "/login", params: { email: @hans.email, password: "secretsecret" }
+
+    @task = Task.create!(title: "Zuletzt angesehene Aufgabe", creator: @hans, status: :open)
+    ActorView.create!(actor: @hans, viewable_type: "Task", viewable_id: @task.id.to_s,
+                      viewed_at: 10.minutes.ago, duration_ms: 5000)
+  end
+
+  def liste_anlegen(art:, anzahl:, token: "a1b2c3d4")
+    @hans.pruefe_vorlieben(
+      "sidebar_recent_lists" => { token => { "art" => art, "anzahl" => anzahl } },
+      "sidebar_layout" => { "pinned" => "recent:#{token}", "scroll" => "", "hidden" => "" }
+    )
+    @hans.save!
+  end
+
+  test "#1974: die Leiste zeigt die zuletzt geoeffneten Aufgaben" do
+    liste_anlegen(art: "task", anzahl: 5)
+    get "/dashboard"
+    assert_response :success
+    assert_includes @response.body, @task.title
+    assert_match(/data-blade-link-kind-value="task"/, @response.body,
+                 "die Zeile oeffnet die Card im Stapel")
+  end
+
+  test "#1974: ohne Aufrufe rendert die Liste nichts" do
+    ActorView.where(actor: @hans).delete_all
+    liste_anlegen(art: "task", anzahl: 5)
+    get "/dashboard"
+    assert_response :success
+    assert_not_includes @response.body, @task.title
+  end
+
+  # Eine Liste, deren Beschreibung fehlt, darf die Leiste nicht zerreißen.
+  test "#1974: ein Eintrag ohne Beschreibung wird einfach nicht gezeigt" do
+    @hans.pruefe_vorlieben("sidebar_layout" => { "pinned" => "recent:ffffffff", "scroll" => "", "hidden" => "" })
+    @hans.save!
+    get "/dashboard"
+    assert_response :success
+  end
+
+  test "#1974: die Einstellungen bieten Art und Laenge an" do
+    liste_anlegen(art: "source", anzahl: 7)
+    # Die Vorlieben sind ein eigenes Blade, nicht die Settings-Seite selbst.
+    get "/settings/blade/preferences"
+    assert_response :success
+    assert_match(/name="preferences\[sidebar_recent_lists\]\[a1b2c3d4\]\[art\]"/, @response.body)
+    assert_match(/name="preferences\[sidebar_recent_lists\]\[a1b2c3d4\]\[anzahl\]"[^>]*value="7"/, @response.body)
+    # Alle Arten stehen zur Wahl.
+    ZuletztGeoeffnet.schluessel.each do |art|
+      assert_match(/<option value="#{art}"/, @response.body, "Art #{art} fehlt in der Auswahl")
+    end
+  end
+
+  # Der alte Eintrag bleibt, was er war — für niemanden ändert sich etwas.
+  test "#1974: der bisherige Themen-Eintrag funktioniert unveraendert" do
+    thema = create_topic(creator: @hans, name: "Altes Thema")
+    ActorView.create!(actor: @hans, viewable_type: "Topic", viewable_id: thema.id.to_s,
+                      viewed_at: 5.minutes.ago, duration_ms: 5000)
+    @hans.pruefe_vorlieben("sidebar_layout" => { "pinned" => "recent_topics", "scroll" => "", "hidden" => "" })
+    @hans.save!
+    get "/dashboard"
+    assert_includes @response.body, thema.name
+  end
+end

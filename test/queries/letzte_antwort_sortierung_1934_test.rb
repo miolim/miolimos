@@ -75,14 +75,16 @@ class LetzteAntwortSortierung1934Test < ActiveSupport::TestCase
   end
 
   # #563-Fehlerklasse: Zwei Stellen sortieren Aufgaben — TaskQuery (Hauptliste)
-  # und TopicListLoading (Themen-Reiter). Beide muessen denselben Ausdruck
-  # benutzen, sonst sortiert derselbe Knopf an zwei Orten verschieden.
+  # und der Themen-Reiter. Beide muessen denselben Ausdruck benutzen, sonst
+  # sortiert derselbe Knopf an zwei Orten verschieden.
+  #
+  # #1853: Die Reiter-Sortierung steht jetzt in TopicTasksState (vorher in
+  # TopicListLoading) — sie wird dort auch vom Stapel-Restore-Pfad gebraucht,
+  # der ohne Controller rendert. Der Waechter zieht mit; dass er beim Umzug
+  # angeschlagen hat, ist genau sein Zweck.
   test "#1934: beide Sortierstellen nutzen denselben Ausdruck" do
-    quellen = {
-      "app/queries/task_query.rb" => File.read(Rails.root.join("app/queries/task_query.rb")),
-      "app/controllers/concerns/topic_list_loading.rb" =>
-        File.read(Rails.root.join("app/controllers/concerns/topic_list_loading.rb"))
-    }
+    quellen = %w[app/queries/task_query.rb app/queries/topic_tasks_state.rb]
+                .to_h { |pfad| [pfad, File.read(Rails.root.join(pfad))] }
     quellen.each do |pfad, inhalt|
       assert_match(/when "last_reply"/, inhalt, "#{pfad} kennt die Sortierung nicht")
       assert_match(/Task\.letzte_antwort_sql/, inhalt,

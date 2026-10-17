@@ -1,5 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
-import { zeileSichtbar } from "../lib/listen_filter.js"
+// Bare Specifier, kein relativer Pfad: Die Importmap pinnt app/javascript/lib
+// `under: "lib"` (config/importmap.rb). Ein „../lib/…" steht in keiner
+// Importmap, der Browser findet das Modul nicht — und dann laedt der GANZE
+// Controller nicht, samt Suchfeld. Der Systemtest zu #1853 hat genau das
+// gefunden; im node-Test fiel es nicht auf, der importiert nach Dateipfad.
+import { zeileSichtbar } from "lib/listen_filter"
 
 // #306 (Hans): Schlankes Listen-Suchfeld. Tippt der User, werden Rows
 // im benannten Item-Selector ausgeblendet, deren sichtbarer Text die

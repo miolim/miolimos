@@ -18,7 +18,11 @@
                     Kommunikation/Diskussion vorerst leer)
       controls:     html_safe — rechtsbündige Steuer-Icons (optional;
                     #484: nur einblenden, wo die Operation existiert)
-      empty:        Bool — ob ein „keine Treffer"-Target gerendert wird %>
+      empty:        Bool — ob ein „keine Treffer"-Target gerendert wird
+      stack_only:   Bool — #1853: Liste auf die Zeilen beschränken, deren Card
+                    gerade im Stapel offen ist (list-search blendet die
+                    übrigen aus; die Zeilen sagen per data-stack-uuid, zu
+                    welcher Card sie gehören) %>
 <%
   total        = local_assigns.fetch(:total, local_assigns[:count])
   row_selector = local_assigns.fetch(:row_selector, "li")
@@ -30,7 +34,8 @@
 %>
 <section class="bg-white rounded border border-slate-200 overflow-visible"
          data-controller="<%= section_controllers %>"
-         data-list-search-selector-value="<%= row_selector %>">
+         data-list-search-selector-value="<%= row_selector %>"
+         <% if local_assigns[:stack_only] %>data-list-search-stack-only-value="true"<% end %>>
   <%# 1) Sticky Quick-Add-Zeile. #484 (Hans, 2026-06-03): NUR section-breit
       (kein -mx-3 mehr — das machte die Zeile breiter als die Liste). Bleibt
       sticky am Scroll-Container-Top. %>

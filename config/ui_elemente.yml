@@ -1226,6 +1226,8 @@ thema_zuweisung_umschalten:
   label: tasks.assignee_mine
 thema_status_umschalten:
   label: tasks.status.open
+thema_stapel_umschalten:
+  label: tasks.stack_only_all
 thema_speichern:
   label: actions.save
 thema_abbrechen:

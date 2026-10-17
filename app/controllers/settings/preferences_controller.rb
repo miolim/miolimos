@@ -23,7 +23,13 @@ class Settings::PreferencesController < Settings::BaseController
       # verwirft sie still. Hans hat es gemeldet, bevor ich es bemerkt habe.
       sidebar_recent_lists: {},
       # #1851: Kartenarten, die den freien Platz nehmen — eine Liste, kein Hash.
-      card_full_width: []
+      card_full_width: [],
+      # #1853: gemerkte Listen-Einstellungen pro Karte ({ karte => { param =>
+      # wert } }). Geschrieben wird sie vom Listen-Lader, nicht von diesem
+      # Formular — der Eintrag steht hier, weil beide Schreibwege durch
+      # `pruefe_vorlieben` laufen (Vorgabe für neue Nutzer, #1500) und ein
+      # fehlender Eintrag den Wert still verwirft (der Hinweis oben).
+      listen_einstellungen: {}
     )
     # #768 (Hans): "Das bin ich" — Selbst-KI ist eine DB-Spalte, keine
     # Preference. Titel → Person-KI auflösen (leer = Verknüpfung lösen).

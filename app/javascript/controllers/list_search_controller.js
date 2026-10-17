@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { zeileSichtbar } from "../lib/listen_filter.js"
 
 // #306 (Hans): Schlankes Listen-Suchfeld. Tippt der User, werden Rows
 // im benannten Item-Selector ausgeblendet, deren sichtbarer Text die
@@ -21,18 +22,66 @@ import { Controller } from "@hotwired/stimulus"
 //
 // `selector` ist optional (default `li`). `empty` ist optional;
 // wird angezeigt, wenn die Filterung alle Rows versteckt.
+// #1853 Punkt 2 (Hans): „ein weiterer Toggle-Button, der zwischen ‚Alle' und
+// ‚Stack' umschaltet. Mit Stack sieht man nur die Aufgaben, die im Stack sind."
+//
+// Das gehoert hierher und nicht auf den Server: Welche Cards offen sind, weiss
+// nur der Browser — der Server kennt den Stapel erst, wenn ihm jemand die Liste
+// schickt. Derselbe Schnitt wie beim Highlight-Filter (#782).
+//
+// Der MODUS kommt dagegen vom Server (`stack-only`-Value), damit er wie die
+// anderen Umschalter einen Card-Neuaufbau und einen Stapel-Wechsel uebersteht.
+// Zeilen sagen per `data-stack-uuid`, zu welcher Card sie gehoeren; eine Zeile
+// ohne das Attribut ist von diesem Modus nicht betroffen.
 export default class extends Controller {
   static targets = ["input", "empty", "count"]
-  static values  = { selector: { type: String, default: "li" }, debounce: { type: Number, default: 120 } }
+  static values  = {
+    selector: { type: String, default: "li" },
+    debounce: { type: Number, default: 120 },
+    stackOnly: { type: Boolean, default: false }
+  }
 
   connect() {
     this._timer = null
-    // #484 (Hans, 2026-06-03): initialen „angezeigt"-Zaehler setzen.
-    if (this.hasCountTarget) this._updateCount()
+    if (this.stackOnlyValue) {
+      // Oeffnet oder schliesst jemand eine Card, aendert sich die Auswahl.
+      this._beobachteStapel()
+      this._apply()
+    } else if (this.hasCountTarget) {
+      // #484 (Hans, 2026-06-03): initialen „angezeigt"-Zaehler setzen.
+      this._updateCount()
+    }
   }
 
   disconnect() {
     if (this._timer) clearTimeout(this._timer)
+    this._stapelBeobachter?.disconnect()
+  }
+
+  _beobachteStapel() {
+    const stapel = this.element.closest('[data-controller~="blade-stack"]')
+    if (!stapel || typeof MutationObserver === "undefined") return
+    this._stapelBeobachter = new MutationObserver(() => {
+      if (this._stapelTimer) clearTimeout(this._stapelTimer)
+      this._stapelTimer = setTimeout(() => this._apply(), 50)
+    })
+    this._stapelBeobachter.observe(stapel, { childList: true, subtree: true })
+  }
+
+  // Kennungen der offenen Cards. Ueber den blade-stack-Controller, wenn er
+  // erreichbar ist — sonst direkt aus dem DOM, damit der Modus auch in einer
+  // Card ohne Stapel (Vollansicht) nicht die ganze Liste leert.
+  _offeneKennungen() {
+    const stapel = this.element.closest('[data-controller~="blade-stack"]')
+    if (!stapel) return null
+    return new Set(Array.from(stapel.querySelectorAll(".stack-card[data-uuid]"))
+      .map(el => el.dataset.uuid))
+  }
+
+  // Die Entscheidung je Zeile steht als reine Funktion in lib/listen_filter.
+  _sichtbar(row, q, offene) {
+    return zeileSichtbar({ text: row.textContent || "", kennung: row.dataset.stackUuid || null },
+                         { q, nurStapel: this.stackOnlyValue, offene })
   }
 
   filter() {
@@ -56,31 +105,29 @@ export default class extends Controller {
     }
 
     const rows = this.element.querySelectorAll(this.selectorValue)
+    // #1853: EINMAL je Durchlauf lesen, nicht je Zeile.
+    const offene = this.stackOnlyValue ? this._offeneKennungen() : null
     let visible = 0
     rows.forEach(row => {
-      if (!q) {
-        row.classList.remove("list-search-hidden")
-        if (!row.classList.contains("hidden")) visible++   // #599
-      } else {
-        const txt = (row.textContent || "").toLowerCase()
-        const match = txt.includes(q)
-        row.classList.toggle("list-search-hidden", !match)
-        // #599: Zeilen, die ein anderer Filter (content-filter) versteckt,
-        // zaehlen nicht als angezeigt.
-        if (match && !row.classList.contains("hidden")) {
-          visible++
-          // Bei einem Klick auf eine Trefferzeile soll der erweiterte
-          // Zustand der Disclosures bestehen bleiben (Hans-Spec): wir
-          // verwerfen den Snapshot.
-          if (!row.dataset.listSearchClickBound) {
-            row.dataset.listSearchClickBound = "1"
-            row.addEventListener("click", () => { this._disclosureSnapshot = null })
-          }
+      const match = this._sichtbar(row, q, offene)
+      row.classList.toggle("list-search-hidden", !match)
+      // #599: Zeilen, die ein anderer Filter (content-filter) versteckt,
+      // zaehlen nicht als angezeigt.
+      if (match && !row.classList.contains("hidden")) {
+        visible++
+        // Bei einem Klick auf eine Trefferzeile soll der erweiterte
+        // Zustand der Disclosures bestehen bleiben (Hans-Spec): wir
+        // verwerfen den Snapshot.
+        if (q && !row.dataset.listSearchClickBound) {
+          row.dataset.listSearchClickBound = "1"
+          row.addEventListener("click", () => { this._disclosureSnapshot = null })
         }
       }
     })
     if (this.hasEmptyTarget) {
-      this.emptyTarget.classList.toggle("hidden", visible > 0 || !q)
+      // #1853: „keine Treffer" gilt auch, wenn der Stapel-Modus alles
+      // ausblendet — ohne Suchbegriff staende sonst eine leere Liste ohne Wort.
+      this.emptyTarget.classList.toggle("hidden", visible > 0 || (!q && !this.stackOnlyValue))
     }
     // #484 (Hans, 2026-06-03): „angezeigt"-Zaehler live aktualisieren.
     if (this.hasCountTarget) this.countTarget.textContent = visible

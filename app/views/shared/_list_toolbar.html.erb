@@ -60,9 +60,16 @@
   # Durchreiche-Zustände bleiben stehen. Vorher wurde die Query an `path`
   # angehängt, was bei einem Pfad mit eigener Query ein zweites „?" ergab
   # (und seit #1853 bringt der Aufgaben-Reiter immer eine mit).
+  # #1853: Die Filternamen reisen AUSDRÜCKLICH LEER mit. Vorher fehlten sie
+  # einfach — das hieß „leer" nur, solange der Server ohne Angabe nichts
+  # filterte. Seit eine gemerkte Einstellung einspringt, wo ein Parameter
+  # fehlt, würde Weglassen den alten Filter zurückholen: Zurücksetzen hätte
+  # nichts zurückgesetzt. Darum sind sie hier Teil der Aussage.
+  reset_leer = Array(filter_fields).to_h { |f| [f[:name], ""] }
   reset_ziel = URI.parse(path)
   reset_ziel.query = { group: current_group, sort: current_sort, dir: current_dir }
-                     .merge(hidden_params).compact_blank.to_query.presence
+                     .merge(hidden_params).compact_blank
+                     .merge(reset_leer).to_query.presence
   reset_pfad = reset_ziel.to_s
   # Im Reiter lädt der Link die Card in place nach — als normale Navigation
   # riss er den ganzen Stapel auf.

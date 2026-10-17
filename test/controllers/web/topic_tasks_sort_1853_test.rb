@@ -114,10 +114,14 @@ class TopicTasksSort1853Test < ActionDispatch::IntegrationTest
     get "/topics/#{@topic.slug}/list_card",
         params: { tab: "tasks", sort: "title", priority: "high", task_status: "all" }
     links = @response.body.scan(/href="([^"]*list_card[^"]*)"/).flatten
-    reset = links.find { |l| l.include?("sort=title") && !l.include?("priority") }
+    # #1853 Punkt 1: Der Link trägt die Filternamen jetzt ausdrücklich LEER —
+    # seit eine gemerkte Einstellung einspringt, wo ein Parameter fehlt, wäre
+    # Weglassen die Aussage „nimm den alten Filter wieder".
+    reset = links.find { |l| l.include?("sort=title") && l.include?("priority=&amp;") }
     assert reset, "Zurücksetzen-Link nicht gefunden in #{links.inspect}"
     assert_equal 1, reset.count("?"), "genau ein Fragezeichen: #{reset}"
     assert_includes reset, "task_status=all", "der Status muss das Zurücksetzen überleben"
+    assert_includes reset, "tag=", "auch der zweite Filter wird ausdrücklich geleert"
   end
 
   # #1934 (Hans): „Darüber hinaus sollte es eine Sortierung nach ‚Letzter

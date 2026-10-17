@@ -39,6 +39,11 @@
     laesst Klicks durch (touchStartThreshold + fallbackTolerance).
     Mobile: 300ms Long-Press triggert Drag, kurzer Tap = Klick. %>
 <li id="task_row_<%= task.id %>"
+    <%# #1853: Zu welcher Stapel-Card gehört diese Zeile? Dieselbe Kennung wie
+        auf der Card (tasks/_blade_card: data-uuid) — der Umschalter „Stack"
+        vergleicht damit, was gerade offen ist. Auch an Unteraufgaben-Zeilen:
+        die haben ebenfalls eine eigene Card. %>
+    data-stack-uuid="task:<%= task.id %>"
     <% unless nested %>data-task-id="<%= task.id %>"
        data-section-key="<%= task.time_section_key %>"<% end %>
     <% if has_subs %>data-controller="disclosure"<% end %>

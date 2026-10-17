@@ -152,6 +152,27 @@ module ActorPreferences
     val.nil? ? true : ActiveModel::Type::Boolean.new.cast(val)
   end
 
+  # #1853 (Hans): Gemerkte Listen-Einstellungen pro Karte —
+  # { "topic:<slug>:tasks" => { "task_status" => "all", … } }.
+  #
+  # Die Listen-Leiste hält ihren Zustand in der URL-Query und NUR dort (#87,
+  # bewusst: teilbar und verlinkbar). Im Stapel trägt eine Karte aber nur ihre
+  # Kennung `list:topic:<slug>:<reiter>` (#350) — beim Wiederkommen ist die
+  # Query weg, und der Server fiel auf seine Vorgaben zurück. Gemerkt wird
+  # deshalb wie die Card-Breiten: pro Karte, in den Vorlieben. Die Query
+  # bleibt der Weg zu teilen; die Vorliebe ist die Vorgabe, wenn keine kommt.
+  #
+  # Welche Parameter in Frage kommen, sagt TopicTasksState::MERKBARE_PARAMETER
+  # — eine Whitelist, keine Zeichenregel: Die Werte werden anschließend als
+  # Parameter behandelt, also wird nur gemerkt, was dort benannt ist.
+  LISTEN_EINSTELLUNG_KARTE = /\A[a-z0-9_:.-]{1,96}\z/i
+
+  def pref_listen_einstellungen(karte)
+    werte = preferences["listen_einstellungen"]
+    werte = werte.is_a?(Hash) ? werte[karte.to_s] : nil
+    werte.is_a?(Hash) ? werte.transform_values(&:to_s) : {}
+  end
+
   def pref_wheel_preset
     val = preferences["wheel_preset"].to_s
     WHEEL_PRESETS.key?(val) ? val : "normal"
@@ -442,6 +463,25 @@ module ActorPreferences
         # Zeichen-Regel wie bei card_widths — die Arten wachsen clientseitig.
         new_prefs["card_full_width"] = Array(value).map(&:to_s)
           .select { |k| k.match?(/\A[a-z0-9_:.-]{1,64}\z/i) }.uniq
+      when "listen_einstellungen"
+        # #1853: Je Karte ERSETZEN, über die Karten hinweg mischen. Wer einen
+        # Filter wegnimmt, schickt den Schlüssel nicht mehr mit — ein Merge
+        # innerhalb der Karte ließe ihn stehen. Leere Karten fallen heraus,
+        # damit der Hash nicht mit Leichen wächst.
+        bisher = new_prefs["listen_einstellungen"]
+        bisher = {} unless bisher.is_a?(Hash)
+        sauber = value.to_h.each_with_object({}) do |(karte, werte), h|
+          name = karte.to_s
+          next unless name.match?(LISTEN_EINSTELLUNG_KARTE)
+          next unless werte.respond_to?(:to_h)
+          h[name] = werte.to_h.each_with_object({}) do |(param, wert), e|
+            p_name = param.to_s
+            next unless TopicTasksState::MERKBARE_PARAMETER.include?(p_name)
+            w = wert.to_s.strip
+            e[p_name] = w if w.present? && w.length <= 64
+          end
+        end
+        new_prefs["listen_einstellungen"] = bisher.merge(sauber).reject { |_, v| v.blank? }
       when "stack_tastenmarken"
         # #1916: Ein Häkchen — die Marken am Rücken samt Tastenzugriff.
         new_prefs["stack_tastenmarken"] = ActiveModel::Type::Boolean.new.cast(value)

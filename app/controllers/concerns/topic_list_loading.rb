@@ -149,106 +149,48 @@ module TopicListLoading
   # Nur Root-Tasks (parent_id nil) als eigene Zeile; Unteraufgaben
   # werden eingerückt unter ihrer Eltern-Aufgabe angezeigt
   # (tasks/_row.html.erb mit Disclosure-Dreieck).
+  #
+  # #1853: Die Rechnung selbst steht in TopicTasksState — das Partial
+  # braucht sie auf dem Stapel-Restore-Pfad OHNE Controller (siehe dort).
+  # Hier bleibt die Zuweisungsschicht: Die Ivar-Namen sind der View-Vertrag.
+  # `lese_listen_parameter` entfällt, weil der State sort/dir/q selbst liest
+  # — und zwar mit den gemerkten Einstellungen, die es nicht kennt.
   def load_topic_show_lists
-    lese_listen_parameter
-    @next_step_task = @topic.next_step_task
-
-    # #148: Filter/Sort-Param-Auswertung — gleiche Konvention wie auf /tasks.
-    @filter_priority    = params[:priority].to_s.strip.presence
-    @filter_tag         = params[:tag].to_s.strip.presence
-    # #215: Assignee-Filter analog zu TaskQuery#apply_assignee. Werte:
-    #   nil/leer → Default: current_actor + unassigned (genau wie auf /tasks)
-    #   "all"   → kein Filter
-    #   "<id>"  → genau dieser Actor
-    # Backward-compat: ?mine=1 wird auf assignee_id=<current_actor.id> gemappt.
-    @filter_assignee_id = params[:assignee_id].to_s.strip.presence
-    @filter_assignee_id = current_actor.id.to_s if @filter_assignee_id.blank? && @mine_only
-
-    # #484 Toggle-Icons (Hans, 2026-06-03): tri-state Status-Toggle.
-    #   open (default) | done | all — steuert, welche Listen geladen werden.
-    # Der Assignee-Toggle nutzt @filter_assignee_id mit dem neuen Wert
-    # "others" (= jemandem ANDEREN zugewiesen).
-    @task_status = %w[open done all].include?(params[:task_status].to_s) ? params[:task_status].to_s : "open"
-    @show_done   = @task_status != "open"
-
-    if @task_status == "done"
-      @open_tasks = Task.none
-    else
-      open_scope = @topic.ordered_tasks.includes(:assignee, :topics, :subtasks, :predecessors)
-                         .where(tasks: { status: :open, parent_id: nil })
-                         .where(task_topics: { next_step: false })
-      open_scope = apply_topic_assignee_filter(open_scope)
-      open_scope = open_scope.where("tasks.tags && ARRAY[?]::varchar[]", [@filter_tag]) if @filter_tag
-      open_scope = open_scope.where(tasks: { priority: @filter_priority }) if @filter_priority && Task.priorities.key?(@filter_priority)
-      if @q
-        like = "%#{@q.downcase}%"
-        open_scope = open_scope.where("LOWER(tasks.title) LIKE :q OR LOWER(COALESCE(tasks.description, '')) LIKE :q", q: like)
-      end
-      @open_tasks = apply_topic_task_sort(open_scope)
-    end
-
-    if @task_status == "open"
-      @done_tasks = Task.none
-    else
-      done_scope = @topic.tasks.where(status: :done, parent_id: nil).order(completed_at: :desc)
-      done_scope = apply_topic_assignee_filter(done_scope, key: :assignee_id)
-      done_scope = done_scope.where("tasks.tags && ARRAY[?]::varchar[]", [@filter_tag]) if @filter_tag
-      done_scope = done_scope.where(tasks: { priority: @filter_priority }) if @filter_priority && Task.priorities.key?(@filter_priority)
-      # #1946 (Hans): „Wenn man die Sortierung nach Geändert wählt und dann die
-      # Sortierreihenfolge umkehrt — passiert nichts."
-      #
-      # Gemessen an seinem Thema: Die OFFENE Liste reagiert sehr wohl (asc
-      # [38, 86, 37 …] gegen desc [276, 383, 380 …]). Die ERLEDIGTE nicht — sie
-      # stand fest auf `completed_at: :desc` und hat Sortierung wie Richtung
-      # ignoriert. Bei 612 erledigten Aufgaben in diesem Thema ist das die
-      # Liste, die den Reiter füllt; dort passierte tatsächlich nichts.
-      #
-      # `apply_topic_task_sort` arbeitet mit `reorder` und gibt den Scope bei
-      # leerer oder manueller Sortierung unverändert zurück — die Vorgabe
-      # „zuletzt erledigt zuerst" bleibt damit erhalten.
-      @done_tasks = apply_topic_task_sort(done_scope)
-    end
+    listen_einstellungen_merken!
+    state = TopicTasksState.new(topic: @topic, params: params, actor: current_actor)
+    @sort               = state.sort
+    @dir                = state.dir
+    @q                  = state.q
+    @filter_priority    = state.priority
+    @filter_tag         = state.tag
+    @filter_assignee_id = state.assignee_id
+    @task_status        = state.task_status
+    @show_done          = state.show_done
+    @nur_stapel         = state.nur_stapel
+    @next_step_task     = state.next_step_task
+    @open_tasks         = state.open_tasks
+    @done_tasks         = state.done_tasks
   end
 
-  # Default-Verhalten wie auf /tasks (TaskQuery#apply_assignee):
-  #   nil   → current_actor + unzugewiesen
-  #   "all" → kein Filter
-  #   "<id>"→ genau diese Actor-ID
-  # key=:assignee_id, weil done_scope direkt auf tasks.assignee_id filtert
-  # (kein JOIN-Alias), während open_scope tasks.assignee_id via includes hat.
-  def apply_topic_assignee_filter(scope, key: nil)
-    col = key ? key.to_s : "tasks.assignee_id"
-    case @filter_assignee_id
-    when nil
-      scope.where("#{col} = ? OR #{col} IS NULL", current_actor.id)
-    when "all"
-      scope
-    when "others"
-      # #484 Toggle-Icons (Hans, 2026-06-03): jemandem ANDEREN zugewiesen.
-      scope.where("#{col} IS NOT NULL AND #{col} <> ?", current_actor.id)
-    else
-      key ? scope.where(key => @filter_assignee_id) :
-            scope.where(tasks: { assignee_id: @filter_assignee_id })
-    end
-  end
+  # #1853 (Hans, Punkt 1): „Wenn man auf dem Aufgabenreiter auf der
+  # Thema-Card Einstellungen zur Anzeige/Filter macht, dann den Stack
+  # wechselt und später wieder zurückkommt, sind die Einstellungen wieder
+  # zurückgesetzt."
+  #
+  # Bringt die Anfrage Einstellungen mit, ist das ab jetzt die Sicht dieser
+  # Karte. Nur dann wird geschrieben — eine Anfrage ohne solche Parameter
+  # (der Stapel-Restore) darf die gemerkte Sicht nicht leeren.
+  #
+  # Nicht in der Vorschau (#602): Dort sieht ein Admin fremde Listen und
+  # würde in fremde Vorlieben schreiben.
+  def listen_einstellungen_merken!
+    return if @topic.nil? || current_actor.nil? || previewing?
+    return unless TopicTasksState.parameter_dabei?(params)
 
-  # #148: nicht-default-Sortierungen für die Topic-Tasks-Liste. Default
-  # `manual` (= task_topics.position) bleibt unangetastet.
-  def apply_topic_task_sort(scope)
-    return scope if @sort.blank? || @sort == "manual"
-    # #1934: Ohne ausdrueckliche Richtung ist aufsteigend die Vorgabe — bei
-    # „Letzte Antwort" waere das die AELTESTE oben. Wie in TaskQuery (SORT_KEYS)
-    # gilt hier deshalb absteigend als Vorgabe dieser einen Sortierung.
-    gewaehlt  = @dir.presence || (@sort == "last_reply" ? "desc" : "asc")
-    direction = gewaehlt == "desc" ? :desc : :asc
-    case @sort
-    when "title"      then scope.reorder(Arel.sql("LOWER(tasks.title) #{direction}"))
-    when "priority"   then scope.reorder(priority: direction, due_date: :asc)
-    when "due_date"   then scope.reorder(Arel.sql("tasks.due_date #{direction} NULLS LAST"))
-    when "updated_at" then scope.reorder(updated_at: direction)
-    # #1934: derselbe Ausdruck wie in TaskQuery — er steht in Task.
-    when "last_reply" then scope.reorder(Arel.sql("#{Task.letzte_antwort_sql} #{direction} NULLS LAST"))
-    else scope
-    end
+    karte = TopicTasksState.karte(@topic)
+    werte = TopicTasksState.werte_aus(params, actor: current_actor, topic: @topic)
+    return if werte == current_actor.pref_listen_einstellungen(karte)
+
+    current_actor.update_preferences("listen_einstellungen" => { karte => werte })
   end
 end

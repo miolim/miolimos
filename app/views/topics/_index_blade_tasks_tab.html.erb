@@ -17,19 +17,25 @@
     aus. Gruppieren weggelassen (in EINEM Thema sinnlos). %>
 <%
   if @open_tasks.nil?
-    # #1853: Hier stand `status: %w[backlog in_progress]` — diese Werte gibt es
-    # im Status-Enum (open/done) seit langem nicht mehr, der Aufruf wäre mit
-    # ArgumentError gestorben. Der Zweig ist heute nicht erreichbar (alle drei
-    # Actions rufen load_topic_show_lists), aber als Notnetz muss er
-    # funktionieren, wenn er je greift.
-    open_pool = topic.tasks.where(status: "open")
-                           .order(:position).limit(200).to_a
-    next_step_id = topic.task_topics.where(next_step: true).pluck(:task_id).first
-    @next_step_task = next_step_id ? open_pool.find { |t| t.id == next_step_id } : nil
-    @open_tasks  = open_pool.reject { |t| t == @next_step_task }
-    @done_tasks  = topic.tasks.where(status: "done").order(updated_at: :desc).limit(20).to_a
-    @show_done   = false
-    @task_status = "open"
+    # #1853: Hier stand eine abgespeckte Zweitfassung der Lader-Logik, die
+    # Filter, Status und Sortierung ignorierte — auf dem Stapel-Restore-Pfad
+    # (`/dashboard?stack=list:topic:<slug>`) läuft GENAU dieser Zweig, und
+    # damit war dort jede Einstellung wirkungslos (gemessen: `task_status=all`
+    # zeigte keine erledigten Aufgaben). Jetzt rechnet derselbe State wie im
+    # Controller — eine Regel, eine Stelle (#563).
+    _state = TopicTasksState.new(topic: topic, params: params, actor: current_actor)
+    @sort               ||= _state.sort
+    @dir                ||= _state.dir
+    @q                  ||= _state.q
+    @filter_priority    ||= _state.priority
+    @filter_tag         ||= _state.tag
+    @filter_assignee_id ||= _state.assignee_id
+    @task_status        ||= _state.task_status
+    @show_done            = _state.show_done
+    @nur_stapel           = _state.nur_stapel
+    @next_step_task       = _state.next_step_task
+    @open_tasks           = _state.open_tasks
+    @done_tasks           = _state.done_tasks
   end
   @task_status ||= "open"
 
@@ -40,17 +46,26 @@
                      topic.tasks.where.not(tags: []).pluck(:tags).flatten.uniq.sort.map { |t_| [t_, t_] }
   base_params = { tab: "tasks", sort: @sort, dir: @dir, priority: @filter_priority,
                   tag: @filter_tag, q: @q, assignee_id: @filter_assignee_id,
-                  task_status: @task_status }.compact_blank
+                  task_status: @task_status,
+                  stack_only: (@nur_stapel ? "1" : nil) }.compact_blank
 
   # tri-state Toggle: Zuweisung (Mir / Andere / Alle) -> assignee_id.
+  # #1853: „zurück zur Vorgabe" ist ein LEERER Wert, kein fehlender. Seit die
+  # gemerkte Einstellung einspringt, wo ein Parameter fehlt, hieße Weglassen
+  # „nimm den alten Wert" — der Umschalter käme nie aus „Alle" heraus.
   assignee_state = (%w[others all].include?(@filter_assignee_id) ? @filter_assignee_id : "mine")
   assignee_cfg   = { "mine"   => { label: t("tasks.assignee_mine"),    icon: "user",  nextp: "others" },
                      "others" => { label: t("tasks.assignee_others"), icon: "users", nextp: "all" },
-                     "all"    => { label: t("tasks.assignee_all"),   icon: "users", nextp: nil } }[assignee_state]
+                     "all"    => { label: t("tasks.assignee_all"),   icon: "users", nextp: "" } }[assignee_state]
   # tri-state Toggle: Status (Offen / Erledigt / Alle) -> task_status.
   status_cfg = { "open" => { label: t("tasks.status.open"),    nextp: "done" },
                  "done" => { label: t("tasks.status.done"), nextp: "all" },
                  "all"  => { label: t("tasks.status_all"),     nextp: "open" } }[@task_status]
+  # #1853 Punkt 2 (Hans): Umschalter Alle / Stack. „Stack" zeigt nur die
+  # Aufgaben, deren Card gerade offen ist — ausgeblendet wird clientseitig
+  # (list-search), weil nur der Browser weiß, was im Stapel steht.
+  stapel_cfg = @nur_stapel ? { label: t("tasks.stack_only_stack"), nextp: "" }
+                           : { label: t("tasks.stack_only_all"),   nextp: "1" }
 %>
 <% tasks_toolbar = capture do %>
     <%# #484 Toggle-Nachtrag (Hans, 2026-06-03): Multi-Select als Icon in der
@@ -61,7 +76,9 @@
     <%# #484 (Hans, 2026-06-03): In-Place-Card-Reload via topic-tabs#switch
         (statt Full-Page-Navigation) — kein neuer Stack, kein Breiten-Flimmern.
         href bleibt Fallback (kein JS). %>
-    <% assignee_params = base_params.merge(assignee_id: assignee_cfg[:nextp]).compact_blank %>
+    <%# #1853: KEIN compact_blank mehr — `base_params` ist schon verdichtet, und
+        der leere Wert ist hier die Aussage „zurück zur Vorgabe" (siehe oben). %>
+    <% assignee_params = base_params.merge(assignee_id: assignee_cfg[:nextp]) %>
     <%= ui_link :thema_zuweisung_umschalten, topic_path(topic, assignee_params),
           title: t("tasks.assignee_toggle_title", label: assignee_cfg[:label]),
           data: { action: "click->topic-tabs#switch",
@@ -69,13 +86,25 @@
           class: "inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded border border-slate-200 hover:bg-slate-100 text-slate-600 no-underline" do %>
       <%= icon assignee_cfg[:icon], size: "w-3.5 h-3.5" %><%= assignee_cfg[:label] %>
     <% end %>
-    <% status_params = base_params.merge(task_status: status_cfg[:nextp]).compact_blank %>
+    <% status_params = base_params.merge(task_status: status_cfg[:nextp]) %>
     <%= ui_link :thema_status_umschalten, topic_path(topic, status_params),
           title: t("tasks.status_toggle_title", label: status_cfg[:label]),
           data: { action: "click->topic-tabs#switch",
                   "topic-tabs-url-param": list_card_topic_path(topic, status_params) },
           class: "inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded border border-slate-200 hover:bg-slate-100 text-slate-600 no-underline" do %>
       <%= status_cfg[:label] %>
+    <% end %>
+    <%# #1853 Punkt 2 (Hans): Umschalter Alle / Stack — daneben, weil er zu den
+        anderen beiden gehört: alle drei sagen, WELCHE Aufgaben die Liste zeigt.
+        Der Knopf nennt den Zustand, in dem die Liste gerade ist (wie der
+        Status-Umschalter), nicht den, in den er führt. %>
+    <% stapel_params = base_params.merge(stack_only: stapel_cfg[:nextp]) %>
+    <%= ui_link :thema_stapel_umschalten, topic_path(topic, stapel_params),
+          title: t("tasks.stack_only_toggle_title"),
+          data: { action: "click->topic-tabs#switch",
+                  "topic-tabs-url-param": list_card_topic_path(topic, stapel_params) },
+          class: "inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded border no-underline #{@nur_stapel ? 'border-slate-400 bg-slate-100 text-slate-900' : 'border-slate-200 hover:bg-slate-100 text-slate-600'}" do %>
+      <%= stapel_cfg[:label] %>
     <% end %>
     <%# #1853 (Hans): „Wenn man aus dem Menü unter dem Sortier-Button einen
         Eintrag auswählt, werden alle Toggle zurückgesetzt."
@@ -115,7 +144,7 @@
           current_dir:   (@dir.presence || "asc"),
           default_sort:  :manual,
           filter_values: { priority: @filter_priority, tag: @filter_tag }.compact_blank,
-          hidden_params: base_params.slice(:assignee_id, :task_status, :q) %>
+          hidden_params: base_params.slice(:assignee_id, :task_status, :q, :stack_only) %>
 <% end %>
 <%= render layout: "topics/tab_shell",
       locals: {
@@ -125,7 +154,8 @@
         controllers:  "active-row bulk-select",
         quick_add:    render("tasks/quickadd_form", topic: topic),
         controls:     tasks_toolbar,
-        empty:        (@open_tasks.any? || @done_tasks.any?)
+        empty:        (@open_tasks.any? || @done_tasks.any?),
+        stack_only:   @nur_stapel
       } do %>
   <%# Process-Edge (nur Aufgaben): Next-Step-Slot nur im Offen-/Alle-Modus. %>
   <% if @task_status != "done" %>

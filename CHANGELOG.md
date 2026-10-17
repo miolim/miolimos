@@ -82,6 +82,26 @@ release is cut, this section is renamed to the new version and a fresh
   driven through its controller rather than a synthetic click, because the
   save button listens for `mousedown` — it has to act before the textarea
   blurs — and a programmatic click never triggers that.
+- A topic's tasks tab keeps the view you set it to, and can be narrowed to the
+  stack (#1853). The toolbar's state lives in the address and only there, which
+  is what makes a view shareable — but a card in a stack carries just its
+  identifier, so coming back to it fell through to the defaults. Filters, sort
+  and the toggles are now remembered per card in your preferences, with the
+  address still winning whenever it brings one along; the search term is
+  deliberately not kept, since a search still in force on return hides tasks
+  without showing why. Two things had to follow from that: “back to the
+  default” is now said with an empty value instead of by leaving a parameter
+  out, and the reset link in the filter menu spells the filter names out
+  empty — otherwise the remembered setting would have brought the filter
+  straight back. A second measurement turned up on the way: the stack restore
+  path (`?stack=…`) renders the tab without the controller's loader, where a
+  stripped-down second copy of the loading logic ignored filters, status and
+  sort entirely — `task_status=all` showed no completed tasks that way while
+  the same parameter worked through `list_card`. Both paths now use one state
+  object. The new “All / Stack” toggle sits beside the other two and shows
+  only the tasks whose card is open in the stack; the mode comes from the
+  server so it survives a card rebuild, while the hiding happens in the
+  browser, which is the only side that knows what is open.
 - Reactivating a task clears the strike-through at once (#1955). Unchecking a
   task left its title struck through until the card was reloaded. The title
   field is `data-turbo-permanent` (#1175, so a broadcast cannot overwrite text

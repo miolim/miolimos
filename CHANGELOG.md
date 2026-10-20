@@ -72,6 +72,15 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- A topic card's stack history is one bucket again, not one per tab (#1992).
+  A topic card carried its tab in the history key, so `list:topic:x`,
+  `…:agent` and `…:knowledge` kept three separate histories for one card —
+  against the rule from #1927 that the card defines the stack, not the tab;
+  the remembered stack had followed that rule for a while, the history had
+  not, so switching tabs showed an empty history. Measured on production:
+  12 buckets for 6 topics. Existing entries are merged by a migration, where
+  the younger of two identical compositions wins and a pinned marker moves to
+  the surviving entry.
 - Switching topics no longer builds the stack up card by card (#1992). Two
   causes, measured before touching anything: the restore loop fetched each card
   and *waited* for it before the next, running the full layout pass in between

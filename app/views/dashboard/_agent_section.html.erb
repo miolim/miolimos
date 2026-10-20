@@ -101,6 +101,18 @@
         <% end %>
         <span class="text-xs text-slate-500"><%= bundle[:tasks].size %></span>
         <%= render "dashboard/agent_quickadd", agent_id: agent.id %>
+        <%# #1986 R2 (Hans): „Und das Agenten-Plus auch auf der Card Agent
+            ergänzen, ganz rechts in der Abschnittüberschrift-Zeile ‚Offene
+            Aufgaben'." Derselbe Knopf wie im Aufgaben-Reiter: ein Klick legt
+            an, der Titel wird in der Card getippt. Neben dem Feld, nicht
+            statt seiner — dort hängt der Vorlagen-Picker (#299).
+
+            `agent_target` sorgt dafür, dass die frische Zeile oben in DIESER
+            Liste landet; `topic_id` steht nur auf der Themen-Card (im
+            Dashboard gibt es kein Thema, dort bleibt die Aufgabe ohne). %>
+        <%= render "tasks/agent_plus_button", agent: agent,
+              felder: { agent_target: agent.id,
+                        topic_id: local_assigns[:topic]&.id }.compact %>
       </header>
       <div data-disclosure-target="content">
         <ol id="agent_tasks_<%= agent.id %>" class="flex flex-col">

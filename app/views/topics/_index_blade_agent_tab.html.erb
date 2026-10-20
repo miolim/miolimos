@@ -13,8 +13,11 @@
   <p class="text-sm text-slate-500 px-1"><%= t("topics.agent_tab.kein_agent") %></p>
 <% else %>
   <div class="space-y-3">
+    <%# #1986 R2: `topic` reicht das Thema an den Abschnitt durch — der
+        Roboter-Plus-Knopf hängt die neue Aufgabe dann an DIESES Thema, sonst
+        stünde sie sofort außerhalb der gefilterten Liste. %>
     <%= render "dashboard/agent_section", agent: @agent_buendel[:agent],
-               bundle: @agent_buendel %>
+               bundle: @agent_buendel, topic: topic %>
 
     <% if @agent_buendel[:ausserhalb].to_i.positive? %>
       <p class="text-xs text-slate-500 px-1">

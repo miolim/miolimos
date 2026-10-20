@@ -8,12 +8,17 @@
     (#299); Vorlagen gibt es weiter in der Schnellanlage der Topbar.
 
     Die beiden Knöpfe unterscheiden sich nur in der Zuweisung:
+      • Roboter-Plus    → dem zuständigen Agenten des Themas (#1920), und
+                          nur vorhanden, wenn das Thema einen hat
       • Kreis-Plus      → dem Ersteller, also der Vorgabe des Modells
                           (#1986 R1, Hans: „bitte dann doch gleich dem
                           Ersteller zuweisen, der dann ggf. die Zuweisung
                           ändern muss")
-      • Roboter-Plus    → dem zuständigen Agenten des Themas (#1920), und
-                          nur vorhanden, wenn das Thema einen hat
+
+    #1986 R2 (Hans): „Die Buttons bitte rechts außen anzeigen, das bloße Plus
+    ganz rechts außen." Daher `justify-end` und diese Reihenfolge. Die Hülle
+    ist der Platz, den das Reiter-Gerüst für die Schnellanlage lässt — dort
+    stand vorher das breite Feld, jetzt rücken die Knöpfe an sein Ende.
 
     `title` reist als LEERES Feld mit: `tasks#task_params` erkennt die
     Schnellanlage an `params.key?(:title)` (#739) — ohne den Schlüssel landet
@@ -24,21 +29,14 @@
     hier gewollt.
 
     Die Hülle behält ihre id — tasks#create ersetzt sie nach der Anlage. %>
-<div id="task_quickadd_form" class="flex items-center gap-1">
+<div id="task_quickadd_form" class="flex items-center justify-end gap-1">
+  <% if (agent = topic.default_agent) %>
+    <%= render "tasks/agent_plus_button", agent: agent, felder: { topic_id: topic.id } %>
+  <% end %>
   <%= form_with url: tasks_path, method: :post, class: "contents" do |f| %>
     <%= f.hidden_field :title, value: "" %>
     <%= f.hidden_field :topic_id, value: topic.id %>
     <%= ui_button :thema_aufgabe_anlegen, size: "w-5 h-5", type: :submit,
           class: "inline-flex items-center justify-center p-0.5 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer" %>
-  <% end %>
-  <% if (agent = topic.default_agent) %>
-    <%= form_with url: tasks_path, method: :post, class: "contents" do |f| %>
-      <%= f.hidden_field :title, value: "" %>
-      <%= f.hidden_field :topic_id, value: topic.id %>
-      <%= f.hidden_field :assignee_id, value: agent.id %>
-      <%= ui_button :thema_aufgabe_an_agent, size: "w-5 h-5", type: :submit,
-            title: t("tasks.quick_add_to_agent_title", name: agent.name),
-            class: "inline-flex items-center justify-center p-0.5 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer" %>
-    <% end %>
   <% end %>
 </div>

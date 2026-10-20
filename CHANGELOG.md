@@ -89,9 +89,12 @@ release is cut, this section is renamed to the new version and a fresh
   circle-plus creates a task in the card's topic assigned to you, and where the
   topic names a responsible agent (#1920) a second, green robot-plus creates
   one for that agent — which starts as a draft, as tasks for agents always do,
-  so it reaches the agent once you publish it. Templates remain available in
-  the topbar's quick-create, the section quick-add on /tasks and the
-  dashboard's agent slot.
+  so it reaches the agent once you publish it. Both sit at the right-hand end
+  of the tab's header row, the plain plus outermost, and the robot-plus also
+  appears at the right of the “Open tasks” heading in an agent's section, where
+  it files the new task under that topic and that agent at once. Templates
+  remain available in the topbar's quick-create, the section quick-add on
+  /tasks and the dashboard's agent slot.
 - A topic's tasks tab keeps the view you set it to, and can be narrowed to the
   stack (#1853). The toolbar's state lives in the address and only there, which
   is what makes a view shareable — but a card in a stack carries just its

@@ -1,0 +1,21 @@
+<%# #1986 (Hans): Der Roboter-Plus-Knopf — „Aufgabe für diesen Agenten,
+    sofort". Steht an zwei Stellen (Aufgaben-Reiter der Themen-Card und
+    Abschnitt „Offene Aufgaben" des Agenten), deshalb hier EINMAL: Symbol,
+    Farbe und Hinweistext sollen an beiden Orten dasselbe sein.
+
+    `title` reist leer mit — daran erkennt tasks#create die Schnellanlage
+    (#739) und öffnet die Card mit markiertem Platzhalter.
+
+    Locals:
+      agent:   AgentActor — Ziel der Zuweisung (steht im Hinweistext)
+      felder:  Hash — zusätzliche verborgene Felder (topic_id, agent_target) %>
+<%= form_with url: tasks_path, method: :post, class: "contents" do |f| %>
+  <%= f.hidden_field :title, value: "" %>
+  <%= f.hidden_field :assignee_id, value: agent.id %>
+  <% local_assigns.fetch(:felder, {}).each do |name, wert| %>
+    <%= hidden_field_tag name, wert %>
+  <% end %>
+  <%= ui_button :thema_aufgabe_an_agent, size: "w-5 h-5", type: :submit,
+        title: t("tasks.quick_add_to_agent_title", name: agent.name),
+        class: "inline-flex items-center justify-center p-0.5 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer" %>
+<% end %>

@@ -82,6 +82,18 @@ release is cut, this section is renamed to the new version and a fresh
   driven through its controller rather than a synthetic click, because the
   save button listens for `mousedown` — it has to act before the textarea
   blurs — and a programmatic click never triggers that.
+- A topic's tasks tab creates tasks with two buttons instead of a title field
+  (#1986). The field let you type the title right away but was also the only
+  way into the tab's template picker; the title is now typed in the card, which
+  opens with its placeholder selected (the mechanism from #739). A green
+  circle-plus creates a task in the card's topic that is assigned to *nobody*,
+  and where the topic names a responsible agent (#1920) a second, green
+  robot-plus creates one for that agent — which starts as a draft, as tasks for
+  agents always do. “Assigned to nobody” needs saying explicitly, because the
+  model otherwise fills in whoever created the task, and an empty assignee is
+  not that statement: the topbar's quick-create sends exactly that when set to
+  “default” and means the opposite. Templates remain available in the topbar's
+  quick-create, the section quick-add on /tasks and the dashboard's agent slot.
 - A topic's tasks tab keeps the view you set it to, and can be narrowed to the
   stack (#1853). The toolbar's state lives in the address and only there, which
   is what makes a view shareable — but a card in a stack carries just its

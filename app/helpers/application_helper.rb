@@ -160,7 +160,13 @@ module ApplicationHelper
     daten[:"blade-link-id-value"]            = id
     daten[:"blade-link-nur-modifier-value"]  = true
     aktion = daten[:action].presence
-    daten[:action] = ["click->blade-link#append", aktion].compact.join(" ")
+    # #1992 V2: `vorbereiten` schreibt den gemerkten Stapel schon beim Zeigen
+    # in die Adresse — damit holt Turbos Vorab-Laden (Hover) die richtige
+    # Seite. Der Klick-Weg bleibt als Netz darunter: Wer per Tastatur oder
+    # Finger kommt, hat nie gehovert.
+    daten[:action] = ["pointerenter->blade-link#vorbereiten",
+                      "focus->blade-link#vorbereiten",
+                      "click->blade-link#append", aktion].compact.join(" ")
     daten
   end
 

@@ -89,6 +89,29 @@ class StapelAdresse1992Test < ApplicationSystemTestCase
   # drei Verläufe — `list:topic:x`, `…:agent`, `…:knowledge`. Der Stapel
   # schreibt seinen Behälter in ein data-Attribut (der Verlaufs-Drawer liest
   # ihn dort), deshalb lässt sich das ohne Blick in die Innereien prüfen.
+  # #1992 V2: Die Adresse steht schon beim Zeigen - nur dann holt Turbos
+  # Vorab-Laden (Hover) die richtige Seite. Gemessen im Browser: Karte
+  # sichtbar nach 414 ms, wenn die Adresse erst im Klick entsteht, gegen
+  # 230 ms, wenn sie beim Zeigen schon steht.
+  test "beim Zeigen steht der Stapel schon in der Adresse" do
+    liste = "list:tasks"
+    karte = "task:#{@aufgabe.id}"
+    visit "/tasks?stack=#{CGI.escape("#{liste},#{karte}")}"
+    assert_selector "#blade_stack_container .stack-card[data-uuid='#{karte}']", wait: 15
+    sleep 1.5
+
+    visit "/dashboard"
+    assert_selector "#blade_stack_container", wait: 15
+
+    find("aside a[href='/tasks']", match: :first).hover
+    assert_selector "aside a[href^='/tasks?stack=']", wait: 5
+    # Der urspruengliche Pfad bleibt stehen - die Adresse wird bei jedem
+    # Zeigen neu daraus gerechnet, damit sie nicht veraltet.
+    assert_equal "/tasks", page.evaluate_script(
+      %q{document.querySelector("aside a[href^='/tasks?stack=']").dataset.bladeLinkPfad}
+    )
+  end
+
   test "der Verlauf haengt an der Card, nicht am Reiter" do
     behaelter = "stack.history.list:topic:#{@thema.slug}"
     visit "/topics/#{@thema.slug}"

@@ -99,10 +99,26 @@ export default class extends Controller {
   // wieder dieselbe wie beim Verlassen (woran alles hängt, was der Browser
   // an Seiten vorhält).
   //
+  // #1992 V2: Dasselbe schon BEIM ZEIGEN, nicht erst im Klick. Turbo 8 holt
+  // die Zielseite bei Hover vorab (`data-turbo-prefetch`, Vorgabe) — stand da
+  // noch der nackte Pfad, holte es die falsche Seite, und der Klick fing von
+  // vorn an. Gemessen im Browser: Karte sichtbar nach 414 ms (Adresse erst im
+  // Klick) gegen 230 ms (Adresse schon beim Zeigen).
+  //
+  // Jedes Mal aus dem URSPRÜNGLICHEN Pfad gerechnet: Der gemerkte Stapel kann
+  // sich ändern, solange die Seite offen ist, und eine einmal geschriebene
+  // Adresse würde sonst veralten.
+  vorbereiten(event) {
+    const a = event.currentTarget
+    if (!a?.href) return
+    if (!a.dataset.bladeLinkPfad) a.dataset.bladeLinkPfad = a.getAttribute("href")
+    this._stapelInDieAdresse(a, a.dataset.bladeLinkPfad)
+  }
+
   // Die Adresse wird IM Klick umgeschrieben — der Browser (und Turbo) liest
   // sie erst, nachdem dieser Rückruf zurück ist. Nur für Listen-Einträge:
   // Eine einzelne Card (`task:…`) hat keinen gemerkten Stapel.
-  _stapelInDieAdresse(ausloeser) {
+  _stapelInDieAdresse(ausloeser, pfad = null) {
     if (!ausloeser?.href) return
     const eintrag = BladeStackRoutes.forKind(this.kindValue, this.idValue,
       { cardUrlTemplate: null })
@@ -115,7 +131,8 @@ export default class extends Controller {
       try { const v = sessionStorage.getItem(k); if (v) return v } catch (_) { /* silent */ }
       try { return localStorage.getItem(k) } catch (_) { return null }
     }
-    const neu = adresseMitStapel(ausloeser.getAttribute("href"), liste, lies)
+    const quelle = pfad || ausloeser.dataset.bladeLinkPfad || ausloeser.getAttribute("href")
+    const neu = adresseMitStapel(quelle, liste, lies)
     if (neu && neu !== ausloeser.getAttribute("href")) ausloeser.setAttribute("href", neu)
   }
 }

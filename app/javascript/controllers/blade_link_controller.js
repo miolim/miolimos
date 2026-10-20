@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 import { stackVorhanden } from "lib/blade_stack_present"
 import { grundart, oeffnungsart } from "lib/blade_open_menu"
+import { BladeStackRoutes } from "lib/blade_stack_routes"
+import { adresseMitStapel } from "lib/stack_merkplatz"
 
 // #163 Phase 4: Generischer „append-to-stack"-Trigger fuer Elemente
 // AUSSERHALB des blade-stack-DOM-Teilbaums (insbesondere die Sidebar).
@@ -47,7 +49,10 @@ export default class extends Controller {
     // getan hat. Nur mit gedrueckter Taste wird die Zeile zum Card-Aufruf.
     // Deshalb faellt „ersetzen" hier durch — ohne preventDefault, damit der
     // Link seine normale Navigation behaelt.
-    if (this.nurModifierValue && grundart(event) === "ersetzen") return
+    if (this.nurModifierValue && grundart(event) === "ersetzen") {
+      this._stapelInDieAdresse(event.currentTarget)
+      return
+    }
     event.preventDefault()
     event.stopPropagation()
     if (!this.kindValue || !this.idValue) return
@@ -84,5 +89,33 @@ export default class extends Controller {
         quelleId: ausloeser?.closest("article.stack-card")?.id || null
       }
     }))
+  }
+
+  // #1992 V1 (Hans): Ein schlichter Klick auf einen Listen-Eintrag der
+  // Seitenleiste navigiert auf den nackten Pfad — und dort beginnt alles von
+  // vorn: Der Server rendert nur die Einstiegs-Card, den gemerkten Stapel
+  // holt der Client danach Karte für Karte nach. Trägt die Adresse den
+  // gemerkten Stapel, liefert der Server alles in EINEM Aufruf, und sie ist
+  // wieder dieselbe wie beim Verlassen (woran alles hängt, was der Browser
+  // an Seiten vorhält).
+  //
+  // Die Adresse wird IM Klick umgeschrieben — der Browser (und Turbo) liest
+  // sie erst, nachdem dieser Rückruf zurück ist. Nur für Listen-Einträge:
+  // Eine einzelne Card (`task:…`) hat keinen gemerkten Stapel.
+  _stapelInDieAdresse(ausloeser) {
+    if (!ausloeser?.href) return
+    const eintrag = BladeStackRoutes.forKind(this.kindValue, this.idValue,
+      { cardUrlTemplate: null })
+    const liste = eintrag?.stackId
+    if (!liste || !liste.startsWith("list:")) return
+    // Sitzungsspeicher zuerst, dann der dauerhafte — dieselbe Reihenfolge wie
+    // beim Wiederherstellen (#434: nach einem Browser-Neustart ist der
+    // Sitzungsspeicher leer).
+    const lies = (k) => {
+      try { const v = sessionStorage.getItem(k); if (v) return v } catch (_) { /* silent */ }
+      try { return localStorage.getItem(k) } catch (_) { return null }
+    }
+    const neu = adresseMitStapel(ausloeser.getAttribute("href"), liste, lies)
+    if (neu && neu !== ausloeser.getAttribute("href")) ausloeser.setAttribute("href", neu)
   }
 }

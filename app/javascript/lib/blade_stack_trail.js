@@ -296,12 +296,45 @@ export const BladeStackTrailMixin = {
 
     // Nach einem möglichen Tausch neu lesen.
     const open = new Set(this.openUuids())
-    for (const id of ids) {
-      if (open.has(id)) continue
-      const cardUrl = this._urlForStackId(id)
-      if (!cardUrl) continue
-      try { await this._appendBladeAtUrl({ stackId: id, url: cardUrl, forceNew: false }) }
-      catch (e) { console.warn("session-restore: failed for", id, e) }
-    }
+    const fehlend = ids.filter(id => !open.has(id))
+                       .map(id => ({ id, url: this._urlForStackId(id) }))
+                       .filter(e => e.url)
+    if (!fehlend.length) return
+
+    // #1992 S1 (Hans: „wird der Stack nach und nach aufgebaut"): Hier stand
+    // eine Schleife, die nach JEDER Karte auf die nächste wartete — eine
+    // Anfrage nach der anderen, und dazwischen jedes Mal die volle
+    // Layout-Arbeit (Sticky, Zähler, Auto-Einklappen, Scrollen). Gemessen auf
+    // der Prod-Instanz: eine Aufgaben-Card kostet im Median 116 ms über HTTP,
+    // ein Stapel hat im Mittel 6 Karten — also rund 0,8 s, in denen sichtbar
+    // eine nach der anderen erscheint.
+    //
+    // Jetzt werden alle gleichzeitig geholt und danach in EINEM Zug
+    // eingesetzt. Der Server verträgt das (4 Arbeiter × 3 Fäden), und über
+    // HTTP/2 gibt es im Browser kein Sechser-Limit mehr.
+    //
+    // Die Reihenfolge bleibt die des gemerkten Stapels, nicht die der
+    // Antworten — `Promise.all` liefert in der Reihenfolge der Eingaben.
+    //
+    // Eingesetzt wird SYNCHRON in einem Durchlauf: Der MutationObserver des
+    // Stapels fasst die Änderungen dann zu EINEM Rückruf zusammen und macht
+    // Sticky, Zähler, Hervorhebung, Trail und Scrollen einmal statt N-mal.
+    // Genau deshalb steht hier `_kartenHtmlAnhaengen` und nicht
+    // `_appendBladeAtUrl`: Letzteres bricht nach jeder Karte um.
+    const geladen = await Promise.all(fehlend.map(({ id, url }) =>
+      fetch(url, { headers: { "Accept": "text/html" } })
+        .then(res => res.ok ? res.text() : null)
+        .catch(e => { console.warn("session-restore: failed for", id, e); return null })
+    ))
+
+    geladen.forEach((html) => {
+      if (!html) return
+      const { nodes, card } = this._parseCardHtml(html)
+      if (!card) return
+      // Eine schon offene Karte kann es hier nicht mehr geben (oben
+      // herausgefiltert); doppelte Kennungen fängt _uniquifyCardId ab.
+      this.containerTarget.querySelectorAll(":scope > p").forEach(el => el.remove())
+      this._kartenHtmlAnhaengen(nodes, card)
+    })
   }
 }

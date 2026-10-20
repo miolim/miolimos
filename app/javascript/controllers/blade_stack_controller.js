@@ -1810,12 +1810,11 @@ class BladeStackController extends Controller {
     }
     if (sourceListCard && (mode === "replace_substack" || mode === "append_to_substack")) {
       nodes.forEach(n => this._insertAtEndOfSubStack(sourceListCard, n))
+      this._kartenKnotenEinrichten(card)
     } else {
-      nodes.forEach(n => this.containerTarget.appendChild(n))
+      this._kartenHtmlAnhaengen(nodes, card)
     }
 
-    this._uniquifyCardId(card)
-    this._applySavedWidth(card)   // #601: VOR dem Scroll, sonst Default-Breite
     this.restickify()
     if (sourceListCard && mode === "replace_substack") {
       this._restoreScrollAfterUmbau(scrollVorher, spacerVorher)
@@ -1823,6 +1822,22 @@ class BladeStackController extends Controller {
     requestAnimationFrame(() => {
       this._scrollCardIntoFocus(card)
     })
+  }
+
+  // #1992 S1: Wie eine Card ans Ende des Stapels kommt — an EINER Stelle.
+  // Der Stapel-Wiederaufbau (lib/blade_stack_trail) setzt mehrere Karten
+  // hintereinander ein und darf dazwischen NICHT umbrechen; er ruft deshalb
+  // dasselbe hier, nur ohne restickify und Scrollen. Zwei Fassungen davon
+  // wären die Fehlerklasse aus #563 — eine neue Zeile hier (etwa das
+  // Breiten-Anwenden) würde dem Wiederaufbau sonst fehlen.
+  _kartenHtmlAnhaengen(nodes, card) {
+    nodes.forEach(n => this.containerTarget.appendChild(n))
+    this._kartenKnotenEinrichten(card)
+  }
+
+  _kartenKnotenEinrichten(card) {
+    this._uniquifyCardId(card)
+    this._applySavedWidth(card)   // #601: VOR dem Scroll, sonst Default-Breite
   }
 
   // #237: Mobile-Pfad nutzt scroll-snap (snap-align:start auf der Card);

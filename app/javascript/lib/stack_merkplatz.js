@@ -88,3 +88,38 @@ export function passtZurListe(stand, liste) {
   if (!gemerkt || !liste) return false
   return listenKern(gemerkt) === listenKern(liste)
 }
+
+// #1992 V1 (Hans: „kann er dann schneller geladen werden?"): Die Adresse, auf
+// die ein Listen-Eintrag der Seitenleiste zeigt, nennt NUR den Pfad —
+// `/topics/zuria`. Verlassen hatte man die Liste aber unter
+// `/topics/zuria?stack=…`. Zwei Folgen:
+//
+//   1. Alles, was der Browser an Seiten vorhält, hängt an der Adresse. Bei
+//      verschiedener Adresse kann nichts treffen.
+//   2. Der Server rendert nur die Einstiegs-Card; den Rest holt der Client
+//      danach einzeln nach — das sichtbare „nach und nach".
+//
+// Trägt der Eintrag den gemerkten Stapel in seine Adresse, fällt beides weg:
+// Der Server liefert alle Karten in EINEM Aufruf, und die Adresse ist wieder
+// dieselbe wie beim Verlassen.
+//
+// Reine Funktion: `lies` holt einen Schlüssel aus dem Speicher (der Aufrufer
+// entscheidet, aus welchem). Rückgabe ist die fertige Adresse — unverändert,
+// wenn nichts gemerkt ist oder die Adresse schon einen Stapel nennt.
+export function adresseMitStapel(href, liste, lies) {
+  if (!href || !liste || typeof lies !== "function") return href
+  let url
+  try { url = new URL(href, "http://x") } catch (_) { return href }
+  if (url.searchParams.get("stack")) return href
+
+  const pfad = url.pathname
+  const stand = lies(sitzungsSchluessel(pfad, liste)) ||
+                lies(dauerSchluessel(pfad, liste))
+  if (!stand) return href
+  // Der gemerkte Stand muss zu DIESER Liste gehören — sonst öffnete der
+  // Eintrag den Stapel einer anderen.
+  if (!passtZurListe(stand, liste)) return href
+
+  url.searchParams.set("stack", stand)
+  return `${url.pathname}${url.search}${url.hash}`
+}

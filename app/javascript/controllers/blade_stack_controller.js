@@ -499,7 +499,34 @@ class BladeStackController extends Controller {
     // nicht (childList-only, kein subtree). _upgradeSpineTopIcons ist idempotent
     // (data-top-upgraded-Guard) — sonst wäre nach einer Live-Änderung das obere
     // Schließen-Kreuz weg.
-    this._onSpineStreamRender = () => requestAnimationFrame(() => this._upgradeSpineTopIcons())
+    //
+    // #2002 (Hans): „Wenn ein Agent auf eine Aufgabe geantwortet hat, ist das
+    // Schliessen-Kreuz im Spine deaktiviert … erst nach einem Reload der
+    // gesamten Seite ist es wieder aktiv."
+    //
+    // Der Haken von #892 lief ZU FRUEH: `turbo:before-stream-render` feuert
+    // VOR dem Rendern, und das nachgeschobene requestAnimationFrame kam dem
+    // Morph trotzdem zuvor. Zu diesem Zeitpunkt trug der Spine seinen
+    // `data-top-upgraded`-Merker noch, die Funktion stieg also sofort wieder
+    // aus — und der Morph raeumte danach Merker UND Kreuz weg. Nachgemessen
+    // im Browser: nach dem Morph ist der Merker `undefined` und das Kreuz
+    // fort; ruft man die Funktion von Hand auf, ist es wieder da. Also eine
+    // Zeitfrage, kein Markup-Problem.
+    //
+    // Turbo gibt den Rendervorgang im Event her — wir haengen uns dahinter
+    // und ziehen nach, wenn der Stream WIRKLICH angewandt ist. Mitgezogen
+    // wird auch der Instanz-Zaehler (#320): Er wird ebenso im Browser
+    // angebaut und vom selben Morph weggeraeumt. Beide Funktionen sind
+    // idempotent.
+    this._onSpineStreamRender = (event) => {
+      const original = event.detail?.render
+      if (typeof original !== "function") return
+      event.detail.render = async (streamElement) => {
+        await original(streamElement)
+        this._upgradeSpineTopIcons()
+        this._refreshInstanceCounters()
+      }
+    }
     document.addEventListener("turbo:before-stream-render", this._onSpineStreamRender)
 
     // #163 Phase 4: Bedienelemente, die an den Stapel anhaengen, sollen NUR

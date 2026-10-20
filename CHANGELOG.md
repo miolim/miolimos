@@ -72,6 +72,22 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Switching topics no longer builds the stack up card by card (#1992). Two
+  causes, measured before touching anything: the restore loop fetched each card
+  and *waited* for it before the next, running the full layout pass in between
+  — median 116 ms per task card on production, 6 cards in an average stack, so
+  roughly 0.8 s of visible trickling. And the way back went to a different
+  address than the way out: you leave a topic under `/topics/x?stack=…` and the
+  sidebar entry points at `/topics/x`, so nothing the browser holds on to could
+  match and the server rendered only the entry card. Now all cards are fetched
+  at once and inserted in one go (the stack's observer then does sticky,
+  counters, highlighting and scrolling once instead of N times), and a click on
+  any list entry carries its remembered stack into the address, so the server
+  delivers the whole stack in a single request. The rules that already applied
+  to the remembered stack still hold: an address that already names a stack is
+  left alone, a stack remembered for a *different* list is never adopted
+  (#1850), and tab variants count as the same list (#1918, #1927).
+
 - Ctrl/Cmd+E opens a task's description again, without needing focus in it
   (#1962). Measured on production: the stack's edit toggle built a *knowledge
   item* address out of whatever card was active — `/knowledge_items/task:1963/

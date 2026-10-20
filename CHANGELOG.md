@@ -72,6 +72,18 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- The close cross on a card's spine survives a live change again (#2002). When
+  an agent worked on a task, the cross stopped appearing on hover until the
+  whole page was reloaded. It was not the reply: an agent run sets and clears
+  the work-in-progress marker, and every such change morphs the spine. The
+  cross is not server-rendered — the browser adds it — so the morph swept it
+  away. A hook for exactly this had existed since #892, but it ran before the
+  render: at that moment the spine still carried its "already upgraded" marker,
+  so the function bowed out, and the morph then removed marker and cross
+  together. It now runs after the stream has actually been applied, and brings
+  the multiple-instance counter back with it, which the same morph had been
+  removing all along.
+
 - A topic card's stack history is one bucket again, not one per tab (#1992).
   A topic card carried its tab in the history key, so `list:topic:x`,
   `…:agent` and `…:knowledge` kept three separate histories for one card —

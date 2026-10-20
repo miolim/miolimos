@@ -81,6 +81,15 @@ release is cut, this section is renamed to the new version and a fresh
   12 buckets for 6 topics. Existing entries are merged by a migration, where
   the younger of two identical compositions wins and a pinned marker moves to
   the surviving entry.
+- Returning to a list is roughly twice as fast again (#1992). Turbo fetches a
+  link's target while you hover it, but the remembered stack was written into
+  the address only on the click — so what it fetched ahead was the wrong page
+  and the click started over. The address is now built on hover and on
+  keyboard focus, recomputed each time from the original path so it cannot go
+  stale, with the click path kept underneath for anyone arriving by keyboard or
+  finger. Measured in the browser, time until the card is there: 493 ms with
+  no help at all, 414 ms hovering first, 230 ms with the address already in
+  place.
 - Switching topics no longer builds the stack up card by card (#1992). Two
   causes, measured before touching anything: the restore loop fetched each card
   and *waited* for it before the next, running the full layout pass in between

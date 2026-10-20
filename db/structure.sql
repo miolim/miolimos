@@ -6620,6 +6620,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261020084500'),
 ('20261010150500'),
 ('20260926120000'),
 ('20260923183000'),

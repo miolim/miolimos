@@ -9,6 +9,7 @@ import { BladeStackOpenersMixin } from "lib/blade_stack_openers"
 import { BladeStackCollapseMixin } from "lib/blade_stack_collapse"
 import { BladeStackKeyboardMixin } from "lib/blade_stack_keyboard"
 import { BladeStackRoutes } from "lib/blade_stack_routes"
+import { listenKern } from "lib/stack_merkplatz"
 import { BladeStackEditModeMixin } from "lib/blade_stack_edit_mode"
 import { BladeStackMobileMixin } from "lib/blade_stack_mobile"
 import { BladeStackResizeMixin } from "lib/blade_stack_resize"
@@ -1948,9 +1949,17 @@ class BladeStackController extends Controller {
   // #434 (Hans, 2026-06-01): History-Key aus dem ersten Listen-Blade ableiten.
   // Ist das erste Blade eine Liste (list:…), bekommt sie ihren eigenen
   // Verlaufs-Bucket; sonst der Seiten-Default als Fallback.
+  //
+  // #1992 (Hans: „Verlaufs-Behälter bitte nachziehen"): Der Kern der Liste,
+  // nicht ihre Reiter-Variante. Vorher hatte EINE Themen-Card drei Verläufe
+  // (`list:topic:x`, `…:agent`, `…:knowledge`) — gegen die Regel aus #1927:
+  // „definierend ist nur die Card, nicht der Reiter." Der Merkplatz folgte
+  // ihr bereits (sitzungsSchluessel nutzt listenKern), der Verlauf nicht;
+  // wer den Reiter wechselte, bekam einen leeren Verlauf. Die alten
+  // Server-Einträge zieht die Migration von #1992 auf den Kern um.
   _effectiveHistoryKey() {
     const first = this.openUuids()[0]
-    if (first && first.startsWith("list:")) return `stack.history.${first}`
+    if (first && first.startsWith("list:")) return `stack.history.${listenKern(first)}`
     return this._pageHistoryKey || this.historyStorageKeyValue
   }
 

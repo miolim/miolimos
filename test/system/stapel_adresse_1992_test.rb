@@ -85,6 +85,28 @@ class StapelAdresse1992Test < ApplicationSystemTestCase
     assert_not_includes page.current_url, "task%3A#{@aufgabe.id}"
   end
 
+  # #1992 (Hans: „Verlaufs-Behälter bitte nachziehen"): Eine Themen-Card hatte
+  # drei Verläufe — `list:topic:x`, `…:agent`, `…:knowledge`. Der Stapel
+  # schreibt seinen Behälter in ein data-Attribut (der Verlaufs-Drawer liest
+  # ihn dort), deshalb lässt sich das ohne Blick in die Innereien prüfen.
+  test "der Verlauf haengt an der Card, nicht am Reiter" do
+    behaelter = "stack.history.list:topic:#{@thema.slug}"
+    visit "/topics/#{@thema.slug}"
+    assert_selector "#blade_stack_container .stack-card", wait: 15
+    assert_equal behaelter, verlaufsbehaelter
+
+    # Reiter wechseln — die Card bleibt dieselbe, der Behälter also auch.
+    find("a[data-topic-tabs-url-param*='tab=knowledge']", match: :first).click
+    assert_selector ".stack-card[data-uuid='list:topic:#{@thema.slug}:knowledge']", wait: 15
+    assert_equal behaelter, verlaufsbehaelter, "der Reiter definiert den Stapel nicht (#1927)"
+  end
+
+  def verlaufsbehaelter
+    page.evaluate_script(
+      %q{document.getElementById("blade_stack_container").closest("[data-controller~='blade-stack']").dataset.bladeStackHistoryStorageKeyValue}
+    )
+  end
+
   # Anfragen auf Karten-Endpunkte (…/card, …/list_card) seit dem Seitenstart.
   def kartenanfragen
     page.evaluate_script(

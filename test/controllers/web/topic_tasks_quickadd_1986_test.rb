@@ -23,7 +23,9 @@ class TopicTasksQuickadd1986Test < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#task_quickadd_form input[type=text]", 0, "das Titelfeld soll weg sein"
     assert_select "#task_quickadd_form [data-ui-icon='thema_aufgabe_anlegen']", 1
-    assert_select "#task_quickadd_form input[name=unassigned][value='1']", 1
+    # #1986 R1: Der Knopf schickt KEIN assignee_id — fehlt es, setzt das
+    # Modell den Anleger ein, und genau das ist gewollt.
+    assert_select "#task_quickadd_form input[name=assignee_id]", 0
   end
 
   test "der Agenten-Knopf erscheint nur mit zustaendigem Agenten" do
@@ -39,14 +41,17 @@ class TopicTasksQuickadd1986Test < ActionDispatch::IntegrationTest
                   I18n.t("tasks.quick_add_to_agent_title", name: @agent.name)
   end
 
-  # Der Kern: Ohne ausdrückliches Wort setzt das Modell den Anleger ein.
-  test "Kreis-Plus legt eine Aufgabe OHNE Zustaendigen im Thema an" do
+  # #1986 R1 (Hans): „bitte dann doch gleich dem Ersteller zuweisen, der dann
+  # ggf. die Zuweisung ändern muss." Vorher legte der Knopf ohne Zuständigen
+  # an — das war meine Lesart von „noch nicht zugewiesen", Hans wollte es
+  # anders. Der Test hält die Entscheidung fest.
+  test "Kreis-Plus weist dem Ersteller zu und haengt die Aufgabe ans Thema" do
     assert_difference "Task.count", 1 do
-      post "/tasks", params: { title: "", topic_id: @topic.id, unassigned: "1" },
+      post "/tasks", params: { title: "", topic_id: @topic.id },
                      headers: { "Accept" => "text/vnd.turbo-stream.html" }
     end
     task = Task.order(:id).last
-    assert_nil task.assignee_id, "niemandem zugewiesen"
+    assert_equal @hans.id, task.assignee_id, "dem Ersteller zugewiesen"
     assert_equal "Neue Aufgabe", task.title, "Platzhalter aus #739"
     assert_includes task.topics, @topic
     assert task.published_at.present?, "ohne Agenten sofort veröffentlicht (#167)"

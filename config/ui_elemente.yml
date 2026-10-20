@@ -1265,7 +1265,7 @@ thema_aufgabe_schnell_hinzufuegen:
 # den zuständigen Agenten), und genau dafür ist der Katalog gedacht.
 thema_aufgabe_anlegen:
   icon: plus_circle
-  label: tasks.quick_add_unassigned
+  label: tasks.quick_add_task
 thema_aufgabe_an_agent:
   icon: bot_circle_plus
   label: tasks.quick_add_to_agent

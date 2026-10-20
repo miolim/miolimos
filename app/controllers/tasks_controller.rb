@@ -95,15 +95,6 @@ class TasksController < ApplicationController
     # Cursor ins (selektierte) Titelfeld der frisch angehängten Card setzen.
     @blank_title = @task.title.blank?
     @task.title = "Neue Aufgabe" if @blank_title
-    # #1986 (Hans): „für Aufgaben, die noch nicht zugewiesen sind" — der
-    # Kreis-Plus-Knopf im Aufgaben-Reiter legt eine Aufgabe OHNE Zuständigen
-    # an. Dafür braucht es ein ausdrückliches Wort, denn das Modell setzt
-    # sonst den Anleger ein (`default_assignee_to_current_actor`).
-    #
-    # Ein leeres `assignee_id` taugt als Aussage NICHT: Die Schnellanlage der
-    # Topbar schickt genau das, wenn dort „Standard" steht — und meint damit
-    # das Gegenteil, nämlich den Default. Darum ein eigener Parameter.
-    @task.skip_default_assignee = true if ActiveModel::Type::Boolean.new.cast(params[:unassigned])
     topic_id = params[:topic_id].presence || @task.topics.first&.id
     topic = nil
 
@@ -522,7 +513,6 @@ class TasksController < ApplicationController
       h[:status] ||= "open"
       h.delete(:commitment)  if h[:commitment].blank?
       h.delete(:description) if h[:description].blank?
-      h.delete(:assignee_id) if h[:assignee_id].blank?
       return h
     end
 

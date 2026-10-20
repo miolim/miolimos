@@ -305,7 +305,7 @@ en:
     index_title:      "Tasks"
     new:              "New task"
     quick_add_placeholder: "New task …"
-    quick_add_unassigned: "Create a task, unassigned"
+    quick_add_task: "Create a task"
     quick_add_to_agent: "Create a task for the responsible agent"
     quick_add_to_agent_title: "Create a task for %{name}"
     blocked_by:       "Blocked by"

@@ -8,7 +8,10 @@
     (#299); Vorlagen gibt es weiter in der Schnellanlage der Topbar.
 
     Die beiden Knöpfe unterscheiden sich nur in der Zuweisung:
-      • Kreis-Plus      → NIEMANDEM zugewiesen
+      • Kreis-Plus      → dem Ersteller, also der Vorgabe des Modells
+                          (#1986 R1, Hans: „bitte dann doch gleich dem
+                          Ersteller zuweisen, der dann ggf. die Zuweisung
+                          ändern muss")
       • Roboter-Plus    → dem zuständigen Agenten des Themas (#1920), und
                           nur vorhanden, wenn das Thema einen hat
 
@@ -16,17 +19,15 @@
     Schnellanlage an `params.key?(:title)` (#739) — ohne den Schlüssel landet
     der Aufruf bei `require(:task)` und wirft ParameterMissing.
 
-    `unassigned` ist nötig, weil das Modell ohne Zuweisung den Anleger
-    einsetzt (`default_assignee_to_current_actor`). Ein leeres `assignee_id`
-    taugt als Aussage NICHT: Die Schnellanlage der Topbar schickt genau das,
-    wenn dort „Standard" steht, und meint damit das Gegenteil.
+    Der Kreis-Plus-Knopf schickt deshalb KEIN `assignee_id`: Fehlt es, setzt
+    `Task#default_assignee_to_current_actor` den Anleger ein. Genau das ist
+    hier gewollt.
 
     Die Hülle behält ihre id — tasks#create ersetzt sie nach der Anlage. %>
 <div id="task_quickadd_form" class="flex items-center gap-1">
   <%= form_with url: tasks_path, method: :post, class: "contents" do |f| %>
     <%= f.hidden_field :title, value: "" %>
     <%= f.hidden_field :topic_id, value: topic.id %>
-    <%= f.hidden_field :unassigned, value: "1" %>
     <%= ui_button :thema_aufgabe_anlegen, size: "w-5 h-5", type: :submit,
           class: "inline-flex items-center justify-center p-0.5 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer" %>
   <% end %>

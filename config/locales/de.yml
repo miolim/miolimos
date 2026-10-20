@@ -307,6 +307,11 @@ de:
     index_title:      "Aufgaben"
     new:              "Neue Aufgabe"
     quick_add_placeholder: "Neue Aufgabe …"
+    # #1986: Die Schnellanlage im Aufgaben-Reiter legt sofort an; der Titel
+    # wird danach in der Card getippt.
+    quick_add_unassigned: "Aufgabe anlegen, niemandem zugewiesen"
+    quick_add_to_agent: "Aufgabe für den zuständigen Agenten anlegen"
+    quick_add_to_agent_title: "Aufgabe für %{name} anlegen"
     template_picker:
       chip_label: "Vorlage"
       chip_remove: "Vorlage entfernen — die Vorlagen-Beschreibung wird verworfen"

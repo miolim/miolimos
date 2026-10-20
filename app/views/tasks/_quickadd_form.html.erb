@@ -1,30 +1,43 @@
-<%# Quick-Add-Formular für Tasks (Topic-Tab).
-    Als Partial ausgelagert, damit der Controller es nach erfolgreichem
-    Create per turbo_stream.replace mit einem frischen leeren Formular
-    ersetzen kann.
-    #299: Title-Feld ist gleichzeitig Vorlagen-Picker (siehe
-    dashboard/_agent_quickadd). Kein Default-Agent in diesem Kontext. %>
-<div data-controller="task-template-picker"
-     data-task-template-picker-title-target-id-value="task_quickadd_form_title"
-     data-task-template-picker-description-target-id-value="task_quickadd_form_description"
-     data-task-template-picker-chip-label-value="<%= t("tasks.template_picker.chip_label") %>"
-     data-task-template-picker-chip-remove-title-value="<%= t("tasks.template_picker.chip_remove") %>"
-     class="relative">
-  <%= form_with url: tasks_path, method: :post, id: "task_quickadd_form", class: "flex gap-2" do |f| %>
+<%# Quick-Anlage im Aufgaben-Reiter einer Themen-Card.
+
+    #1986 (Hans): „Hier kann man für Aufgaben schon gleich den Titel im Feld
+    angeben. Das Feld bitte entfernen. Stattdessen zwei Icons einfügen."
+    Statt des Titelfelds also zwei Knöpfe, die SOFORT anlegen — der Titel wird
+    danach in der Card getippt, die sich mit markiertem Platzhalter öffnet
+    (die Mechanik aus #739). Das Feld war gleichzeitig der Vorlagen-Picker
+    (#299); Vorlagen gibt es weiter in der Schnellanlage der Topbar.
+
+    Die beiden Knöpfe unterscheiden sich nur in der Zuweisung:
+      • Kreis-Plus      → NIEMANDEM zugewiesen
+      • Roboter-Plus    → dem zuständigen Agenten des Themas (#1920), und
+                          nur vorhanden, wenn das Thema einen hat
+
+    `title` reist als LEERES Feld mit: `tasks#task_params` erkennt die
+    Schnellanlage an `params.key?(:title)` (#739) — ohne den Schlüssel landet
+    der Aufruf bei `require(:task)` und wirft ParameterMissing.
+
+    `unassigned` ist nötig, weil das Modell ohne Zuweisung den Anleger
+    einsetzt (`default_assignee_to_current_actor`). Ein leeres `assignee_id`
+    taugt als Aussage NICHT: Die Schnellanlage der Topbar schickt genau das,
+    wenn dort „Standard" steht, und meint damit das Gegenteil.
+
+    Die Hülle behält ihre id — tasks#create ersetzt sie nach der Anlage. %>
+<div id="task_quickadd_form" class="flex items-center gap-1">
+  <%= form_with url: tasks_path, method: :post, class: "contents" do |f| %>
+    <%= f.hidden_field :title, value: "" %>
     <%= f.hidden_field :topic_id, value: topic.id %>
-    <%= f.hidden_field :description, id: "task_quickadd_form_description" %>
-    <%= f.text_field :title,
-          id: "task_quickadd_form_title",
-          placeholder: t("tasks.quick_add_placeholder"),
-          autofocus: local_assigns[:autofocus],
-          autocomplete: "off",
-          data: {
-            "task-template-picker-target": "input",
-            action: "input->task-template-picker#fetch focus->task-template-picker#fetch keydown->task-template-picker#keydown blur->task-template-picker#blur"
-          },
-          class: "flex-1 rounded border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" %>
-    <%= ui_button :aufgabe_schnell_hinzufuegen, type: :submit, class: "text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer" %>
+    <%= f.hidden_field :unassigned, value: "1" %>
+    <%= ui_button :thema_aufgabe_anlegen, size: "w-5 h-5", type: :submit,
+          class: "inline-flex items-center justify-center p-0.5 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer" %>
   <% end %>
-  <ul data-task-template-picker-target="list"
-      class="hidden absolute z-20 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded shadow-lg max-h-64 overflow-y-auto"></ul>
+  <% if (agent = topic.default_agent) %>
+    <%= form_with url: tasks_path, method: :post, class: "contents" do |f| %>
+      <%= f.hidden_field :title, value: "" %>
+      <%= f.hidden_field :topic_id, value: topic.id %>
+      <%= f.hidden_field :assignee_id, value: agent.id %>
+      <%= ui_button :thema_aufgabe_an_agent, size: "w-5 h-5", type: :submit,
+            title: t("tasks.quick_add_to_agent_title", name: agent.name),
+            class: "inline-flex items-center justify-center p-0.5 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer" %>
+    <% end %>
+  <% end %>
 </div>

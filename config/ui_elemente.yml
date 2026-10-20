@@ -1103,8 +1103,6 @@ aufgabe_zuweisung_umschalten:
   label: tasks.assignee_mine
 aufgabe_status_umschalten:
   label: tasks.status.open
-aufgabe_schnell_hinzufuegen:
-  label: tasks.add
 aufgaben_abschnitt_klappen:
   icon: chevron_right
   label: dashboard.agent.toggle_section
@@ -1262,6 +1260,15 @@ thema_quelle_zuordnung_entfernen:
   label: topics.remove_assignment
 thema_aufgabe_schnell_hinzufuegen:
   label: tasks.add
+# #1986: die zwei Knöpfe der Schnellanlage im Aufgaben-Reiter. Zwei Einträge,
+# nicht einer mit zwei Symbolen — sie sind zwei Befehle (ohne Zuweisung / an
+# den zuständigen Agenten), und genau dafür ist der Katalog gedacht.
+thema_aufgabe_anlegen:
+  icon: plus_circle
+  label: tasks.quick_add_unassigned
+thema_aufgabe_an_agent:
+  icon: bot_circle_plus
+  label: tasks.quick_add_to_agent
 thema_anlegen_absenden:
   label: topics.create_topic
 thema_inaktive_umschalten:

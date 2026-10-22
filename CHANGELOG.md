@@ -72,6 +72,21 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- On a phone, a tap now opens a card alongside the others instead of replacing
+  them (#2054). At a desk a plain click means „replace everything right of
+  the calling card“ and shift opens the menu — but a phone has neither
+  shift nor cmd, so every tap replaced, and since only one card is on screen
+  there, the previous one vanished without a trace. Below 768px a tap now
+  inserts to the right instead: the new card appears exactly where it used to,
+  nothing is thrown away, and what you open from within a card still stays next
+  to where it came from. Going back is closing the card, as before. Three
+  things were straightened out on the way: „plain click“ and
+  „replace“ are now two different questions (a sidebar row asks the
+  first, the stack the second — otherwise a tap on „Tasks“ would
+  have appended a card instead of navigating); what counts as mobile lived in
+  two places and now lives in one; and a pass-through wrapper that nobody
+  called, and that would have silently skipped the new rule, is gone.
+
 - The close cross on a card's spine survives a live change again (#2002). When
   an agent worked on a task, the cross stopped appearing on hover until the
   whole page was reloaded. It was not the reply: an agent run sets and clears

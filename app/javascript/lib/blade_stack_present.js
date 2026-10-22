@@ -41,3 +41,17 @@ export function stackVorhanden() {
   }
   return da
 }
+
+// #2054 (Hans): „Im Moment lassen sich mehrere Cards nicht mobil im Stack
+// öffnen, weil der Stack immer ersetzt wird."
+//
+// Was „mobil" heißt, stand bisher zweimal im Programm (blade_stack_controller
+// und blade_counts_controller) — dieselbe Zahl an zwei Orten ist die
+// Fehlerklasse aus #563. Jetzt steht sie hier, und beide lesen sie von hier.
+// Die Entscheidung „Tipp hängt an statt zu ersetzen" hängt an derselben
+// Grenze; sie darf nicht gegen das Layout driften.
+export const MOBIL_BIS = "(max-width: 767px)"
+
+export function istMobil() {
+  return !!window.matchMedia?.(MOBIL_BIS)?.matches
+}

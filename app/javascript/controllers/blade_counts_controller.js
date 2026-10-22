@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { MOBIL_BIS } from "lib/blade_stack_present"
 
 // #262: Auf Mobile zeigt die Topbar an, wieviele Blades vor und hinter
 // der aktuell sichtbaren Card liegen. Links vom Hamburger-Menue der
@@ -10,7 +11,7 @@ export default class extends Controller {
 
   connect() {
     this.container = document.getElementById("blade_stack_container")
-    this._media    = window.matchMedia("(max-width: 767px)")
+    this._media    = window.matchMedia(MOBIL_BIS)
     this._onScroll = () => this.update()
     this._onMedia  = () => this.update()
     if (this.container) {

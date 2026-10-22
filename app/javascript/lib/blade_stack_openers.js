@@ -58,7 +58,7 @@ export const BladeStackOpenersMixin = {
     }
 
     // #1642: Umschalt fragt per Menue, wohin; Abbruch heisst nichts tun.
-    const art    = await oeffnungsart(event)
+    const art    = await oeffnungsart(event, { mobil: !!this._mediaMobile?.matches })
     if (!art || art === "browser") return
     const quelle = event.target?.closest?.("article.stack-card")
     if (art !== "ersetzen" && quelle) {
@@ -184,7 +184,7 @@ export const BladeStackOpenersMixin = {
       return
     }
     // #1642: wie in openFromList — Umschalt zeigt das Menue.
-    const art            = await oeffnungsart(event)
+    const art            = await oeffnungsart(event, { mobil: !!this._mediaMobile?.matches })
     if (!art || art === "browser") return
     const quelle         = event.target?.closest?.("article.stack-card")
     const sourceListCard = event.target?.closest?.("article.stack-card[data-uuid^='list:']")

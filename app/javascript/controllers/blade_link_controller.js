@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
-import { stackVorhanden } from "lib/blade_stack_present"
-import { grundart, oeffnungsart } from "lib/blade_open_menu"
+import { stackVorhanden, istMobil } from "lib/blade_stack_present"
+import { ohneModifier, oeffnungsart } from "lib/blade_open_menu"
 import { BladeStackRoutes } from "lib/blade_stack_routes"
 import { adresseMitStapel } from "lib/stack_merkplatz"
 
@@ -25,9 +25,15 @@ export default class extends Controller {
   //   Klick            ersetzt alles rechts der aufrufenden Card
   //   Umschalt+Klick   Menue: rechts ersetzen · links · rechts · ans Ende
   //   ist die Card schon offen: springen, egal was gedrueckt ist
-  static grundart(event) {
-    return grundart(event)
-  }
+  //
+  // #2054: Auf dem Handy haengt der schlichte Tipp an, statt zu ersetzen —
+  // dort gibt es keine Modifier, und eine weggeworfene Karte faellt nicht
+  // auf, weil ohnehin nur eine im Bild steht. Die Regel selbst steht in
+  // lib/blade_open_menu (grundart).
+  //
+  // Der frühere Wrapper `static grundart` ist entfallen: Er reichte nur
+  // durch, rief niemand, und seit #2054 haette er die Handy-Regel
+  // stillschweigend uebergangen.
 
   async append(event) {
     // #163 Phase 6c: wenn die aktuelle Seite KEINEN blade-stack hat
@@ -49,7 +55,12 @@ export default class extends Controller {
     // getan hat. Nur mit gedrueckter Taste wird die Zeile zum Card-Aufruf.
     // Deshalb faellt „ersetzen" hier durch — ohne preventDefault, damit der
     // Link seine normale Navigation behaelt.
-    if (this.nurModifierValue && grundart(event) === "ersetzen") {
+    // #2054: Hier zaehlt NUR, ob ein Modifier gedrueckt ist — nicht, was ein
+    // schlichter Klick oeffnen wuerde. Seit die Grundart auf dem Handy
+    // „rechts" ist, waere `grundart(...) === "ersetzen"` dort nie wahr
+    // gewesen: Die Seitenleisten-Zeile haette ihrem Link nicht mehr folgen
+    // koennen, sondern haette eine Card angehaengt.
+    if (this.nurModifierValue && ohneModifier(event)) {
       this._stapelInDieAdresse(event.currentTarget)
       return
     }
@@ -62,7 +73,7 @@ export default class extends Controller {
     // `currentTarget` NACH einem await ist null — das ausloesende Element
     // deshalb vorher festhalten.
     const ausloeser = event.currentTarget
-    const art = this.modeValue === "append_to_substack" ? "rechts" : await oeffnungsart(event)
+    const art = this.modeValue === "append_to_substack" ? "rechts" : await oeffnungsart(event, { mobil: istMobil() })
     if (!art || art === "browser") return
     // #163 Phase 6b: wenn der Klick AUS einer Listen-Blade kommt,
     // signalisieren wir das im Event-Detail; der blade-stack-Controller

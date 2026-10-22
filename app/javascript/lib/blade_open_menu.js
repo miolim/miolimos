@@ -25,18 +25,45 @@
 // Die Öffnungsarten selbst sind unverändert — nur ihre Reihenfolge.
 export const OEFFNUNGSARTEN = ["ende", "rechts", "links", "ersetzen"]
 
+// Trägt der Klick überhaupt einen Modifier? Davon hängt nur ab, ob eine
+// Seitenleisten-Zeile ihrem Link folgt (blade-link, `nurModifier`) — NICHT,
+// was geöffnet wird. Eigene Funktion, seit die Grundart auf dem Handy anders
+// ausfällt (#2054): „schlichter Klick" und „ersetzen" sind seitdem zweierlei.
+export function ohneModifier(event) {
+  return !(event?.metaKey || event?.ctrlKey || event?.shiftKey)
+}
+
 // Was der Klick OHNE Menü bedeutet. Sprachneutral und ohne DOM — der
 // JS-Test prüft genau diese Funktion.
-export function grundart(event) {
+//
+// #2054 (Hans): „Im Moment lassen sich mehrere Cards nicht mobil im Stack
+// öffnen, weil der Stack immer ersetzt wird." Auf dem Handy gibt es weder
+// Umschalt noch Cmd — jeder Tipp war damit „ersetzen", und die vorige Karte
+// verschwand stillschweigend. Am großen Schirm sieht man das Wegfallen,
+// auf dem Handy steht ohnehin nur eine Karte im Bild.
+//
+// Deshalb dort EINFÜGEN statt ersetzen, und zwar `rechts`: Die neue Karte
+// erscheint an genau derselben Stelle wie bisher — rechts der aufrufenden —,
+// nur wird nichts mehr weggeworfen. Das ist der kleinste Unterschied zum
+// bisherigen Verhalten und bleibt auch beim Weiterklicken IN einer Karte
+// richtig (das Geöffnete bleibt bei seinem Ursprung stehen).
+//
+// `mobil` kommt von außen, damit diese Funktion ohne DOM prüfbar bleibt.
+export function grundart(event, { mobil = false } = {}) {
   if (event?.metaKey || event?.ctrlKey) return "browser"
   if (event?.shiftKey) return "menue"
-  return "ersetzen"
+  return mobil ? "rechts" : "ersetzen"
 }
 
 // Liefert die gewählte Öffnungsart: "ersetzen" | "links" | "rechts" | "ende",
 // "browser" (der Klick gehört dem Browser) oder null (Menü abgebrochen).
-export async function oeffnungsart(event) {
-  const art = grundart(event)
+// `mobil` reicht der AUFRUFER durch — diese Datei bleibt ohne Importe, weil
+// der node-Test sie direkt lädt und ein Importmap-Name („lib/…") dort nicht
+// auflösbar ist (dieselbe Falle wie in #1992). Die drei Aufrufer wissen
+// ohnehin, ob sie auf einem Handy laufen: der Stapel über `_mediaMobile`,
+// der blade-link-Controller über `istMobil` aus lib/blade_stack_present.
+export async function oeffnungsart(event, { mobil = false } = {}) {
+  const art = grundart(event, { mobil })
   if (art !== "menue") return art
   return zeigeOeffnenMenue(event)
 }

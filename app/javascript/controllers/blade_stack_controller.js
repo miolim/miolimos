@@ -10,6 +10,7 @@ import { BladeStackCollapseMixin } from "lib/blade_stack_collapse"
 import { BladeStackKeyboardMixin } from "lib/blade_stack_keyboard"
 import { BladeStackRoutes } from "lib/blade_stack_routes"
 import { listenKern } from "lib/stack_merkplatz"
+import { MOBIL_BIS } from "lib/blade_stack_present"
 import { BladeStackEditModeMixin } from "lib/blade_stack_edit_mode"
 import { BladeStackMobileMixin } from "lib/blade_stack_mobile"
 import { BladeStackResizeMixin } from "lib/blade_stack_resize"
@@ -276,7 +277,7 @@ class BladeStackController extends Controller {
     // kein touch-JS, kein translateX, kein spine_visible-Toggle.
     // Wir setzen nur das `data-mobile`-Attribut zur CSS-Schaltung
     // und kuemmern uns ums Scrollen-zur-active-Card.
-    this._mediaMobile     = window.matchMedia("(max-width: 767px)")
+    this._mediaMobile     = window.matchMedia(MOBIL_BIS)
     this._onMobileChange  = () => this._applyMobileLayout()
     this._mediaMobile.addEventListener("change", this._onMobileChange)
     this._applyMobileLayout()
@@ -1021,7 +1022,7 @@ class BladeStackController extends Controller {
       // #1348: dieselbe Belegung wie im blade-link-Controller. immoOS #1643
       // (aus miolimOS #1642): das ist jetzt das Umschalt-Menue — ein Abbruch
       // (Escape, Klick daneben) oeffnet nichts.
-      const art = await oeffnungsart(event)
+      const art = await oeffnungsart(event, { mobil: !!this._mediaMobile?.matches })
       if (!art || art === "browser") return
       if (await this._oeffneNeben(uuid, url, sourceCard, art)) {
         this.pushTrailState()

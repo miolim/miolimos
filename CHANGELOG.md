@@ -28,6 +28,12 @@ release is cut, this section is renamed to the new version and a fresh
   Reassignment through `PATCH` pokes too, but only when the assignee actually
   changes — otherwise every `status` or `wip_actor_id` write would wake the
   agent doing the work.
+- Replying to a task assigned to a deactivated agent no longer tries to wake
+  it (#2061). The reply path built its own version of the condition and left
+  out the `active?` check, so a reply typed into the session of an agent that
+  had been switched off — a session that no longer exists. Both reply sites
+  now call `BuilderInboxPoke.poke_assignee`, so there is one condition
+  instead of three copies of it.
 
 ### Added
 

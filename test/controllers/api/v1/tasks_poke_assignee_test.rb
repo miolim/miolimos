@@ -93,6 +93,26 @@ class Api::V1::TasksPokeAssigneeTest < ActionDispatch::IntegrationTest
     assert_empty gepokt
   end
 
+  # #2061: Hans hat zwei Agenten abgeschaltet, die noch offene Aufgaben
+  # hatten. Eine Antwort darauf hätte in deren gelöschte Sitzungen getippt —
+  # der Antwort-Pfad prüfte `active?` nicht. Jetzt geht auch er über
+  # poke_assignee, also über dieselbe Regel.
+  test "poke_assignee ist die eine Regel: abgeschaltet, fremd, oder selbst" do
+    t = Task.create!(title: "Antwort", creator: @hans, assignee: @agent, status: :open)
+    gepokt = gestupst { BuilderInboxPoke.poke_assignee(t, except: @hans) }
+    assert_equal [@agent], gepokt.map(&:first)
+
+    @agent.update!(active: false)
+    assert_empty gestupst { BuilderInboxPoke.poke_assignee(t, except: @hans) }
+
+    @agent.update!(active: true)
+    assert_empty gestupst { BuilderInboxPoke.poke_assignee(t, except: @agent) },
+                 "kein Selbst-Stupser"
+    t.update!(assignee: @hans)
+    assert_empty gestupst { BuilderInboxPoke.poke_assignee(t, except: nil) },
+                 "Mensch als Bearbeiter"
+  end
+
   test "ein abgeschalteter Agent wird nicht gestupst" do
     @agent.update!(active: false)
     gepokt = gestupst do

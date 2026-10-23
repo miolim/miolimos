@@ -42,8 +42,13 @@ class TaskRepliesController < ApplicationController
     # #382 (Hans, 2026-06-03): veroeffentlichte Antwort auf eine Agenten-
     # Aufgabe -> den Agenten direkt anstupsen (Entwuerfe nicht, eigene
     # Antworten des Agenten nicht).
-    if !draft && (agent = @parent_task.assignee).is_a?(AgentActor) && agent != current_actor
-      BuilderInboxPoke.poke(actor: agent, note: "Neue Antwort auf Aufgabe ##{@parent_task.id}", task: @parent_task)
+    # #2061: Dieselbe Regel wie beim Zuweisen — und sie prüft auch, ob der
+    # Agent überhaupt noch aktiv ist. Hier stand die Bedingung ohne diese
+    # Prüfung: Eine Antwort auf die Aufgabe eines ABGESCHALTETEN Agenten
+    # tippte in dessen (nicht mehr existierende) Sitzung.
+    unless draft
+      BuilderInboxPoke.poke_assignee(@parent_task, except: current_actor,
+                                     note: "Neue Antwort auf Aufgabe ##{@parent_task.id}")
     end
     respond_to do |format|
       format.turbo_stream do
@@ -77,9 +82,8 @@ class TaskRepliesController < ApplicationController
     if ActiveModel::Type::Boolean.new.cast(params[:publish]) && reply.published_at.nil?
       reply.update!(published_at: Time.current)
       # #382: Entwurf-Antwort veroeffentlicht -> Agenten-Assignee anstupsen.
-      if (agent = @parent_task.assignee).is_a?(AgentActor) && agent != current_actor
-        BuilderInboxPoke.poke(actor: agent, note: "Neue Antwort auf Aufgabe ##{@parent_task.id}", task: @parent_task)
-      end
+      BuilderInboxPoke.poke_assignee(@parent_task, except: current_actor,
+                                     note: "Neue Antwort auf Aufgabe ##{@parent_task.id}")
     end
     respond_to do |format|
       format.turbo_stream do

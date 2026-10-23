@@ -98,6 +98,7 @@ class Settings::AgentsController < Settings::BaseController
 
   def agent_params
     params.require(:agent_actor).permit(:name, :email, :description, :active,
-                                        :workflow_instructions, :show_in_dashboard)
+                                        :workflow_instructions, :show_in_dashboard,
+                                        :visibility_restricted)
   end
 end

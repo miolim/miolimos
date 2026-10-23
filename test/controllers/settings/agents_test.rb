@@ -69,4 +69,25 @@ class SettingsAgentsTest < ActionDispatch::IntegrationTest
     assert_redirected_to %r{/login}
     assert_empty agent.api_tokens
   end
+
+  # #2061 (Hans): Schalter je Agent — „nicht gegenseitig die Aufgaben
+  # anschauen lassen". Der Weg durchs Formular wird eigens geprüft, weil
+  # genau dort die wiederkehrende Falle sitzt: Fehlt das Feld in der
+  # Permit-Liste, wird der Wert STILL verworfen und das Häkchen springt beim
+  # nächsten Laden zurück (dreimal passiert bei den Vorlieben, #1851/#1916/#1974).
+  test "der Sichtbarkeits-Schalter kommt durchs Formular an" do
+    agent = AgentActor.create!(name: "Schalter-Agent", description: "Probe",
+                               email: "sa-#{SecureRandom.hex(3)}@test.local", active: true)
+    assert_not agent.visibility_restricted, "Vorgabe: aus"
+    assert agent.visibility_exempt?
+
+    patch "/settings/agents/#{agent.id}", params: { agent_actor: {
+      name: agent.name, description: agent.description, visibility_restricted: "1" } }
+    assert agent.reload.visibility_restricted, "Häkchen muss gespeichert werden"
+    assert_not agent.visibility_exempt?
+
+    patch "/settings/agents/#{agent.id}", params: { agent_actor: {
+      name: agent.name, description: agent.description, visibility_restricted: "0" } }
+    assert_not agent.reload.visibility_restricted, "und wieder lösbar sein"
+  end
 end

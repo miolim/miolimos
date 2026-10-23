@@ -142,7 +142,8 @@ CREATE TABLE public.actors (
     otp_secret_ciphertext text,
     otp_enabled_at timestamp(6) without time zone,
     otp_recovery_codes jsonb DEFAULT '[]'::jsonb NOT NULL,
-    otp_consumed_timestep bigint
+    otp_consumed_timestep bigint,
+    visibility_restricted boolean DEFAULT false NOT NULL
 );
 
 
@@ -6620,6 +6621,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261023093000'),
 ('20261020084500'),
 ('20261010150500'),
 ('20260926120000'),

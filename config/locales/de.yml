@@ -1647,6 +1647,8 @@ de:
       workflow_instructions_help: "Wird beim Setup als Memory-File ins Claude-Code-Projekt geschrieben. Standard ist die Builder-Inbox-Vorlage; passe sie für Spezial-Agents (Researcher, Writer …) hier an."
       active_label: "Aktiv (API-Token akzeptiert)"
       show_in_dashboard_label: "Im Dashboard als Sektion anzeigen"
+      visibility_restricted_label: "Sieht nur eigene Aufgaben und eigene Themen"
+      visibility_restricted_help: "Aus: Der Agent sieht alles (Vorgabe, wie bisher). An: Es gilt dieselbe Regel wie für ein Mitglied — eigene Objekte und das, was an Themen hängt, in denen er Mitglied ist. Für Agenten, die gegeneinander arbeiten sollen."
       include_delete_label: "Delete-Recht erteilen (sonst nur read/create/update)"
       capabilities_help: "Beim Anlegen werden automatisch Berechtigungen (read/create/update auf Task, KI, Source, Topic, Communication, Awaiting, Inbox) vergeben. Delete optional — kann später in der Capability-Tabelle nachjustiert werden."
     user_form:

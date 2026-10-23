@@ -1637,6 +1637,8 @@ en:
       workflow_instructions_help: "Written as a memory file into the Claude Code project during setup. The default is the builder inbox template; adjust it here for specialized agents (researcher, writer …)."
       active_label: "Active (API token accepted)"
       show_in_dashboard_label: "Show as a section in the dashboard"
+      visibility_restricted_label: "Sees only its own tasks and topics"
+      visibility_restricted_help: "Off: the agent sees everything (default, as before). On: the same rule as for a member applies — its own objects and whatever hangs on topics it belongs to. For agents that are meant to work against each other."
       include_delete_label: "Grant delete right (otherwise read/create/update only)"
       capabilities_help: "On creation, capabilities (read/create/update on Task, KI, Source, Topic, Communication, Awaiting, Inbox) are assigned automatically. Delete is optional — it can be adjusted later in the capability table."
     user_form:

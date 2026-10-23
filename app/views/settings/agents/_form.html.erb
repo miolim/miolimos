@@ -33,6 +33,18 @@
     <%= f.check_box :active %>
     <%= f.label :active, t("settings.agent_form.active_label"), class: "text-xs text-slate-600" %>
   </div>
+  <%# #2061 (Hans): „Ich wuerde trotzdem norm_builder und norm_tester nicht
+      gegenseitig die Aufgaben anschauen lassen." Vorgabe bleibt aus — ein
+      Agent sieht wie bisher alles; wer hier anhakt, holt ihn unter dieselbe
+      Regel wie ein menschliches Mitglied. %>
+  <div class="flex items-start gap-2">
+    <%= f.check_box :visibility_restricted, class: "mt-0.5" %>
+    <div>
+      <%= f.label :visibility_restricted, t("settings.agent_form.visibility_restricted_label"),
+            class: "text-xs text-slate-600" %>
+      <p class="text-[11px] text-slate-500"><%= t("settings.agent_form.visibility_restricted_help") %></p>
+    </div>
+  </div>
   <div class="flex items-center gap-2">
     <%= f.check_box :show_in_dashboard %>
     <%= f.label :show_in_dashboard, t("settings.agent_form.show_in_dashboard_label"),

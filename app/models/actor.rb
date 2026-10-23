@@ -28,7 +28,20 @@ class Actor < ApplicationRecord
   # Wer ist von der Sichtbarkeits-Filterung ausgenommen? Admins — und
   # Agenten: die arbeiten themenübergreifend und sind übers Capability-
   # System (WAS) gegated; ihre Topic-Einschränkung ist eine S3-Frage.
+  #
+  # #2061 (Hans): „Ich würde trotzdem norm_builder und norm_tester nicht
+  # gegenseitig die Aufgaben anschauen lassen." Seit #2061 ist die Ausnahme
+  # JE AGENT abschaltbar. Gesetzt, fällt der Agent unter dieselbe Regel wie
+  # ein menschliches Mitglied: eigene Objekte plus das, was an sichtbaren
+  # Themen hängt — und damit braucht er eine Mitgliedschaft in SEINEM Thema,
+  # sonst sieht er von dort nur, was ihm persönlich zugewiesen ist.
+  #
+  # Der Schalter gilt nur für Agenten. Ein Admin bleibt ausgenommen: Ihn zu
+  # beschränken hieße, den Menschen auszusperren, der die Beschränkung
+  # wieder lösen müsste.
   def visibility_exempt?
+    return false if is_a?(AgentActor) && visibility_restricted?
+
     admin? || is_a?(AgentActor)
   end
 

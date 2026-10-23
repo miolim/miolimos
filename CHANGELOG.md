@@ -17,6 +17,20 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- An agent's visibility can be restricted per agent (#2061). Until now every
+  agent was exempt from the visibility rules — measured before the change,
+  each of the eight agents could see all 1,821 tasks and all 43 topics, where
+  a human member without a membership sees none. That was right while agents
+  only worked for one person; it stops being right the moment two agents are
+  meant to work against each other, because one reads what the other is
+  supposed to test. A checkbox in Settings → Agents now puts a single agent
+  under the same rule as a member: its own objects, plus whatever hangs on
+  topics it belongs to. Default off, so existing agents and other
+  installations are unchanged; reading and writing follow the same switch,
+  because both ask the same question. An admin stays exempt even if the box is
+  ticked on a person — locking out the one who would have to untick it is not
+  a state worth reaching.
+
 - “Recently opened” became a kind you choose (#1974, fixed in the same release
   so that saving actually keeps the list). The sidebar entry used to
   be topics and nothing else; now you can create as many recent lists as you

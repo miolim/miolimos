@@ -47,7 +47,13 @@ class KnowledgeMarkdown
       %(<rect x="9" y="9" width="11" height="11" rx="2"></rect>) +
       %(<path d="M5 15V5a2 2 0 0 1 2-2h8"></path></svg>)
 
-    BUTTON_CLASS = "absolute top-1.5 right-1.5 p-1 rounded border-0 bg-transparent " \
+    # `p-2 sm:p-1`: Im Browser gemessen war der Knopf mit `p-1` genau
+    # 22 x 22 px — unter jeder Empfehlung für eine Fingerfläche (32–44 px),
+    # und das Handy war der ganze Anlass dieser Aufgabe. Auf kleinen Schirmen
+    # also mehr Polsterung (30 px) bei gleich kleinem Symbol, ab `sm` wieder
+    # knapp. „Dezent" heißt klein aussehen, nicht schwer zu treffen sein.
+    BUTTON_CLASS = "absolute top-1 right-1 p-2 sm:top-1.5 sm:right-1.5 sm:p-1 " \
+                   "rounded border-0 bg-transparent " \
                    "cursor-pointer text-slate-400 opacity-60 group-hover:opacity-100 " \
                    "hover:text-slate-700 hover:bg-slate-200"
 

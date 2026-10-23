@@ -87,7 +87,10 @@ release is cut, this section is renamed to the new version and a fresh
 - Code blocks in rendered markdown carry a copy button (#2075). It sits in the
   top-right corner of the block, faint but always visible rather than
   hover-only: on a phone there is no hover, and a button waiting for one is
-  invisible where it is needed most. The button points at the `<code>` element
+  invisible where it is needed most. Its tap area is larger on small screens
+  than on the desktop — measured in the browser, the first version came out
+  22 px square, below every recommendation for a finger, and the phone was the
+  whole point of the request. The button points at the `<code>` element
   through the existing clipboard controller instead of carrying the code in an
   attribute, so quotes, angle brackets and newlines cannot tear it apart and
   the text appears only once in the HTML. Rendering it server-side rather than

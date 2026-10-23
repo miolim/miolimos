@@ -15,6 +15,20 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+### Fixed
+
+- A task assigned to an agent through `POST /api/v1/tasks` now reaches that
+  agent (#2061). The rule that an agent gets poked when work lands on it
+  existed only in the web path; the API created the task and told nobody, so
+  it sat there until something else happened to wake the agent. Agents assign
+  work to each other through the API, not the web UI, so this was the path
+  that mattered. Measured while setting up a new agent: task created,
+  `pending_trigger` still false, nothing in its session. The rule now lives
+  once, in `BuilderInboxPoke.poke_assignee`, and both paths call it.
+  Reassignment through `PATCH` pokes too, but only when the assignee actually
+  changes — otherwise every `status` or `wip_actor_id` write would wake the
+  agent doing the work.
+
 ### Added
 
 - An agent's visibility can be restricted per agent (#2061). Until now every

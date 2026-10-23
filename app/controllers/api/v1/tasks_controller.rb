@@ -96,12 +96,24 @@ module Api
         # #1838: `topic_ids` nimmt Slugs ODER Zahlen-IDs — ein Agent kennt sein
         # Thema als „schuliq", nicht als 58.
         topics_ergaenzen(task, params[:topic_ids], actor: current_actor)
+        # #2061: Erst NACH der Themen-Zuordnung anstupsen — der Agent sieht
+        # seine Aufgabe sonst ohne das Thema, über das sie ihm gehört.
+        BuilderInboxPoke.poke_assignee(task, except: current_actor,
+                                       note: "Neue Aufgabe ##{task.id}: #{task.title}")
         render_one(task, serializer: TASK_SERIALIZER, status: :created)
       end
 
       def update
         task = Task.find(params[:id])
+        vorher = task.assignee_id
         task.update!(permitted_attrs)
+        # #2061: Umhängen auf einen Agenten ist dasselbe Ereignis wie das
+        # Anlegen für ihn — nur beim Wechsel, sonst stupst jedes `status`-
+        # oder `wip_actor_id`-PATCH den Bearbeiter an.
+        if task.assignee_id != vorher
+          BuilderInboxPoke.poke_assignee(task, except: current_actor,
+                                         note: "Aufgabe ##{task.id} Dir zugewiesen: #{task.title}")
+        end
         # #1838: Beim Ändern gilt Formular-Semantik — die übergebene Liste IST
         # die neue Zuordnung. Wer `topic_ids` weglässt, ändert daran nichts.
         topics_ersetzen(task, params[:topic_ids], actor: current_actor) if params.key?(:topic_ids)

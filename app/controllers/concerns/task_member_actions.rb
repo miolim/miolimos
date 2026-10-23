@@ -276,10 +276,10 @@ module TaskMemberActions
 
   # #382 (Hans, 2026-06-03): Builder-Actor anstupsen, wenn die Aufgabe
   # einem Agenten gehoert und nicht der Agent selbst die Aktion ausloest.
+  # #2061: Die Regel selbst liegt in BuilderInboxPoke.poke_assignee — der
+  # API-Pfad braucht sie genauso, und zweimal geschrieben driftet sie.
   def notify_assignee_agent(note)
-    agent = @task.assignee
-    return unless agent.is_a?(AgentActor) && agent != current_actor
-    BuilderInboxPoke.poke(actor: agent, note: note, task: @task)
+    BuilderInboxPoke.poke_assignee(@task, except: current_actor, note: note)
   end
 
   # #480 Inc.3: KnowledgeBlockAnchor ist seit dieser Aenderung task-aware

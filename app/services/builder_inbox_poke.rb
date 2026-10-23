@@ -64,6 +64,23 @@ class BuilderInboxPoke
     false
   end
 
+  # #2061: Wird eine Aufgabe einem Agenten zugewiesen, muss sie ihn auch
+  # erreichen — gleichgültig, ob sie über die Web-UI oder über die API
+  # entstand. Diese Regel stand bisher NUR im Web-Pfad
+  # (TaskMemberActions#notify_assignee_agent); `POST /api/v1/tasks` stupste
+  # niemanden an. Beim Einrichten von norm_tester gemessen: Aufgabe #2062
+  # angelegt, `pending_trigger` blieb `false`, in der Sitzung landete
+  # nichts. Eine per API zugewiesene Aufgabe blieb also liegen, bis den
+  # Agenten etwas anderes aufweckte — und Agenten legen einander Aufgaben
+  # über die API an, nicht über die Web-UI.
+  #
+  # Hier steht die Regel jetzt EINMAL; beide Pfade rufen sie auf.
+  def self.poke_assignee(task, except: nil, note: nil)
+    agent = task&.assignee
+    return unless agent.is_a?(AgentActor) && agent.active? && agent != except
+    poke(actor: agent, note: note || "Neue Aufgabe ##{task.id}", task: task)
+  end
+
   # #518 (Hans, 2026-06-05): Agenten, die in einem Reply-KI per @-Mention
   # angesprochen sind, anstupsen — damit eine Diskussion AN einem KI den
   # Agenten genauso erreicht wie eine Antwort an einer Aufgabe. Mentions

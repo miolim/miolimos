@@ -179,6 +179,30 @@ class Task < ApplicationRecord
 
   scope :root_tasks, -> { where(parent_id: nil) }
 
+  # #2064 (Hans): „Mobil werden die Aufgaben auf dem Aufgabenreiter in der
+  # Topic Card nicht vollständig angezeigt. Der Zähler scheint aber zu
+  # stimmen."
+  #
+  # Der Zähler stimmte wirklich — die Liste konnte die Aufgaben nicht zeigen.
+  # Listen zeigten nur Aufgaben OHNE Eltern (`parent_id: nil`) als Zeile und
+  # verließen sich darauf, dass eine Unteraufgabe unter ihrer Eltern-Aufgabe
+  # eingeklappt erscheint (tasks/_row). Diese Annahme trägt nur, solange die
+  # Eltern-Aufgabe in derselben Liste eine Zeile HAT. Ist sie erledigt (oder
+  # in einem anderen Thema), fällt das offene Kind aus der Ansicht — nicht
+  # eingeklappt, sondern gar nicht da.
+  #
+  # Gemessen am 23.10.2026: 34 offene Aufgaben waren so unerreichbar, 31
+  # davon im Thema Normfunktion (Kinder von #2013, das erledigt wurde). Der
+  # Reiter zählte 35, die Liste konnte 4 zeigen.
+  #
+  # Darum hier die EINE Regel: Eine Aufgabe bekommt eine eigene Zeile, wenn
+  # sie keine Eltern hat ODER die Eltern-Aufgabe in dieser Liste keine Zeile
+  # hat. `eltern_mit_zeile` ist die Relation der Aufgaben, die diese Liste
+  # ihrerseits als Zeile zeigt — so entsteht keine Aufgabe doppelt.
+  scope :als_zeile, ->(eltern_mit_zeile) {
+    where(parent_id: nil).or(where.not(parent_id: eltern_mit_zeile.select(:id)))
+  }
+
   # Tasks, die einem Template-Topic zugeordnet sind, sind Vorlagen und
   # gehören nur in die Vorlagenliste — nicht in /tasks oder Dashboard.
   scope :without_template_tasks, -> {

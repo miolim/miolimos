@@ -96,8 +96,12 @@ class TopicTasksState
   private
 
   def offene
+    # #2064: Zeile bekommt, wer keine Eltern hat ODER dessen Eltern-Aufgabe
+    # in DIESER Liste selbst keine Zeile hat (sonst waere das Kind nur
+    # eingeklappt unter ihr zu sehen - oder, wenn sie fehlt, nirgends).
     scope = topic.ordered_tasks.includes(:assignee, :topics, :subtasks, :predecessors)
-                 .where(tasks: { status: :open, parent_id: nil })
+                 .where(tasks: { status: :open })
+                 .merge(Task.als_zeile(eltern_mit_zeile))
                  .where(task_topics: { next_step: false })
     scope = mit_zuweisung(scope)
     scope = mit_filtern(scope)
@@ -109,7 +113,9 @@ class TopicTasksState
   end
 
   def erledigte
-    scope = topic.tasks.where(status: :done, parent_id: nil).order(completed_at: :desc)
+    scope = topic.tasks.where(status: :done)
+                 .merge(Task.als_zeile(eltern_mit_zeile))
+                 .order(completed_at: :desc)
     # key=:assignee_id, weil dieser Scope direkt auf tasks.assignee_id
     # filtert (kein JOIN-Alias), während der offene ihn via includes hat.
     scope = mit_zuweisung(scope, key: :assignee_id)
@@ -121,6 +127,20 @@ class TopicTasksState
     # oder manueller Sortierung unverändert zurück — die Vorgabe „zuletzt
     # erledigt zuerst" bleibt damit erhalten.
     sortiert(scope)
+  end
+
+  # #2064: Welche Aufgaben zeigt DIESE Karte selbst als Zeile? Die Antwort
+  # haengt am Status-Umschalter: Bei "offen" rendert eine erledigte
+  # Eltern-Aufgabe ihre Kinder nicht (sie hat keine Zeile), bei "alle" schon.
+  # Spiegelt sich das nicht, erscheint ein Kind doppelt - einmal eingeklappt
+  # unter der Eltern-Aufgabe und einmal als eigene Zeile. Mein eigener Test
+  # hat genau das gefangen.
+  def eltern_mit_zeile
+    case task_status
+    when "done" then topic.tasks.where(status: :done)
+    when "all"  then topic.tasks.where(status: [ :open, :done ])
+    else             topic.tasks.where(status: :open)
+    end
   end
 
   def mit_filtern(scope)

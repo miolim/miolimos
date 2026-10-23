@@ -17,6 +17,18 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Open subtasks whose parent is not in the same list are shown again (#2064).
+  Task lists rendered only parentless tasks as rows and relied on subtasks
+  appearing folded under their parent — which holds only as long as the
+  parent has a row. Close the parent and its open children fell out of the
+  view entirely: not folded away, simply absent, while the tab counter went
+  on counting them. That is why the report read "the tasks are not shown
+  completely, but the counter looks right" — the counter was right. Measured
+  on production: 34 open tasks were unreachable this way, 31 of them children
+  of one task that had been closed; the tab said 35 where the list could show
+  4. A task now gets its own row when its parent has no row in that list, and
+  the parent-has-a-row question mirrors the list's own status filter so
+  nothing appears twice. The topic in question now reads 35 and shows 35.
 - A filter on a topic card's task tab no longer snaps back after a page
   reload (#2065). The settings themselves were stored and read correctly on
   every reload path — measured, all four green. The loss came from somewhere

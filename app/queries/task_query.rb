@@ -52,7 +52,11 @@ class TaskQuery
     # #602 S1: Basis ist der Sichtbarkeits-Scope des Actors.
     scope = Task.visible_to(@actor)
       .includes(:topics, :task_topics, :assignee, :mentioned_kis, :subtasks, :predecessors)
-      .where(parent_id: nil)
+      # #2064: siehe Task.als_zeile - eine Unteraufgabe braucht eine eigene
+      # Zeile, wenn ihre Eltern-Aufgabe in dieser Liste keine hat. Der
+      # Status-Filter greift danach; als Eltern-mit-Zeile gelten hier die
+      # Aufgaben, die derselbe Statusfilter stehen lassen wuerde.
+      .merge(Task.als_zeile(eltern_mit_zeile))
       .without_template_tasks
     scope = apply_assignee(scope)
     scope = apply_status(scope)
@@ -65,6 +69,20 @@ class TaskQuery
   end
 
   private
+
+  # #2064: Welche Aufgaben zeigt diese Liste selbst als Zeile? Nur die, die
+  # der Statusfilter stehen laesst - eine erledigte Eltern-Aufgabe rendert
+  # ihre offenen Kinder nicht, wenn die Liste nur offene zeigt.
+  # Spiegelt apply_status — sonst gilt für die Eltern eine andere Regel als
+  # für die Liste, und genau solche Doppelungen waren der Fehler.
+  def eltern_mit_zeile
+    case @task_status
+    when "all"  then Task.where(status: [ :open, :done ])
+    when "done" then Task.where(status: :done)
+    when "open" then Task.where(status: :open)
+    else @show_done ? Task.where(status: [ :open, :done ]) : Task.where(status: :open)
+    end
+  end
 
   # Sort-Anwendung: bei „manual" die bestehende Commitment-Section-Order;
   # andere Sort-Keys überschreiben sie durch eine einfache Spalten-Sortierung.

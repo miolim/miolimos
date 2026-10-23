@@ -32,7 +32,7 @@ class KnowledgeMarkdown
   # Pipeline (Regex, Pass-Reihenfolge, Markup) hochzaehlen, sonst liefert
   # der kmd-Fragment-Cache (#578) bis zu 12h den alten Output (so geschehen
   # beim Highlight-Limit-Fix: Body unveraendert -> Key unveraendert).
-  RENDER_CACHE_VERSION = 9
+  RENDER_CACHE_VERSION = 10   # #2075: Kopier-Knopf an Code-Bloecken
 
   ANCHOR_RE = /[ \t]+\^([a-z0-9][a-z0-9-]*)[ \t]*$/
 
@@ -208,7 +208,8 @@ class KnowledgeMarkdown
     # Das zerschoss die neuen Citekey-Slugs in `[@slug]`-Zitaten (und Actor-/
     # Quellen-Slugs mit `_`). Wort-Rand-`_emphasis_` bleibt erhalten.
     @redcarpet ||= Redcarpet::Markdown.new(
-      Redcarpet::Render::HTML.new(hard_wrap: true, safe_links_only: true),
+      # #2075: eigener Renderer - nur wegen des Kopier-Knopfs an Code-Bloecken.
+      CodeCopyRenderer.new(hard_wrap: true, safe_links_only: true),
       fenced_code_blocks: true, tables: true, autolink: true, strikethrough: true,
       no_intra_emphasis: true
     )

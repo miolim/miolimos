@@ -2879,6 +2879,10 @@ en:
       apply: "Apply"
     split_pane:
       select_left: "Select an item on the left →"
+    # #2075: copy button on code blocks in rendered markdown.
+    code_copy:
+      copy: "Copy code"
+      copied: "Code copied."
     reply:
       draft: "Draft"
       toggle: "Toggle post"   # #1672

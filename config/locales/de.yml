@@ -2911,6 +2911,10 @@ de:
       apply: "Anwenden"
     split_pane:
       select_left: "Element links auswählen →"
+    # #2075: Kopier-Knopf an Code-Blöcken im gerenderten Markdown.
+    code_copy:
+      copy: "Code kopieren"
+      copied: "Code kopiert."
     reply:
       draft: "Entwurf"
       toggle: "Beitrag ein-/ausklappen"   # #1672

@@ -127,7 +127,10 @@ class KnowledgeMarkdownTest < ActiveSupport::TestCase
 
   test "--- in einem Code-Block bleibt unberührt" do
     html = render("```\nfoo\n---\nbar\n```")
-    assert_match(/<pre><code>foo\s*---\s*bar/, html)
+    # #2075: Der Test prüfte `<pre><code>` wortwörtlich; seit dem Kopier-Knopf
+    # tragen beide Tags Attribute. Sein Zweck ist aber der INHALT — dass das
+    # `---` kein `<hr>` wird. Darum jetzt auf den Inhalt des Blocks geprüft.
+    assert_match(/<pre[^>]*><button.*?<code[^>]*>foo\s*---\s*bar/m, html)
     assert_no_match(/<hr/, html)
   end
 

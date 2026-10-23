@@ -84,6 +84,18 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Code blocks in rendered markdown carry a copy button (#2075). It sits in the
+  top-right corner of the block, faint but always visible rather than
+  hover-only: on a phone there is no hover, and a button waiting for one is
+  invisible where it is needed most. The button points at the `<code>` element
+  through the existing clipboard controller instead of carrying the code in an
+  attribute, so quotes, angle brackets and newlines cannot tear it apart and
+  the text appears only once in the HTML. Rendering it server-side rather than
+  attaching it from JavaScript is deliberate: JS-added markup does not survive
+  a Turbo morph. Code spans inside a sentence deliberately get no button. The
+  render cache version is bumped in the same change, so replies that were
+  already rendered show the button straight away.
+
 - Replies now carry their position in the thread (#2066). The line under a
   reply's author, which already showed the date and the word count, starts
   with `(4/8)`. The number counts across the whole thread, not across what

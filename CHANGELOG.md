@@ -22,7 +22,10 @@ release is cut, this section is renamed to the new version and a fresh
   no way to tell afterwards whether the poke never fired, was deferred, or
   was typed into the session and not picked up. Each step now logs: delivered
   immediately, deferred because the session was busy, and typed into which
-  session. The investigation it was written for found the answer in the
+  session. A dead session now reports itself too: that tmux could not find
+  the target used to appear only in tmux's own stderr, which is why two agent
+  sessions could sit dead for four months without anyone noticing — one of
+  them with a wake-up flag set since June that nobody was there to read. The investigation it was written for found the answer in the
   existing design — a second poke within the deferral window overwrites the
   flag, and the first poke's deferred job then drops its own typing, because
   one run picks up everything anyway. Worth knowing, and now visible.

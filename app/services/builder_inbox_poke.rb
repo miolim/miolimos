@@ -177,7 +177,17 @@ class BuilderInboxPoke
           system("tmux", "send-keys", "-t", session, "Enter")
           sleep 1
         end
-        system("tmux", "send-keys", "-t", session, "-l", full)
+        # #2064: Ob die Sitzung überhaupt noch existiert, stand bisher nur in
+        # der Fehlerausgabe von tmux („can't find pane: ring") und nirgends im
+        # Protokoll. Am 23.10.2026 waren zwei Agenten-Sitzungen VIER MONATE
+        # tot, ohne dass es auffiel — bei einem von ihnen stand der Auslöser
+        # seit Juni gesetzt und wurde von niemandem gelesen. Eine gestorbene
+        # Sitzung muss sich melden.
+        unless system("tmux", "send-keys", "-t", session, "-l", full, err: File::NULL)
+          Rails.logger.warn "BuilderInboxPoke: Sitzung #{session} nicht erreichbar " \
+                            "(id=#{actor.id}) — der Weckruf verpufft"
+          Thread.exit
+        end
         sleep 1
         system("tmux", "send-keys", "-t", session, "Enter")
         # #815: Sicherheits-Enter. Fällt das erste Enter in einen Busy-/

@@ -183,8 +183,13 @@ module TopicListLoading
   #
   # Nicht in der Vorschau (#602): Dort sieht ein Admin fremde Listen und
   # würde in fremde Vorlieben schreiben.
+  #
+  # Und nicht beim Prefetch (#2065): Turbo holt die Adresse eines Links schon
+  # beim Zeigen vorab. Die Umschalter tragen in ihrer Adresse den NÄCHSTEN
+  # Zustand — vorab geholt, merkte sich der Server also genau den Zustand,
+  # den der Nutzer nicht gewählt hatte. Siehe ApplicationController#prefetch?.
   def listen_einstellungen_merken!
-    return if @topic.nil? || current_actor.nil? || previewing?
+    return if @topic.nil? || current_actor.nil? || previewing? || prefetch?
     return unless TopicTasksState.parameter_dabei?(params)
 
     karte = TopicTasksState.karte(@topic)

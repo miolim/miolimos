@@ -60,6 +60,29 @@ class ApplicationController < ActionController::Base
     current_actor && real_actor && current_actor.id != real_actor.id
   end
 
+  # #2065 (Hans): „Eine Filtereinstellung auf dem Aufgabenreiter auf der Topic
+  # Card setzt sich nach dem Reload zurück."
+  #
+  # Turbo 8 holt die Zielseite eines Links schon beim Zeigen vorab (Prefetch,
+  # Vorgabe seit Turbo 8 — und auf dem Handy löst eine Berührung das aus).
+  # Das ist eine echte GET-Anfrage, aber KEINE Absicht des Nutzers: Sie darf
+  # nichts merken und nichts verändern.
+  #
+  # Gemessen im Browser (os.miolim.de, 390 px): Ein Klick auf den
+  # Alle/Stack-Umschalter erzeugte DREI Anfragen. Die dritte trug
+  # `Sec-Purpose: prefetch` und die Adresse des NÄCHSTEN Umschaltzustands
+  # (`stack_only=` leer) — der Server merkte sich also den Zustand, den der
+  # Nutzer gerade NICHT gewählt hatte. Nach dem Neuladen stand der Umschalter
+  # wieder auf „Alle".
+  #
+  # Turbo setzt `X-Sec-Purpose`, Chrome bei Speculation Rules `Sec-Purpose`
+  # (dort mit Zusätzen wie `prefetch;anonymous-client-ip`) — beide prüfen.
+  def prefetch?
+    %w[X-Sec-Purpose Sec-Purpose].any? do |name|
+      request.headers[name].to_s.include?("prefetch")
+    end
+  end
+
   def block_writes_during_preview
     return unless previewing?
     return if request.get? || request.head?

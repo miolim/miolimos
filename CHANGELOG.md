@@ -17,6 +17,19 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- A filter on a topic card's task tab no longer snaps back after a page
+  reload (#2065). The settings themselves were stored and read correctly on
+  every reload path — measured, all four green. The loss came from somewhere
+  else: Turbo 8 fetches a link's target as soon as you hover it, and on a
+  phone a touch is enough. The toggle links carry the NEXT state in their
+  address, so the prefetch asked the server for the state the user had just
+  turned away from — and the server dutifully remembered it. Measured in the
+  browser: one click on the All/Stack toggle produced three requests, one of
+  them carrying `Sec-Purpose: prefetch` and `stack_only=` (empty), which
+  reads as "back to the default". Remembering now skips prefetch requests.
+  The general rule is bigger than this bug: a prefetch is a real request but
+  not an intention, so any GET that stores something has to exclude it.
+  Audited the rest — stack snapshots are written by POST/PATCH only.
 - A task assigned to an agent through `POST /api/v1/tasks` now reaches that
   agent (#2061). The rule that an agent gets poked when work lands on it
   existed only in the web path; the API created the task and told nobody, so

@@ -129,9 +129,17 @@ class BuilderInboxPoke
     # Job erkennt „sein" Flag am exakten Wert.
     jetzt = Time.current.floor(6)
     @actor.update_column(:inbox_run_requested_at, jetzt)
+    # #2064: Bisher wurde ein Poke NUR bei einem Fehler protokolliert. Als
+    # eine veroeffentlichte Aufgabe den Agenten nicht erreichte, war
+    # hinterher nicht mehr feststellbar, ob der Poke ausblieb, aufgeschoben
+    # wurde oder getippt und nicht aufgenommen wurde - im Journal stand
+    # nichts. Ein Weckruf, der verloren gehen kann, muss eine Spur lassen.
     if sofort_zustellen?
+      Rails.logger.info "BuilderInboxPoke: sofort an (id=#{@actor.id}) #{@note.inspect}"
       send_tmux
     else
+      Rails.logger.info "BuilderInboxPoke: aufgeschoben fuer (id=#{@actor.id}) " \
+                        "(Sitzung beschaeftigt) #{@note.inspect}"
       DeferredInboxPokeJob.set(wait: DEFER_RECHECK)
                           .perform_later(@actor.id, @note, jetzt.iso8601(6), Time.current.iso8601)
     end
@@ -156,6 +164,10 @@ class BuilderInboxPoke
       return
     end
     full = note.present? ? "#{prompt} [Auslöser: #{note}]" : prompt
+    # #2064: Getippt heisst nicht aufgenommen - siehe den Sicherheits-Enter
+    # unten (#815). Diese Zeile ist spaeter der einzige Beleg, dass der
+    # Weckruf die Sitzung erreicht hat.
+    Rails.logger.info "BuilderInboxPoke: tippe in Sitzung #{session} (id=#{actor.id}) #{note.inspect}"
     Thread.new do
       begin
         # #512: optional erst /clear (frischer Kontext), dann den Prompt.

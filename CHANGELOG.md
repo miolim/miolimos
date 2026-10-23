@@ -17,6 +17,16 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Agent wake-ups now leave a trace in the log (#2064). A poke was logged only
+  when it failed, so when a published task did not reach its agent there was
+  no way to tell afterwards whether the poke never fired, was deferred, or
+  was typed into the session and not picked up. Each step now logs: delivered
+  immediately, deferred because the session was busy, and typed into which
+  session. The investigation it was written for found the answer in the
+  existing design — a second poke within the deferral window overwrites the
+  flag, and the first poke's deferred job then drops its own typing, because
+  one run picks up everything anyway. Worth knowing, and now visible.
+
 - Open subtasks whose parent is not in the same list are shown again (#2064).
   Task lists rendered only parentless tasks as rows and relied on subtasks
   appearing folded under their parent — which holds only as long as the

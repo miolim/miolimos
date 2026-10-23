@@ -82,6 +82,17 @@ release is cut, this section is renamed to the new version and a fresh
   now call `BuilderInboxPoke.poke_assignee`, so there is one condition
   instead of three copies of it.
 
+### Changed
+
+- The markdown render cache key now carries a fingerprint of the files that
+  produce the HTML (#2075), instead of a version number maintained by hand.
+  The hand-maintained number had just failed twice in one task: bumped for the
+  first change, forgotten for the follow-up an hour later, after which the
+  browser kept serving the previous markup — and the first suspicion fell on
+  the CSS rather than the cache. Any edit to the renderer or its passes now
+  invalidates the old entries on its own; the leading number stays for changes
+  that live outside those files.
+
 ### Added
 
 - Code blocks in rendered markdown carry a copy button (#2075). It sits in the

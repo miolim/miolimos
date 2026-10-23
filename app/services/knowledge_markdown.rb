@@ -28,11 +28,41 @@ class KnowledgeMarkdown
   include ListPreprocessing
   include Blocks
 
-  # #617 v2: Render-Cache-Version — bei JEDER Aenderung an der Render-
-  # Pipeline (Regex, Pass-Reihenfolge, Markup) hochzaehlen, sonst liefert
-  # der kmd-Fragment-Cache (#578) bis zu 12h den alten Output (so geschehen
-  # beim Highlight-Limit-Fix: Body unveraendert -> Key unveraendert).
-  RENDER_CACHE_VERSION = 10   # #2075: Kopier-Knopf an Code-Bloecken
+  # #617 v2: Render-Cache-Version — ändert sich die Render-Pipeline (Regex,
+  # Pass-Reihenfolge, Markup), muss der Schlüssel sich ändern, sonst liefert
+  # der kmd-Fragment-Cache (#578) bis zu 12 h den alten Output (so geschehen
+  # beim Highlight-Limit-Fix: Body unverändert -> Key unverändert).
+  #
+  # #2075: Diese Zahl von Hand zu pflegen hat sich als unzuverlässig erwiesen.
+  # Ich habe sie beim Einbau des Kopier-Knopfs erhöht und bei der Korrektur
+  # eine Stunde später vergessen — im Browser stand danach weiter die alte
+  # Fassung, und ich hielt schon meine CSS-Klassen für falsch, bevor ich das
+  # ausgelieferte HTML ansah. Der Vorsatz „beim Ändern hochzählen" ist das
+  # Problem, nicht das Wissen darum.
+  #
+  # Darum zählt jetzt die Maschine: Der Schlüssel trägt einen Fingerabdruck
+  # der Dateien, die das HTML erzeugen. Jede Änderung daran macht den alten
+  # Zwischenspeicher automatisch ungültig; die führende Zahl bleibt für
+  # Änderungen, die NICHT in diesen Dateien stehen (etwa ein neuer Helfer).
+  PIPELINE_DATEIEN = [ "app/services/knowledge_markdown.rb",
+                       "app/services/knowledge_markdown/*.rb" ].freeze
+
+  def self.pipeline_fingerabdruck
+    pfade = PIPELINE_DATEIEN.flat_map { |m| Dir[Rails.root.join(m)] }.sort
+    raise "keine Pipeline-Dateien gefunden" if pfade.empty?
+    Digest::SHA256.hexdigest(pfade.map { |p| File.read(p) }.join)[0, 12]
+  end
+
+  RENDER_CACHE_VERSION =
+    begin
+      "11-#{pipeline_fingerabdruck}"
+    rescue StandardError => e
+      # Kein stilles Zurückfallen: Ohne Fingerabdruck ist der Schutz weg, und
+      # das soll im Protokoll stehen, nicht nur im Verhalten.
+      Rails.logger.warn("KnowledgeMarkdown: Fingerabdruck der Pipeline nicht " \
+                        "berechenbar (#{e.class}: #{e.message}) — Schlüssel ohne ihn")
+      "11"
+    end
 
   ANCHOR_RE = /[ \t]+\^([a-z0-9][a-z0-9-]*)[ \t]*$/
 

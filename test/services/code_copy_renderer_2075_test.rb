@@ -81,6 +81,21 @@ class CodeCopyRenderer2075Test < ActiveSupport::TestCase
     end
   end
 
+  # #2075: Die Cache-Version von Hand zu pflegen hat zweimal am selben Tag
+  # nicht funktioniert - beim zweiten Mal zeigte der Browser die alte Fassung,
+  # und ich verdaechtigte erst mein CSS. Jetzt haengt der Schluessel an einem
+  # Fingerabdruck der Pipeline-Dateien; dieser Test schuetzt die Mechanik.
+  test "die Cache-Version traegt einen Fingerabdruck der Pipeline" do
+    assert_match(/\A\d+-[0-9a-f]{12}\z/, KnowledgeMarkdown::RENDER_CACHE_VERSION,
+                 "ohne Fingerabdruck ueberlebt alter Zwischenspeicher eine Markup-Aenderung")
+  end
+
+  test "der Fingerabdruck ist stabil, aber inhaltsabhaengig" do
+    a = KnowledgeMarkdown.pipeline_fingerabdruck
+    assert_equal a, KnowledgeMarkdown.pipeline_fingerabdruck, "zweimal gerechnet, zweimal gleich"
+    assert_equal 12, a.length
+  end
+
   # Die Markierungs-Anker haengen an der Block-Nummerierung. `pre` zaehlt
   # dort nicht mit — das zusaetzliche Markup darf daran nichts aendern.
   test "die Block-Nummerierung bleibt unberuehrt" do

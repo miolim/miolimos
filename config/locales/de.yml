@@ -2918,6 +2918,7 @@ de:
       link_copied: "Link zur Antwort kopiert."
       copy_link: "Link kopieren"
       delete_confirm: "Antwort wirklich löschen?"
+      position_title: "Antwort %{nummer} von %{gesamt}"   # #2066
       words_in_post: "Wörter im Beitrag"
       words:
         one: "%{count} Wort"

@@ -50,6 +50,15 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Replies now carry their position in the thread (#2066). The line under a
+  reply's author, which already showed the date and the word count, starts
+  with `(4/8)`. The number counts across the whole thread, not across what
+  happens to be on screen: both reply lists show only the last two expanded
+  and fold the older ones away, and the knowledge-item list also filters by
+  highlight. Counted per segment, the newest reply would read `(2/2)` and the
+  number would say the opposite of what it is for. One helper computes the
+  positions from the full list for both lists and the shared partial.
+
 - An agent's visibility can be restricted per agent (#2061). Until now every
   agent was exempt from the visibility rules — measured before the change,
   each of the eight agents could see all 1,821 tasks and all 43 topics, where

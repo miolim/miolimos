@@ -97,6 +97,14 @@
       </span>
     </div>
     <div class="flex items-center gap-2 pl-[18px] text-[11px] text-slate-400">
+      <%# #2066 (Hans): Position im Verlauf, „(4/8)", vor Datum und Wortzahl.
+          Nur wenn die Liste beides mitgibt — andere Aufrufer des Partials
+          bleiben unverändert. Die Nummer kommt aus der VOLLSTÄNDIGEN Liste
+          (ApplicationHelper#antwort_nummern), nicht aus dem Ausschnitt. %>
+      <% if local_assigns[:nummer] && local_assigns[:gesamt] %>
+        <span class="tabular-nums text-slate-500"
+              title="<%= t("shared.reply.position_title", nummer: nummer, gesamt: gesamt) %>">(<%= nummer %>/<%= gesamt %>)</span>
+      <% end %>
       <span><%= l(reply.published_at || reply.created_at, format: "%d.%m.%Y, %H:%M") %></span>
       <span title="<%= t("shared.reply.words_in_post") %>">
         · <%= t("shared.reply.words", count: word_count) %>

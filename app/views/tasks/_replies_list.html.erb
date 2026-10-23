@@ -9,6 +9,10 @@
   replies  = KnowledgeItem.replies_for(task, viewer: current_actor)
   last_two = replies.last(2)
   older    = replies[0...-2] || []
+  # #2066: Positionen aus der VOLLSTAENDIGEN Liste - die Anzeige zeigt nur
+  # die letzten zwei offen, gezaehlt wird aber im ganzen Verlauf.
+  nummern  = antwort_nummern(replies)
+  gesamt   = replies.size
 %>
 <%# #1653: Marker fuers Nachholen nach einer Verbindungsunterbrechung
     (live_resync_controller) — Nachlade-Adresse, Zaehler-Id und die aktuelle
@@ -39,6 +43,7 @@
               <% older.each do |reply| %>
                 <%= render "shared/reply_card", reply: reply,
                       update_url: task_reply_path(task, reply.uuid),
+                      nummer: nummern[reply.uuid], gesamt: gesamt,
                       collapsed: true %>
               <% end %>
             </ul>
@@ -49,6 +54,7 @@
       <% last_two.each_with_index do |reply, idx| %>
         <%= render "shared/reply_card", reply: reply,
               update_url: task_reply_path(task, reply.uuid),
+              nummer: nummern[reply.uuid], gesamt: gesamt,
               collapsed: idx < last_two.size - 1 %>
       <% end %>
     </ul>

@@ -2886,6 +2886,7 @@ en:
       link_copied: "Link to reply copied."
       copy_link: "Copy link"
       delete_confirm: "Really delete this reply?"
+      position_title: "Reply %{nummer} of %{gesamt}"   # #2066
       words_in_post: "Words in post"
       words:
         one: "%{count} word"

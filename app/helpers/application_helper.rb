@@ -1,4 +1,19 @@
 module ApplicationHelper
+  # #2066 (Hans): „für die vierte von acht Antworten: (4/8). So kann man sich
+  # besser orientieren, wo im Thread man sich gerade befindet."
+  #
+  # Die Nummer zählt im GANZEN Verlauf — nicht in dem Ausschnitt, der gerade
+  # gezeigt wird. Beide Antwortlisten zeigen nur die letzten zwei offen und
+  # klappen die älteren weg, die KI-Liste filtert außerdem nach Markierung
+  # (#450). Würde je Ausschnitt gezählt, stünde unter der geöffneten Antwort
+  # „(1/2)", und die Nummer sagte das Gegenteil dessen, was sie soll.
+  #
+  # Darum eine Zuordnung uuid → Nummer aus der vollständigen Liste, und zwar
+  # an EINER Stelle für beide Listen und das Partial.
+  def antwort_nummern(alle_antworten)
+    alle_antworten.each_with_index.to_h { |antwort, i| [antwort.uuid, i + 1] }
+  end
+
   # #602 S3: Sichtbarkeits-Badge — wer sieht dieses Objekt? Leitet sich
   # aus den Topic-Zuordnungen ab: ohne Topic = privat (Ersteller+Admins),
   # ein intern-öffentliches Topic dominiert (alle Nutzer), sonst die

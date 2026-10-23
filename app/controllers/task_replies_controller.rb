@@ -49,6 +49,18 @@ class TaskRepliesController < ApplicationController
     unless draft
       BuilderInboxPoke.poke_assignee(@parent_task, except: current_actor,
                                      note: "Neue Antwort auf Aufgabe ##{@parent_task.id}")
+      # #2073: Ein @-erwähnter Agent wurde hier NICHT geweckt — nur der
+      # Bearbeiter. Im Antwort-Pfad eines Wissenseintrags gibt es die Regel
+      # seit #518, im Antwort-Pfad einer Aufgabe fehlte sie. Hans schrieb
+      # „@norm_tester Bitte einmal hier bestätigen" an eine Aufgabe, die MIR
+      # zugewiesen war; dass norm_tester es trotzdem las, lag nur daran, dass
+      # Hans ihm gleichzeitig eine eigene Aufgabe veröffentlichte.
+      # Ist der Erwähnte auch der Bearbeiter, fängt der Debounce den zweiten
+      # Weckruf ab (ein Lauf nimmt ohnehin alles mit).
+      BuilderInboxPoke.poke_mentioned_agents(
+        reply, except: current_actor,
+        note: "Erwähnung in einer Antwort auf Aufgabe ##{@parent_task.id}"
+      )
     end
     respond_to do |format|
       format.turbo_stream do
@@ -84,6 +96,12 @@ class TaskRepliesController < ApplicationController
       # #382: Entwurf-Antwort veroeffentlicht -> Agenten-Assignee anstupsen.
       BuilderInboxPoke.poke_assignee(@parent_task, except: current_actor,
                                      note: "Neue Antwort auf Aufgabe ##{@parent_task.id}")
+      # #2073: Erwähnte genauso — eine Antwort, die erst als Entwurf
+      # entstand, darf nicht weniger bewirken als eine direkt veröffentlichte.
+      BuilderInboxPoke.poke_mentioned_agents(
+        reply, except: current_actor,
+        note: "Erwähnung in einer Antwort auf Aufgabe ##{@parent_task.id}"
+      )
     end
     respond_to do |format|
       format.turbo_stream do

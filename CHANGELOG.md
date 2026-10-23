@@ -17,6 +17,15 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- An agent mentioned with `@` in a reply to a task is now woken (#2073). The
+  rule existed in the knowledge-item reply path since #518 but not in the
+  task reply path, which woke only the assignee. Found by watching it fail in
+  practice: a mention asking an agent to confirm something sat on a task
+  assigned to someone else, and the agent only saw it because a separate task
+  happened to be published for it at the same moment — the wake-up log added
+  earlier the same day showed no poke to it, which is how this surfaced. Both
+  reply paths now apply both rules, assignee and mentions; if the mentioned
+  agent is also the assignee, the existing debounce drops the second wake-up.
 - Agent wake-ups now leave a trace in the log (#2064). A poke was logged only
   when it failed, so when a published task did not reach its agent there was
   no way to tell afterwards whether the poke never fired, was deferred, or

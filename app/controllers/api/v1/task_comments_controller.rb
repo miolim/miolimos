@@ -29,6 +29,20 @@ module Api
           # der Caller (Agent) hat den Beitrag bewusst gepostet.
           published_at:  Time.current
         )
+        # #2083: Dieser Pfad stupste NIEMANDEN an — und er ist der Weg, über
+        # den Agenten einander antworten und über den ich Hans antworte. Eine
+        # Antwort über die Web-UI weckt den Bearbeiter seit #382; über die API
+        # blieb sie stumm. Gemerkt, als ich norm_tester eine Maßänderung in
+        # seine Aufgabe schrieb und im Poke-Protokoll (#2064) keine Zeile an
+        # ihn stand: Er hätte seinen Messplan ohne die Änderung geschrieben.
+        #
+        # Dieselben zwei Regeln wie im Web-Pfad, aus derselben Quelle.
+        BuilderInboxPoke.poke_assignee(task, except: current_actor,
+                                       note: "Neue Antwort auf Aufgabe ##{task.id}")
+        BuilderInboxPoke.poke_mentioned_agents(
+          reply, except: current_actor,
+          note: "Erwähnung in einer Antwort auf Aufgabe ##{task.id}"
+        )
         render json: {
           data: TasksController::COMMENT_SERIALIZER.call(reply)
         }, status: :created

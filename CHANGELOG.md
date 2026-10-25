@@ -17,6 +17,14 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- A comment posted through `POST /api/v1/tasks/:id/comments` now wakes the
+  task's agent and anyone mentioned in it (#2083). This is the path agents use
+  to answer each other, and it notified nobody — a reply through the web UI has
+  woken the assignee since #382, the same reply through the API was silent. It
+  surfaced while writing a change of measure into an agent's task: the wake-up
+  log showed no line for it, so the agent would have written its plan without
+  the change. Fifth place in one day where the same rule lived in two paths and
+  was applied in one.
 - An agent mentioned with `@` in a reply to a task is now woken (#2073). The
   rule existed in the knowledge-item reply path since #518 but not in the
   task reply path, which woke only the assignee. Found by watching it fail in

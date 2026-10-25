@@ -17,8 +17,10 @@ class Api::V1::TasksPokeAssigneeTest < ActionDispatch::IntegrationTest
                                 email: "a-#{SecureRandom.hex(3)}@t.local", active: true)
     @klartext = SecureRandom.hex(16)
     ApiToken.create!(actor: @hans, name: "test", token_digest: Actor.digest_api_token(@klartext))
-    Capability.create!(actor: @hans, resource_type: "Task", effect: "allow",
-                       actions: %w[read create update delete])
+    %w[Task KnowledgeItem].each do |res|
+      Capability.create!(actor: @hans, resource_type: res, effect: "allow",
+                         actions: %w[read create update delete])
+    end
   end
 
   def kopf
@@ -111,6 +113,48 @@ class Api::V1::TasksPokeAssigneeTest < ActionDispatch::IntegrationTest
     t.update!(assignee: @hans)
     assert_empty gestupst { BuilderInboxPoke.poke_assignee(t, except: nil) },
                  "Mensch als Bearbeiter"
+  end
+
+  # #2083: Der API-Kommentarpfad stupste niemanden an - und er ist der Weg,
+  # ueber den Agenten einander antworten. Gemerkt, als eine Maszaenderung an
+  # einen Agenten geschrieben wurde und im Poke-Protokoll keine Zeile an ihn
+  # stand. Fuenfte Stelle derselben Fehlerklasse an einem Tag.
+  test "ein Kommentar ueber die API weckt den Bearbeiter" do
+    t = Task.create!(title: "Auftrag", creator: @hans, assignee: @agent, status: :open)
+    gepokt = gestupst do
+      post "/api/v1/tasks/#{t.id}/comments",
+           params: { body: "Nachtrag zum Auftrag." }.to_json, headers: kopf
+      assert_response :created
+    end
+    assert_equal [ @agent ], gepokt.map(&:first)
+  end
+
+  test "ein Kommentar ueber die API weckt auch Erwaehnte" do
+    t = Task.create!(title: "Auftrag", creator: @hans, assignee: @hans, status: :open)
+    gepokt = gestupst do
+      post "/api/v1/tasks/#{t.id}/comments",
+           params: { body: "@#{@agent.name} bitte lesen." }.to_json, headers: kopf
+      assert_response :created
+    end
+    assert_includes gepokt.map(&:first), @agent
+  end
+
+  # Ein Agent, der selbst kommentiert, darf sich nicht selbst wecken - sonst
+  # weckt jede eigene Antwort den naechsten Lauf.
+  test "kein Selbst-Stupser beim eigenen API-Kommentar" do
+    %w[Task KnowledgeItem].each do |res|
+      Capability.create!(actor: @agent, resource_type: res, effect: "allow",
+                         actions: %w[read create update delete])
+    end
+    eigen = SecureRandom.hex(16)
+    ApiToken.create!(actor: @agent, name: "t", token_digest: Actor.digest_api_token(eigen))
+    t = Task.create!(title: "Eigenes", creator: @hans, assignee: @agent, status: :open)
+    gepokt = gestupst do
+      post "/api/v1/tasks/#{t.id}/comments", params: { body: "Zwischenstand." }.to_json,
+           headers: { "Authorization" => "Bearer #{eigen}", "CONTENT_TYPE" => "application/json" }
+      assert_response :created
+    end
+    assert_empty gepokt
   end
 
   test "ein abgeschalteter Agent wird nicht gestupst" do

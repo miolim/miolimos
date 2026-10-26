@@ -10,6 +10,10 @@ en:
       inbox: Inbox import
     fields:
       preset: "Preset:"
+      # #2085: context preselection; the title is filled in the browser
+      # because topic and agent are only known from the stack.
+      preset_bot: "Topic from the stack"
+      preset_bot_title: "Task in “%{thema}” for %{agent}"
       title_or_template: "Search title or template …"
       topic: "Topic"
       no_topic: "— no topic —"

@@ -208,6 +208,14 @@ zeit_fenster_schliessen:
 
 # Vier benannte Presets der Schnellanlage (#641). Die Kennung entsteht aus
 # dem Schleifenwert, das Symbol IST der Preset-Name.
+# #2085: Kontext-Vorauswahl der Schnellanlage. Anders als die vier Tiere ist
+# dieser Knopf nicht gespeichert, sondern aus dem Stapel abgeleitet: Er
+# erscheint nur, wenn rechts ein Thema mit nutzbarem Agenten offen ist. Der
+# Hinweistext nennt Thema und Agent und wird darum im Browser gesetzt.
+preset_bot:
+  icon: bot
+  label: quick_create.fields.preset_bot
+  dynamisch: true
 preset_cat:
   icon: cat
   label: quick_create.fields.preset

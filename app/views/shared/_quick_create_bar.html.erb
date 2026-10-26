@@ -22,6 +22,7 @@
   <%= render layout: "shared/quick_create_slot",
         locals: { slot: "task", heading: t("quick_create.headings.task") } do %>
     <div data-controller="task-template-picker task-quickadd-prefs"
+         data-task-quickadd-prefs-bot-title-template-value="<%= t('quick_create.fields.preset_bot_title', thema: '%{thema}', agent: '%{agent}') %>"
          data-task-template-picker-title-target-id-value="quick_create_task_title"
          data-task-template-picker-description-target-id-value="quick_create_task_description"
      data-task-template-picker-chip-label-value="<%= t("tasks.template_picker.chip_label") %>"
@@ -43,6 +44,19 @@
             das zuletzt aktive wird beim nächsten Aufruf wiederhergestellt. %>
         <div class="flex items-center gap-1 pt-1">
           <span class="text-[11px] text-slate-500 mr-1"><%= t("quick_create.fields.preset") %></span>
+          <%# #2085 (Hans): Ganz links die Kontext-Vorauswahl. Der aeussere
+              <span> haelt den Platz auch dann frei, wenn der Knopf verborgen
+              ist — sonst wanderten die vier Tiere je nach Stapel-Inhalt um
+              eine Position, und man klickt auf Eichhoernchen und trifft
+              Vogel. Sichtbar macht ihn der Controller, wenn rechts ein Thema
+              mit nutzbarem Agenten offen ist. %>
+          <span class="w-6 h-6 shrink-0 flex items-center justify-center"
+                data-task-quickadd-prefs-target="botSlot">
+            <%= ui_button :preset_bot, size: "w-4 h-4", hidden: true,
+                  data: { task_quickadd_prefs_target: "preset", preset: "bot",
+                          action: "click->task-quickadd-prefs#selectPreset" },
+                  class: "p-1 rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer" %>
+          </span>
           <% %w[cat squirrel bird fish].each do |p| %>
             <%= ui_button :"preset_#{p}", size: "w-4 h-4",
                   title: t("shared.quick_create.preset_aria", name: p),
@@ -54,9 +68,21 @@
         <%# Topic-Preset. Toplevel `topic_id`-Param wird vom Quickadd-Pfad
             in tasks#create gelesen (params[:topic_id]). %>
         <label class="block text-[11px] text-slate-500 mt-1"><%= t("quick_create.fields.topic") %></label>
+        <%# #2085: Jede Option traegt ihr Kuerzel und — wenn vorhanden und
+            AKTIV — den Agenten des Themas. Damit kann der Browser aus einer
+            Stapel-Kennung den Agenten nachschlagen, ohne eine einzige
+            zusaetzliche Anfrage: Die Liste wird hier ohnehin gerendert. %>
         <%= select_tag :topic_id,
               options_for_select([[t("quick_create.fields.no_topic"), ""]] +
-                quickadd_topics.map { |t| [t.name, t.id.to_s] }),
+                quickadd_topics.map { |t|
+                  agent = t.default_agent
+                  attrs = { data: { slug: t.slug } }
+                  if agent&.active?
+                    attrs[:data][:agent_id]   = agent.id
+                    attrs[:data][:agent_name] = agent.name
+                  end
+                  [t.name, t.id.to_s, attrs]
+                }),
               data: {
                 "task-quickadd-prefs-target": "topic",
                 action: "change->task-quickadd-prefs#saveTopic"

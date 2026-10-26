@@ -103,6 +103,19 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- The task quick-add gets a context preselection (#2085). A bot icon appears
+  to the left of the four stored presets when a topic with an assigned agent
+  is open in the stack, and selecting it fills in that topic and its agent —
+  the same meaning the bot icon already carries on a topic card's task tab.
+  When no such topic is open the slot stays empty but keeps its width, so the
+  four animal icons never shift under the cursor. The icon is derived, not
+  stored: it is never written to the remembered presets, and changing either
+  select by hand simply releases it, which keeps a stray click from silently
+  overwriting a saved preset. A topic whose agent has been switched off
+  offers nothing — the agent is only attached server-side when it is active.
+  Which topic counts when several are open is one rule in one place
+  (`lib/quickadd_bot_preset`): the rightmost one with an agent.
+
 - Code blocks in rendered markdown carry a copy button (#2075). It sits in the
   top-right corner of the block, faint but always visible rather than
   hover-only: on a phone there is no hover, and a button waiting for one is

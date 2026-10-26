@@ -10,6 +10,10 @@ de:
       inbox: Inbox-Import
     fields:
       preset: "Preset:"
+      # #2085: Kontext-Vorauswahl. Der Hinweistext wird im Browser mit Thema
+      # und Agent gefüllt, weil beide erst aus dem Stapel bekannt sind.
+      preset_bot: "Thema aus dem Stapel"
+      preset_bot_title: "Aufgabe in „%{thema}“ für %{agent}"
       title_or_template: "Titel oder Vorlage suchen …"
       topic: "Thema"
       no_topic: "— kein Thema —"

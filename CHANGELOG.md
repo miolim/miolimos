@@ -106,11 +106,18 @@ release is cut, this section is renamed to the new version and a fresh
 - The task list can be sorted by task number, and the numbers now stand in a
   column of their own (#2111). The number used to sit inside the title link
   right behind the title, so its position depended on the title's length and
-  the numbers never lined up; it now sits at the right end of the row with a
-  fixed width, right-aligned and in tabular figures. It stays there for done
-  tasks too — the rest of the right-hand block (blocked marker, due date,
-  commitment scale) is skipped for those, so a number placed inside it would
-  have torn the column apart in exactly the lists that show completed rows.
+  the numbers never lined up; it now sits next to the commitment icons at the
+  right end of the row, 48px wide — the measured minimum for a `#` plus five
+  digits — right-aligned and in tabular figures. It is rendered for done rows
+  as well, outside the branch that drops the rest of the right-hand block
+  (blocked marker, due date, commitment scale) for them.
+  Known limit: in the main list with "show done" the numbers of completed rows
+  sit 94px further right, because those rows have no commitment icons to
+  measure against, and the sections group by commitment rather than status. A
+  placeholder that collapsed along with the icons was built and reverted: it
+  added one ResizeObserver per row (1,716 of them in that view) and a card
+  resize then blocked the main thread for 6.9s instead of 0.5s. An observer
+  per list rather than per row would fix it properly and is not done yet.
   The new `Nummer` / `Number` sort dimension is offered both in the main list
   and in a topic's task tab; it had to be registered in two places, because
   the tab keeps its own list of sort keys and silently ignores an unknown one.

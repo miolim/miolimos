@@ -135,7 +135,8 @@
                           [t("tasks.sort_last_reply"), :last_reply],
                           [t("tasks.sort_title"), :title],
                           [t("tasks.sort_priority"), :priority],
-                          [t("tasks.sort_due"), :due_date]],
+                          [t("tasks.sort_due"), :due_date],
+                          [t("tasks.sort_number"), :id]],
           filter_fields: [
             { name: :priority, type: :select, label: t("tasks.filter_priority"), options: priority_options },
             { name: :tag,      type: :select, label: t("tasks.filter_tag"),       options: tag_options }

@@ -26,7 +26,13 @@ class TaskQuery
     "last_reply" => :desc,
     "title"      => :asc,
     "priority"   => :desc,
-    "due_date"   => :asc
+    "due_date"   => :asc,
+    # #2111 (Hans): Sortieren nach Aufgabennummer. Vorgabe AUFSTEIGEND —
+    # nicht weil die juengste oben die schlechtere Wahl waere, sondern weil
+    # TopicTasksState#sortiert seine Vorgabe-Richtung selbst bildet und dort
+    # alles ausser `last_reply` aufsteigend startet. Mit :desc liefen die
+    # Hauptliste und der Reiter bei derselben Auswahl auseinander.
+    "id"         => :asc
   }.freeze
   DEFAULT_SORT = "created_at"
 
@@ -98,6 +104,11 @@ class TaskQuery
     when "due_date"   then scope.order(Arel.sql("tasks.due_date #{direction} NULLS LAST"))
     when "updated_at" then scope.order(updated_at: direction)
     when "created_at" then scope.order(created_at: direction)
+    # #2111: `id` MUSS qualifiziert werden. Die Relation zieht
+    # includes(:subtasks) — eine Unteraufgabe ist selbst eine Task und bringt
+    # eine zweite id-Spalte mit, unqualifiziert ist das ambiguous (dieselbe
+    # Falle, die oben schon fuer assignee_id notiert ist).
+    when "id"         then scope.order(tasks: { id: direction })
     # #1934: Aufgaben ohne Antwort haben keinen Zeitpunkt — die gehören ans
     # Ende, in beide Richtungen (NULLS LAST).
     when "last_reply" then scope.order(Arel.sql("#{Task.letzte_antwort_sql} #{direction} NULLS LAST"))

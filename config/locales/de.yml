@@ -346,6 +346,7 @@ de:
     sort_title:       "Titel"
     sort_priority:    "Priorität"
     sort_due:         "Fällig am"
+    sort_number:      "Nummer"                  # #2111
     filter_kind:      "Art"
     kind_all:         "Alle"
     kind_tasks:       "Aufgaben"

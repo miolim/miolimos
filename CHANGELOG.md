@@ -103,6 +103,17 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- The task list can be sorted by task number, and the numbers now stand in a
+  column of their own (#2111). The number used to sit inside the title link
+  right behind the title, so its position depended on the title's length and
+  the numbers never lined up; it now sits at the right end of the row with a
+  fixed width, right-aligned and in tabular figures. It stays there for done
+  tasks too — the rest of the right-hand block (blocked marker, due date,
+  commitment scale) is skipped for those, so a number placed inside it would
+  have torn the column apart in exactly the lists that show completed rows.
+  The new `Nummer` / `Number` sort dimension is offered both in the main list
+  and in a topic's task tab; it had to be registered in two places, because
+  the tab keeps its own list of sort keys and silently ignores an unknown one.
 - The task quick-add gets a context preselection (#2085). A bot icon appears
   to the left of the four stored presets when a topic with an assigned agent
   is open in the stack, and selecting it fills in that topic and its agent —

@@ -154,7 +154,6 @@
           <% end %>
         <% end %>
         <span class="<%= title_class %>"><%= task.title %></span>
-        <span class="text-xs text-slate-400 tabular-nums shrink-0">#<%= task.id %></span>
       </a>
     <% end %>
 
@@ -208,6 +207,25 @@
           eh nicht. Datenmodell bleibt, nur die Listen-Darstellung
           faellt weg. Editierbar weiter im Task-Detail. %>
     <% end %>
+
+    <%# #2111 (Hans): „Eine eigene Spalte fuer die Aufgabennummern, sodass
+        diese buendig untereinander stehen, rechts in der Liste."
+        Vorher sass die Nummer IM Titel-Link direkt hinter dem Titel — ihre
+        x-Position hing damit an der Titellaenge, also stand sie nie
+        untereinander. Jetzt eigene Spalte am rechten Ende der Flex-Zeile.
+        Drei Dinge, die sie buendig halten:
+          - fixe Breite + text-right: der rechte Rand ist die Bezugskante,
+            nicht der Textanfang (bis 5 Stellen passt es in w-12);
+          - tabular-nums: gleiche Ziffernbreite, sonst wandert die Kante;
+          - AUSSERHALB von `unless task.done?`: der ganze Block rechts
+            (blocked / Faelligkeit / Wann-Skala) entfaellt bei erledigten
+            Aufgaben. Stuende die Nummer darin, fehlte sie dort — und die
+            Spalte waere genau in der Liste mit erledigten Zeilen zerrissen.
+        Unteraufgaben: deren `ul` traegt pl-6, das verschiebt nur die linke
+        Kante. Der rechte Rand bleibt derselbe, die Nummern bleiben in
+        einer Linie. %>
+    <span class="shrink-0 w-12 text-right text-xs text-slate-400 tabular-nums"
+          title="<%= t("tasks.task_number") %>">#<%= task.id %></span>
 
     <%# #224 6f-2 cleanup: Plus-Icon-on-Hover (Desktop) bzw. immer
         (Mobile) appendet die Task ans Sub-Stack-Ende (statt sie zu

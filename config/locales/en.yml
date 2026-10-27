@@ -339,6 +339,7 @@ en:
     sort_title:       "Title"
     sort_priority:    "Priority"
     sort_due:         "Due date"
+    sort_number:      "Number"                  # #2111
     filter_kind:      "Kind"
     kind_all:         "All"
     kind_tasks:       "Tasks"

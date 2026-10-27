@@ -179,6 +179,9 @@ class TopicTasksState
     when "priority"   then scope.reorder(priority: direction, due_date: :asc)
     when "due_date"   then scope.reorder(Arel.sql("tasks.due_date #{direction} NULLS LAST"))
     when "updated_at" then scope.reorder(updated_at: direction)
+    # #2111: qualifiziert wie in TaskQuery — der Reiter joint task_topics und
+    # kann Unteraufgaben mitziehen, `id` allein waere ambiguous.
+    when "id"         then scope.reorder(tasks: { id: direction })
     # #1934: derselbe Ausdruck wie in TaskQuery — er steht in Task.
     when "last_reply" then scope.reorder(Arel.sql("#{Task.letzte_antwort_sql} #{direction} NULLS LAST"))
     else scope

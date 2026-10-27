@@ -141,6 +141,45 @@ class Aufgabennummer2111Test < ActionDispatch::IntegrationTest
                  "die Nummernspalte fehlt bei erledigten Aufgaben")
   end
 
+  # R1: Erledigte Zeilen haben keine Wann-Skala. Ohne Ersatz sassen ihre
+  # Nummern auf Prod gemessen 94 px weiter rechts als die der offenen — und
+  # zwar in allen vier Sektionen, weil die nach Zusage gruppieren und nicht
+  # nach Status. Die Blindspalte traegt denselben Controller und dieselben
+  # inactive-Ziele, damit sie beim Einklappen mitgeht.
+  test "eine erledigte Zeile bekommt eine Blindspalte statt der Wann-Skala" do
+    @frueh.update!(status: "done")
+    get "/tasks/list_card", params: { task_status: "all" }
+    zeile = @response.body[/id="task_row_#{@frueh.id}".*?<\/li>/m]
+    assert zeile, "Zeile der erledigten Aufgabe nicht gefunden"
+
+    blind = zeile[/<span data-controller="commitment-collapse"[^>]*>/]
+    assert blind, "Blindspalte fehlt — die Nummern waeren in gemischten Listen versetzt"
+    assert_includes blind, "order-last"
+    assert_includes blind, "aria-hidden"
+
+    # Dieselbe Zahl Kaestchen wie die echte Skala Icons hat, sonst stimmt
+    # die Breite nicht; drei davon klappen mit.
+    assert_equal CommitmentsHelper::COMMITMENTS.size, zeile.scan(/class="p-0\.5 inline-flex"/).size
+    assert_equal 3, zeile.scan(/data-commitment-collapse-target="inactive"/).size
+
+    # Und keine Knoepfe/Formulare IN DER BLINDSPALTE — die Zeile selbst hat
+    # weiter das Erledigt-Formular der Checkbox, das gehoert dazu.
+    inhalt = zeile[/<span data-controller="commitment-collapse".*?<\/span>\s*<span class="shrink-0 w-12/m]
+    assert inhalt, "Blindspalte nicht abgrenzbar"
+    assert_no_match(/set_commitment|<form|<button/, inhalt,
+                    "die Blindspalte darf keine Formulare oder Knoepfe mitbringen")
+    assert_no_match(/<svg/, inhalt, "und kein Icon — sie ist nur Platzhalter")
+  end
+
+  # Gegenstueck: eine OFFENE Zeile hat die echte Skala, keine Blindspalte.
+  test "eine offene Zeile hat die echte Wann-Skala mit Formularen" do
+    get "/tasks/list_card"
+    zeile = @response.body[/id="task_row_#{@spaet.id}".*?<\/li>/m]
+    assert_match(/data-commitment-collapse-target="inactive"/, zeile)
+    assert_match(/set_commitment/, zeile, "offene Zeilen brauchen die klickbare Skala")
+    assert_no_match(/aria-hidden="true"\s*\n?\s*class="order-last/, zeile)
+  end
+
   # Vorher sass die Nummer IM Titel-Link — dadurch hing ihre x-Position an
   # der Titellaenge. Steht sie dort wieder, ist die Spalte hinueber.
   test "die Nummer steht nicht mehr im Titel-Link" do

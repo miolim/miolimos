@@ -96,12 +96,35 @@ class Aufgabennummer2111Test < ActionDispatch::IntegrationTest
 
   # Buendig heisst: fixe Breite, rechte Kante als Bezug, gleiche
   # Ziffernbreite. Fehlt eines davon, wandert die Spalte wieder.
+  # R1 (Hans): „moeglichst eng halten, also fuenfstellige Nummer plus das #"
+  # — sechs Ziffernbreiten, an der Schrift gemessen statt in Pixeln geraten.
   test "die Nummer steht in einer eigenen Spalte mit fixer Breite" do
     get "/tasks/list_card"
-    spalte = @response.body[/<span class="shrink-0 w-12 text-right[^"]*"[^>]*>#\d+<\/span>/]
+    spalte = @response.body[/<span class="shrink-0 w-\[6ch\] text-right[^"]*"[^>]*>#\d+<\/span>/]
     assert spalte, "eigene Nummern-Spalte nicht gefunden"
     assert_includes spalte, "tabular-nums"
     assert_includes spalte, "text-right"
+  end
+
+  # R1 (Hans): „ganz rechts soll weiter die Icon-Spalte stehen und links
+  # daneben die Spalte mit den Aufgabennummern." Im Markup steht die Nummer
+  # NACH der Wann-Skala (sie muss ausserhalb des done-Zweigs bleiben), also
+  # macht erst order-last auf der Skala die gewuenschte Reihenfolge.
+  test "die Wann-Skala steht optisch rechts von der Nummer" do
+    get "/tasks/list_card"
+    zeile = @response.body[/id="task_row_#{@spaet.id}".*?<\/li>/m]
+    assert zeile, "Zeile nicht gefunden"
+
+    skala = zeile[/<span data-controller="commitment-collapse"[^>]*>/]
+    assert skala, "Wann-Skala nicht gefunden"
+    assert_includes skala, "order-last",
+                    "ohne order-last stuende die Nummer rechts von den Icons"
+
+    # Die Reihenfolge im Markup ist die umgekehrte — genau deshalb braucht es
+    # order-last. Faellt diese Zusicherung, ist die Nummer in den done-Zweig
+    # gewandert und fehlt bei erledigten Zeilen.
+    assert zeile.index("commitment-collapse") < zeile.index("w-[6ch]"),
+           "die Nummer muss im Markup NACH der Skala stehen (ausserhalb von unless done?)"
   end
 
   # Der Fehler, der beim Bauen naheliegt: die Spalte in den rechten Block
@@ -112,7 +135,7 @@ class Aufgabennummer2111Test < ActionDispatch::IntegrationTest
     assert_response :ok
     zeile = @response.body[/id="task_row_#{@frueh.id}".*?<\/li>/m]
     assert zeile, "Zeile der erledigten Aufgabe nicht gefunden"
-    assert_match(/w-12 text-right[^"]*"[^>]*>##{@frueh.id}</, zeile,
+    assert_match(/w-\[6ch\] text-right[^"]*"[^>]*>##{@frueh.id}</, zeile,
                  "die Nummernspalte fehlt bei erledigten Aufgaben")
   end
 

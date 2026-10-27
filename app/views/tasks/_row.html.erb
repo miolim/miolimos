@@ -180,9 +180,17 @@
           aktiven Icons via inline-style ausgeblendet. Klick aufs aktive
           klappt sie wieder aus. %>
       <% current_commit = task.commitment.presence || "inbox" %>
+      <%# #2111 R1 (Hans): „ganz rechts soll weiter die Icon-Spalte stehen und
+          links daneben die Spalte mit den Aufgabennummern." order-last setzt
+          die Wann-Skala optisch ans Zeilenende, OHNE sie im Markup zu
+          verschieben. Das ist hier der Punkt: Die Nummer muss weiter
+          AUSSERHALB von `unless task.done?` stehen (sonst fehlt sie bei
+          erledigten Zeilen), steht damit im Markup zwangslaeufig NACH dieser
+          Skala — und nur die Flex-Reihenfolge kann beides zugleich
+          erfuellen. %>
       <span data-controller="commitment-collapse"
             data-commitment-collapse-threshold-value="600"
-            class="shrink-0 inline-flex items-center gap-0.5 [&_svg]:w-4 [&_svg]:h-4">
+            class="order-last shrink-0 inline-flex items-center gap-0.5 [&_svg]:w-4 [&_svg]:h-4">
         <% CommitmentsHelper::COMMITMENTS.each do |meta| %>
           <% is_active = meta[:key] == current_commit %>
           <% if is_active %>
@@ -209,22 +217,35 @@
     <% end %>
 
     <%# #2111 (Hans): „Eine eigene Spalte fuer die Aufgabennummern, sodass
-        diese buendig untereinander stehen, rechts in der Liste."
+        diese buendig untereinander stehen" — und nach R1: „links daneben",
+        also links von der Icon-Spalte, „moeglichst eng halten, also
+        fuenfstellige Nummer plus das #".
         Vorher sass die Nummer IM Titel-Link direkt hinter dem Titel — ihre
         x-Position hing damit an der Titellaenge, also stand sie nie
-        untereinander. Jetzt eigene Spalte am rechten Ende der Flex-Zeile.
-        Drei Dinge, die sie buendig halten:
-          - fixe Breite + text-right: der rechte Rand ist die Bezugskante,
-            nicht der Textanfang (bis 5 Stellen passt es in w-12);
+        untereinander.
+        Vier Dinge, die die Spalte buendig und eng halten:
+          - `w-[6ch]`: genau sechs Ziffernbreiten, also `#` plus fuenf
+            Stellen. `ch` ist die Laufweite der Null und mit tabular-nums
+            die jeder Ziffer — die Spalte ist damit an der Schrift
+            gemessen, nicht an einem geratenen Pixelwert;
+          - text-right: der rechte Rand ist die Bezugskante, nicht der
+            Textanfang;
           - tabular-nums: gleiche Ziffernbreite, sonst wandert die Kante;
-          - AUSSERHALB von `unless task.done?`: der ganze Block rechts
-            (blocked / Faelligkeit / Wann-Skala) entfaellt bei erledigten
-            Aufgaben. Stuende die Nummer darin, fehlte sie dort — und die
-            Spalte waere genau in der Liste mit erledigten Zeilen zerrissen.
+          - AUSSERHALB von `unless task.done?`: der Block rechts (blocked /
+            Faelligkeit / Wann-Skala) entfaellt bei erledigten Aufgaben.
+            Stuende die Nummer darin, fehlte sie dort — und die Spalte waere
+            genau in der Liste mit erledigten Zeilen zerrissen.
+        Die Wann-Skala steht per order-last optisch rechts von hier, siehe
+        den Hinweis dort. GRENZE, bewusst in Kauf genommen: In einer Liste,
+        die offene UND erledigte Zeilen zeigt (Hauptliste mit „Erledigte
+        anzeigen"), sitzt die Nummer einer erledigten Zeile um die Breite
+        der Wann-Skala weiter rechts — die gibt es dort nicht, und eine
+        Blindkopie davon wuerde 1.700 erledigten Zeilen vier Formulare
+        aufbuerden. Die Sektionen gruppieren nach Zusage, nicht nach Status,
+        deshalb faellt das genau in dieser einen Ansicht auf.
         Unteraufgaben: deren `ul` traegt pl-6, das verschiebt nur die linke
-        Kante. Der rechte Rand bleibt derselbe, die Nummern bleiben in
-        einer Linie. %>
-    <span class="shrink-0 w-12 text-right text-xs text-slate-400 tabular-nums"
+        Kante. Der rechte Rand bleibt derselbe. %>
+    <span class="shrink-0 w-[6ch] text-right text-xs text-slate-400 tabular-nums"
           title="<%= t("tasks.task_number") %>">#<%= task.id %></span>
 
     <%# #224 6f-2 cleanup: Plus-Icon-on-Hover (Desktop) bzw. immer

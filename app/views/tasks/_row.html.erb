@@ -216,6 +216,37 @@
           faellt weg. Editierbar weiter im Task-Detail. %>
     <% end %>
 
+    <%# #2111 R1: Blindspalte an Stelle der Wann-Skala, nur fuer erledigte
+        Zeilen. Gemessen auf Prod, bevor ich sie gebaut habe: In der
+        Hauptliste mit „Erledigte anzeigen" standen die Nummern erledigter
+        Zeilen 94 px weiter rechts als die der offenen — und zwar in ALLEN
+        VIER Sektionen, weil die nach Zusage gruppieren und nicht nach
+        Status (1.697 erledigte gegen 80 offene Zeilen). Das ist keine
+        Randansicht, das ist die Spalte sichtbar zerrissen.
+        Warum kein fester Platzhalter: Die Skala klappt unter 600 px
+        Zeilenbreite auf ein Icon zusammen (#175), ihre Breite ist also
+        nicht konstant. Eine starre Breite waere auf dem Handy genau falsch
+        — und eine feste Breite FUER die Skala haette dem Titel dort 66 px
+        genommen und die Einklapp-Mechanik entwertet.
+        Deshalb traegt der Platzhalter denselben Controller und dieselben
+        `inactive`-Ziele: Er klappt mit, die Breiten bleiben in beiden
+        Zustaenden gleich. Keine Formulare, keine Knoepfe, kein Icon — vier
+        leere Kaestchen in derselben Groesse (p-0.5 + w-4 = 20 px, gap 2 px,
+        macht die gemessenen 86 px). `aria-hidden`, weil hier nichts zu
+        lesen ist. %>
+    <% if task.done? %>
+      <span data-controller="commitment-collapse"
+            data-commitment-collapse-threshold-value="600"
+            aria-hidden="true"
+            class="order-last shrink-0 inline-flex items-center gap-0.5">
+        <span class="p-0.5 inline-flex"><span class="block w-4 h-4"></span></span>
+        <% 3.times do %>
+          <span data-commitment-collapse-target="inactive"
+                class="p-0.5 inline-flex"><span class="block w-4 h-4"></span></span>
+        <% end %>
+      </span>
+    <% end %>
+
     <%# #2111 (Hans): „Eine eigene Spalte fuer die Aufgabennummern, sodass
         diese buendig untereinander stehen" — und nach R1: „links daneben",
         also links von der Icon-Spalte, „moeglichst eng halten, also
@@ -224,10 +255,13 @@
         x-Position hing damit an der Titellaenge, also stand sie nie
         untereinander.
         Vier Dinge, die die Spalte buendig und eng halten:
-          - `w-[6ch]`: genau sechs Ziffernbreiten, also `#` plus fuenf
-            Stellen. `ch` ist die Laufweite der Null und mit tabular-nums
-            die jeder Ziffer — die Spalte ist damit an der Schrift
-            gemessen, nicht an einem geratenen Pixelwert;
+          - `w-12` (48 px): die GEMESSENE Mindestbreite fuer `#` plus fuenf
+            Stellen. Erst hatte ich `w-[6ch]` genommen, weil ch die
+            Laufweite der Null ist und mit tabular-nums die jeder Ziffer —
+            das war falsch: 6ch sind hier 45,8 px, `#12345` braucht 48. Das
+            `#` ist breiter als eine Ziffer (rund 1,29 Ziffernbreiten), die
+            Rechnung „sechs Zeichen = 6ch" geht also nicht auf. Im Browser
+            nachgemessen, nicht gerechnet;
           - text-right: der rechte Rand ist die Bezugskante, nicht der
             Textanfang;
           - tabular-nums: gleiche Ziffernbreite, sonst wandert die Kante;
@@ -236,16 +270,12 @@
             Stuende die Nummer darin, fehlte sie dort — und die Spalte waere
             genau in der Liste mit erledigten Zeilen zerrissen.
         Die Wann-Skala steht per order-last optisch rechts von hier, siehe
-        den Hinweis dort. GRENZE, bewusst in Kauf genommen: In einer Liste,
-        die offene UND erledigte Zeilen zeigt (Hauptliste mit „Erledigte
-        anzeigen"), sitzt die Nummer einer erledigten Zeile um die Breite
-        der Wann-Skala weiter rechts — die gibt es dort nicht, und eine
-        Blindkopie davon wuerde 1.700 erledigten Zeilen vier Formulare
-        aufbuerden. Die Sektionen gruppieren nach Zusage, nicht nach Status,
-        deshalb faellt das genau in dieser einen Ansicht auf.
+        den Hinweis dort; erledigte Zeilen haben an ihrer Stelle eine
+        Blindspalte, damit die Nummern auch in einer gemischten Liste in
+        einer Linie bleiben.
         Unteraufgaben: deren `ul` traegt pl-6, das verschiebt nur die linke
         Kante. Der rechte Rand bleibt derselbe. %>
-    <span class="shrink-0 w-[6ch] text-right text-xs text-slate-400 tabular-nums"
+    <span class="shrink-0 w-12 text-right text-xs text-slate-400 tabular-nums"
           title="<%= t("tasks.task_number") %>">#<%= task.id %></span>
 
     <%# #224 6f-2 cleanup: Plus-Icon-on-Hover (Desktop) bzw. immer

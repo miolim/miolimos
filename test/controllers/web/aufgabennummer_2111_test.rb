@@ -97,10 +97,12 @@ class Aufgabennummer2111Test < ActionDispatch::IntegrationTest
   # Buendig heisst: fixe Breite, rechte Kante als Bezug, gleiche
   # Ziffernbreite. Fehlt eines davon, wandert die Spalte wieder.
   # R1 (Hans): „moeglichst eng halten, also fuenfstellige Nummer plus das #"
-  # — sechs Ziffernbreiten, an der Schrift gemessen statt in Pixeln geraten.
+  # — w-12 sind 48 px, die im Browser GEMESSENE Mindestbreite dafuer. Mein
+  # erster Versuch `w-[6ch]` war zu eng (45,8 px): das # ist breiter als
+  # eine Ziffer.
   test "die Nummer steht in einer eigenen Spalte mit fixer Breite" do
     get "/tasks/list_card"
-    spalte = @response.body[/<span class="shrink-0 w-\[6ch\] text-right[^"]*"[^>]*>#\d+<\/span>/]
+    spalte = @response.body[/<span class="shrink-0 w-12 text-right[^"]*"[^>]*>#\d+<\/span>/]
     assert spalte, "eigene Nummern-Spalte nicht gefunden"
     assert_includes spalte, "tabular-nums"
     assert_includes spalte, "text-right"
@@ -123,7 +125,7 @@ class Aufgabennummer2111Test < ActionDispatch::IntegrationTest
     # Die Reihenfolge im Markup ist die umgekehrte — genau deshalb braucht es
     # order-last. Faellt diese Zusicherung, ist die Nummer in den done-Zweig
     # gewandert und fehlt bei erledigten Zeilen.
-    assert zeile.index("commitment-collapse") < zeile.index("w-[6ch]"),
+    assert zeile.index("commitment-collapse") < zeile.index("w-12"),
            "die Nummer muss im Markup NACH der Skala stehen (ausserhalb von unless done?)"
   end
 
@@ -135,7 +137,7 @@ class Aufgabennummer2111Test < ActionDispatch::IntegrationTest
     assert_response :ok
     zeile = @response.body[/id="task_row_#{@frueh.id}".*?<\/li>/m]
     assert zeile, "Zeile der erledigten Aufgabe nicht gefunden"
-    assert_match(/w-\[6ch\] text-right[^"]*"[^>]*>##{@frueh.id}</, zeile,
+    assert_match(/w-12 text-right[^"]*"[^>]*>##{@frueh.id}</, zeile,
                  "die Nummernspalte fehlt bei erledigten Aufgaben")
   end
 

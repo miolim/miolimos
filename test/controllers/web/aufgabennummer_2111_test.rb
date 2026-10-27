@@ -129,6 +129,27 @@ class Aufgabennummer2111Test < ActionDispatch::IntegrationTest
            "die Nummer muss im Markup NACH der Skala stehen (ausserhalb von unless done?)"
   end
 
+  # R2 (Hans): „Das bitte wieder so machen, dass nur ein Symbol angezeigt
+  # wird." Sichtbar ist jetzt immer nur das aktive Icon, unabhaengig von der
+  # Zeilenbreite. Das Ein-/Ausklappen selbst ist JS und hier nicht pruefbar —
+  # pruefbar ist, dass die BREITENREGEL weg bleibt: Ein
+  # `threshold`-Wert im Markup wuerde sie wieder einschalten, und bei Hans'
+  # Zeilenbreite von 607 px sprang sie genau um.
+  test "die Wann-Skala haengt nicht mehr an der Zeilenbreite" do
+    get "/tasks/list_card"
+    zeile = @response.body[/id="task_row_#{@spaet.id}".*?<\/li>/m]
+    skala = zeile[/<span data-controller="commitment-collapse"[^>]*>/]
+    assert skala, "Wann-Skala nicht gefunden"
+    assert_no_match(/threshold/, skala,
+                    "ein threshold-Wert bringt die Breitenregel zurueck")
+
+    # Drei einklappbare Ziele und genau ein Umschalter — sonst ist entweder
+    # nichts zu verbergen oder nichts, womit man es aufklappt.
+    assert_equal CommitmentsHelper::COMMITMENTS.size - 1,
+                 zeile.scan(/data-commitment-collapse-target="inactive"/).size
+    assert_equal 1, zeile.scan(/click-&gt;commitment-collapse#toggle|click->commitment-collapse#toggle/).size
+  end
+
   # Der Fehler, der beim Bauen naheliegt: die Spalte in den rechten Block
   # legen, der unter `unless task.done?` steht.
   test "auch eine erledigte Aufgabe behaelt ihre Nummernspalte" do

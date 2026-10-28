@@ -103,6 +103,30 @@ class AntwortenNachruecken2153Test < ActionDispatch::IntegrationTest
     assert_equal "Older reply (1)",      I18n.t("js.antworten.aeltere", count: 1, locale: :en)
   end
 
+  # R2 (Hans): „Es sollte aber dann weiterhin die Möglichkeit geben, ältere
+  # Antworten in einer Gruppe zusammen einzuklappen." Vorher verschwand die
+  # Kopfzeile, sobald nichts mehr übrig war — eine Einbahnstraße.
+  test "die Kopfzeile traegt beide Schalter: alle zeigen und wieder einklappen" do
+    body = liste
+    assert_includes body, 'data-antworten-nachruecken-target="zaehler"'
+    assert_includes body, 'data-antworten-nachruecken-target="einklappen"'
+    # Nicht escaped: der Schalter steht als gewoehnlicher <button> im Partial,
+    # nicht ueber ui_button (dessen Attribute escaped Rails).
+    assert_includes body, "click->antworten-nachruecken#keine"
+    assert_includes body, I18n.t("js.antworten.einklappen")
+
+    # Beim Rendern ist nichts herausgeholt: der Weg zurueck ist verborgen,
+    # der Zaehler steht da. Den Rest entscheidet der Regler im Browser.
+    zurueck = body[/<button[^>]*data-antworten-nachruecken-target="einklappen"[\s\S]{0,200}/]
+    assert zurueck, "Einklapp-Schalter nicht gefunden"
+    assert_includes zurueck, "hidden"
+  end
+
+  test "die Einklapp-Beschriftung gibt es auf deutsch und englisch" do
+    assert_equal "wieder einklappen", I18n.t("js.antworten.einklappen", locale: :de)
+    assert_equal "collapse again",    I18n.t("js.antworten.einklappen", locale: :en)
+  end
+
   test "ohne aeltere Antworten gibt es keine Kopfzeile" do
     @antworten.first(3).each(&:destroy!)
     body = liste

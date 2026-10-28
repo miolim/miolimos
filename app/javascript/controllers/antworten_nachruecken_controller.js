@@ -21,7 +21,7 @@ import { sichtbarkeit, nachGeruecktZahl, gelesen } from "lib/antworten_nachrueck
 //     …
 //     <li id="reply-…">          ← die letzten zwei, wie bisher
 export default class extends Controller {
-  static targets = ["kopf", "beschriftung"]
+  static targets = ["kopf", "beschriftung", "zaehler", "einklappen"]
   static values  = { anzahl: Number, schluessel: String }
 
   connect() {
@@ -54,9 +54,16 @@ export default class extends Controller {
     this.#anwenden()
   }
 
-  // Der Knopf in der Kopfzeile: alle auf einmal, wie bisher.
+  // Der Zähler in der Kopfzeile: alle auf einmal, wie bisher.
   alle() {
     this.offen = this.anzahlValue
+    this.#merken()
+    this.#anwenden()
+  }
+
+  // #2153 R2: Der Weg zurück — wieder auf die letzten zwei zusammen.
+  keine() {
+    this.offen = 0
     this.#merken()
     this.#anwenden()
   }
@@ -75,6 +82,8 @@ export default class extends Controller {
     const stand = sichtbarkeit(this.anzahlValue, this.offen)
     this.#aeltere().forEach((li, i) => { li.hidden = stand.versteckt[i] })
     if (this.hasKopfTarget) this.kopfTarget.hidden = !stand.kopfSichtbar
+    if (this.hasZaehlerTarget) this.zaehlerTarget.hidden = !stand.zaehlerSichtbar
+    if (this.hasEinklappenTarget) this.einklappenTarget.hidden = !stand.einklappenSichtbar
     // Auch bei verborgener Kopfzeile nachziehen: Kommt eine neue Antwort
     // dazu, rendert der Server neu und die Zeile taucht wieder auf — mit der
     // alten Zahl darin, wenn man hier beim Verbergen aufhoert.

@@ -12,14 +12,33 @@
 //            sichtbar (eingeklappt), alle davor noch weg.
 
 // Welche der älteren Antworten sind versteckt, und was steht in der Kopfzeile?
-// Rückgabe: { versteckt: [bool je älterer Antwort, älteste zuerst],
-//             kopfZahl, kopfSichtbar }
+//
+// #2153 R2 (Hans): „Es sollte aber dann weiterhin die Möglichkeit geben,
+// ältere Antworten in einer Gruppe zusammen einzuklappen … Im Moment ist es
+// so, dass das nicht mehr möglich ist, wenn man alle älteren Antworten
+// anzeigen lässt. Dann fehlt der Eintrag, um sie wieder einklappen zu
+// können." — Richtig, und es war eine Einbahnstraße: Die Kopfzeile verschwand,
+// sobald nichts mehr übrig war, und mit ihr der einzige Weg zurück.
+//
+// Die Kopfzeile trägt deshalb ZWEI Schalter, und sie bleibt stehen, solange
+// einer von beiden etwas zu tun hat:
+//   zaehlerSichtbar — es gibt noch versteckte Ältere (dann: alle zeigen)
+//   einklappenSichtbar — es ist etwas herausgeholt (dann: wieder zusammen)
+// Rückgabe zusätzlich: versteckt (je älterer Antwort, älteste zuerst), kopfZahl.
 export function sichtbarkeit(anzahl, offen) {
   const a = Math.max(0, Math.trunc(anzahl) || 0)
   const o = Math.min(a, Math.max(0, Math.trunc(offen) || 0))
   const versteckt = []
   for (let i = 0; i < a; i++) versteckt.push(i < a - o)
-  return { versteckt, kopfZahl: a - o, kopfSichtbar: a - o > 0 }
+  const zaehlerSichtbar = a - o > 0
+  const einklappenSichtbar = o > 0
+  return {
+    versteckt,
+    kopfZahl: a - o,
+    zaehlerSichtbar,
+    einklappenSichtbar,
+    kopfSichtbar: zaehlerSichtbar || einklappenSichtbar
+  }
 }
 
 // Wie viele sind nach einem Klick offen? Nachgerückt wird GENAU DANN, wenn die

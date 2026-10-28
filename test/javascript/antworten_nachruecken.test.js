@@ -19,11 +19,38 @@ test("herausgeholt wird von hinten, nicht von vorn", () => {
   assert.deepEqual(sichtbarkeit(5, 2).versteckt, [true, true, true, false, false])
 })
 
-test("sind alle heraus, verschwindet die Kopfzeile", () => {
+// #2153 R2: Die Kopfzeile BLEIBT, wenn alle heraus sind — sonst gibt es keinen
+// Weg zurueck. Nur der Zaehler („alle zeigen") verschwindet, das Einklappen
+// kommt dafuer.
+test("sind alle heraus, bleibt die Kopfzeile zum Einklappen", () => {
   const s = sichtbarkeit(3, 3)
   assert.deepEqual(s.versteckt, [false, false, false])
   assert.equal(s.kopfZahl, 0)
+  assert.equal(s.kopfSichtbar, true)
+  assert.equal(s.zaehlerSichtbar, false)
+  assert.equal(s.einklappenSichtbar, true)
+})
+
+test("am Anfang gibt es nur den Zaehler, kein Einklappen", () => {
+  const s = sichtbarkeit(5, 0)
+  assert.equal(s.kopfSichtbar, true)
+  assert.equal(s.zaehlerSichtbar, true)
+  assert.equal(s.einklappenSichtbar, false)
+})
+
+test("mitten drin gibt es beides", () => {
+  const s = sichtbarkeit(5, 2)
+  assert.equal(s.zaehlerSichtbar, true)
+  assert.equal(s.einklappenSichtbar, true)
+  assert.equal(s.kopfZahl, 3)
+})
+
+// Ohne aeltere Antworten hat die Kopfzeile nichts zu tun.
+test("ohne aeltere Antworten keine Kopfzeile", () => {
+  const s = sichtbarkeit(0, 0)
   assert.equal(s.kopfSichtbar, false)
+  assert.equal(s.zaehlerSichtbar, false)
+  assert.equal(s.einklappenSichtbar, false)
 })
 
 test("die Kopfzahl zaehlt herunter", () => {

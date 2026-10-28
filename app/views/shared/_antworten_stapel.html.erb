@@ -36,10 +36,21 @@
     data-antworten-nachruecken-schluessel-value="<%= schluessel %>.offen"
     data-action="disclosure:toggled->antworten-nachruecken#geklappt">
   <% if aeltere.any? %>
-    <li data-antworten-nachruecken-target="kopf" class="border-b border-slate-100">
+    <%# #2153 R2 (Hans): „Es sollte aber dann weiterhin die Möglichkeit geben,
+        ältere Antworten in einer Gruppe zusammen einzuklappen … Im Moment ist
+        es so, dass das nicht mehr möglich ist, wenn man alle älteren
+        Antworten anzeigen lässt."
+        Zwei Schalter statt einem: der Zähler holt alle hervor, das Einklappen
+        schnurrt wieder auf die letzten zwei zusammen. Welcher sichtbar ist,
+        entscheidet der Regler — die ZEILE bleibt stehen, solange einer von
+        beiden etwas zu tun hat. Vorher verschwand sie, sobald nichts mehr
+        übrig war, und damit der einzige Weg zurück. %>
+    <li data-antworten-nachruecken-target="kopf"
+        class="border-b border-slate-100 flex items-center gap-2 pr-1">
       <%= ui_button knopf,
-            data: { action: "click->antworten-nachruecken#alle" },
-            class: "w-full text-left flex items-center gap-2 py-2 px-1 text-xs text-slate-500 hover:bg-slate-50 rounded" do %>
+            data: { antworten_nachruecken_target: "zaehler",
+                    action: "click->antworten-nachruecken#alle" },
+            class: "flex-1 text-left flex items-center gap-2 py-2 px-1 text-xs text-slate-500 hover:bg-slate-50 rounded" do %>
         <span class="inline-block text-slate-400"><%= icon "chevron_right" %></span>
         <%# Beim Nachrücken schreibt der Regler diesen Satz neu — mit der
             Zahl darin, nicht daneben. Server und Browser nehmen dafür
@@ -48,6 +59,12 @@
             Rendern. %>
         <span data-antworten-nachruecken-target="beschriftung"><%= t("js.antworten.aeltere", count: aeltere.size) %></span>
       <% end %>
+      <%# Beim Rendern ist nichts herausgeholt, also verborgen; der Regler
+          zeigt es, sobald der gemerkte Stand oder ein Klick etwas öffnet. %>
+      <button type="button" hidden
+              data-antworten-nachruecken-target="einklappen"
+              data-action="click->antworten-nachruecken#keine"
+              class="shrink-0 py-2 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer"><%= t("js.antworten.einklappen") %></button>
     </li>
   <% end %>
 

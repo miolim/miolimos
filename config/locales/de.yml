@@ -1872,6 +1872,9 @@ de:
       aeltere:
         one: "Ältere Antwort (%{count})"
         other: "Ältere Antworten (%{count})"
+      # #2153 R2: Der Weg zurueck. Steht neben der Zahl, nicht an ihrer
+      # Stelle — sonst waere das Zeigen weg, sobald man eingeklappt hat.
+      einklappen: "wieder einklappen"
     autosave:
       failed: "Nicht gespeichert — bitte Wert erneut ändern oder Seite neu laden."
     mail_compose:

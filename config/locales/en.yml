@@ -1849,6 +1849,7 @@ en:
       aeltere:
         one: "Older reply (%{count})"
         other: "Older replies (%{count})"
+      einklappen: "collapse again"
     autosave:
       failed: "Not saved — please change the value again or reload the page."
     mail_compose:

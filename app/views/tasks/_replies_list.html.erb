@@ -7,8 +7,6 @@
     Locals: task %>
 <%
   replies  = KnowledgeItem.replies_for(task, viewer: current_actor)
-  last_two = replies.last(2)
-  older    = replies[0...-2] || []
   # #2066: Positionen aus der VOLLSTAENDIGEN Liste - die Anzeige zeigt nur
   # die letzten zwei offen, gezaehlt wird aber im ganzen Verlauf.
   nummern  = antwort_nummern(replies)
@@ -24,39 +22,11 @@
       Attribute am Frame selbst blieben auf dem alten Stand. %>
   <span hidden data-replies-count="<%= replies.size %>"></span>
   <% if replies.any? %>
-    <ul id="task_replies_list_<%= task.id %>" class="text-[13px]">
-      <% if older.any? %>
-        <li data-controller="disclosure"
-            data-disclosure-storage-key-value="task.<%= task.id %>.replies.older"
-            class="border-b border-slate-100">
-          <%= ui_button :aeltere_antworten_klappen,
-                data: { action: "click->disclosure#toggle" },
-                class: "w-full text-left flex items-center gap-2 py-2 px-1 text-xs text-slate-500 hover:bg-slate-50 rounded" do %>
-            <span data-disclosure-target="icon"
-                  class="inline-block transition-transform text-slate-400">
-              <%= icon "chevron_right" %>
-            </span>
-            <span><%= t("tasks.older_replies", count: older.size) %></span>
-          <% end %>
-          <div data-disclosure-target="content" class="hidden pl-2">
-            <ul class="text-[13px]">
-              <% older.each do |reply| %>
-                <%= render "shared/reply_card", reply: reply,
-                      update_url: task_reply_path(task, reply.uuid),
-                      nummer: nummern[reply.uuid], gesamt: gesamt,
-                      collapsed: true %>
-              <% end %>
-            </ul>
-          </div>
-        </li>
-      <% end %>
-
-      <% last_two.each_with_index do |reply, idx| %>
-        <%= render "shared/reply_card", reply: reply,
-              update_url: task_reply_path(task, reply.uuid),
-              nummer: nummern[reply.uuid], gesamt: gesamt,
-              collapsed: idx < last_two.size - 1 %>
-      <% end %>
-    </ul>
+    <%= render "shared/antworten_stapel",
+          id: "task_replies_list_#{task.id}",
+          replies: replies, nummern: nummern, gesamt: gesamt,
+          schluessel: "task.#{task.id}.replies",
+          knopf: :aeltere_antworten_klappen,
+          url: ->(reply) { task_reply_path(task, reply.uuid) } %>
   <% end %>
 </turbo-frame>

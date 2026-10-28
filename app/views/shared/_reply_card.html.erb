@@ -32,7 +32,13 @@
   paragraph_parent_title =
     reply.parent_type == "KnowledgeItem" ? KnowledgeItem.find_by(uuid: reply.parent_uuid)&.title.to_s : ""
 %>
+<%# #2153: `versteckt` nimmt die Karte aus der Anzeige, ohne sie aus dem
+    Markup zu nehmen — die älteren Antworten stehen dadurch einzeln bereit,
+    und der Nachrücken-Regler blendet sie eine nach der anderen ein. Vorher
+    lagen sie gemeinsam in einem versteckten Block; einzeln zeigen ging
+    deshalb nicht. %>
 <li id="reply_<%= reply.uuid %>"
+    <%= "hidden" if local_assigns.fetch(:versteckt, false) %>
     data-controller="disclosure<%= ' description-toggle' if editable %>"
     <%# #232 (Hans, 2026-06-01): Body-Aufklappzustand persistieren, damit ein
         gezielter Reply-Live-Reload (Frame-Navigation) eine aufgeklappte

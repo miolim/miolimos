@@ -1,0 +1,67 @@
+<%# #2153 (Hans): „Wenn man die Antworten eingeklappt hat und die vorletzte
+    ausklappt, wird die drittletzte aus der eingeklappten Gruppe herausgeholt
+    und eingeklappt angezeigt … Wenn man das macht, geht es mit der
+    viertletzten so weiter."
+
+    Der Antwort-Stapel für BEIDE Listen (Aufgaben und Wissenseinträge).
+    Vorher stand die Regel „die letzten zwei offen, der Rest weg" in vier
+    Fassungen im Code (zwei benutzte, zwei tote Kopien in den Section-
+    Partials). Eine davon hätte die Änderung hier nicht mitbekommen.
+
+    Was sich am Aufbau geändert hat: Die älteren Antworten liegen nicht mehr
+    in EINEM gemeinsamen Verstecker, sondern stehen als eigene Einträge da,
+    jeder für sich versteckt. Erst das macht das Nachrücken möglich — der
+    Regler schiebt nur die Sichtbarkeit, er baut nichts um (per JS angebautes
+    Markup überlebt den nächsten Morph nicht, #2002).
+
+    Locals:
+      replies  — vollständige Liste, chronologisch (Array)
+      nummern  — uuid → Position im GANZEN Verlauf (#2066)
+      gesamt   — Länge des ganzen Verlaufs
+      url      — Proc: reply → PATCH-Adresse
+      schluessel — Vorsatz für den gemerkten Stand, z.B. "task.42.replies"
+      knopf    — Kennung des Klapp-Knopfs aus ui_elemente.yml
+      karten_locals — optional, zusätzliche Locals je Karte (z.B. highlight_filter) %>
+<%
+  letzte_zwei = replies.last(2)
+  aeltere     = replies[0...-2] || []
+  extra       = local_assigns.fetch(:karten_locals, {})
+%>
+<ul id="<%= local_assigns.fetch(:id) %>"
+    class="text-[13px]"
+    <%# Der Regler sitzt an der Liste, nicht an der Kopfzeile: Er muss die
+        Karten erreichen und das Klapp-Ereignis der obersten mitbekommen. %>
+    data-controller="antworten-nachruecken"
+    data-antworten-nachruecken-anzahl-value="<%= aeltere.size %>"
+    data-antworten-nachruecken-schluessel-value="<%= schluessel %>.offen"
+    data-action="disclosure:toggled->antworten-nachruecken#geklappt">
+  <% if aeltere.any? %>
+    <li data-antworten-nachruecken-target="kopf" class="border-b border-slate-100">
+      <%= ui_button knopf,
+            data: { action: "click->antworten-nachruecken#alle" },
+            class: "w-full text-left flex items-center gap-2 py-2 px-1 text-xs text-slate-500 hover:bg-slate-50 rounded" do %>
+        <span class="inline-block text-slate-400"><%= icon "chevron_right" %></span>
+        <%# Beim Nachrücken schreibt der Regler diesen Satz neu — mit der
+            Zahl darin, nicht daneben. Server und Browser nehmen dafür
+            denselben i18n-Eintrag (`js.antworten.aeltere`), sonst stünde
+            hier nach dem ersten Klick eine andere Formulierung als beim
+            Rendern. %>
+        <span data-antworten-nachruecken-target="beschriftung"><%= t("js.antworten.aeltere", count: aeltere.size) %></span>
+      <% end %>
+    </li>
+  <% end %>
+
+  <% aeltere.each do |reply| %>
+    <%= render "shared/reply_card", { reply: reply,
+          update_url: url.call(reply),
+          nummer: nummern[reply.uuid], gesamt: gesamt,
+          collapsed: true, versteckt: true }.merge(extra) %>
+  <% end %>
+
+  <% letzte_zwei.each_with_index do |reply, idx| %>
+    <%= render "shared/reply_card", { reply: reply,
+          update_url: url.call(reply),
+          nummer: nummern[reply.uuid], gesamt: gesamt,
+          collapsed: idx < letzte_zwei.size - 1 }.merge(extra) %>
+  <% end %>
+</ul>

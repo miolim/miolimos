@@ -17,8 +17,6 @@
   if active_hl.any?
     replies = replies.select { |r| (KnowledgeMarkdown.highlight_counts(r.body).keys & active_hl).any? }
   end
-  last_two  = replies.last(2)
-  older     = replies[0...-2] || []
 %>
 <%# #1653: Marker fuers Nachholen nach einer Verbindungsunterbrechung
     (live_resync_controller) — wie bei den Aufgaben-Antworten. %>
@@ -43,39 +41,11 @@
       <p class="text-xs text-slate-400 italic py-1"><%= t("knowledge.list.replies.none_with_highlight") %></p>
     <% end %>
   <% elsif replies.any? %>
-    <ul id="knowledge_replies_list_<%= item.uuid %>" class="text-[13px]">
-      <% if older.any? %>
-        <li data-controller="disclosure"
-            data-disclosure-storage-key-value="ki.<%= item.uuid %>.replies.older"
-            class="border-b border-slate-100">
-          <%= ui_button :ki_aeltere_antworten_klappen,
-                data: { action: "click->disclosure#toggle" },
-                class: "w-full text-left flex items-center gap-2 py-2 px-1 text-xs text-slate-500 hover:bg-slate-50 rounded" do %>
-            <span data-disclosure-target="icon"
-                  class="inline-block transition-transform text-slate-400">
-              <%= icon "chevron_right" %>
-            </span>
-            <span><%= t("knowledge.list.replies.older", count: older.size) %></span>
-          <% end %>
-          <div data-disclosure-target="content" class="hidden pl-2">
-            <ul class="text-[13px]">
-              <% older.each do |reply| %>
-                <%= render "shared/reply_card", reply: reply,
-                      update_url: knowledge_item_reply_path(item.uuid, reply.uuid),
-                      nummer: nummern[reply.uuid], gesamt: gesamt,
-                      collapsed: true %>
-              <% end %>
-            </ul>
-          </div>
-        </li>
-      <% end %>
-
-      <% last_two.each_with_index do |reply, idx| %>
-        <%= render "shared/reply_card", reply: reply,
-              update_url: knowledge_item_reply_path(item.uuid, reply.uuid),
-              nummer: nummern[reply.uuid], gesamt: gesamt,
-              collapsed: idx < last_two.size - 1 %>
-      <% end %>
-    </ul>
+    <%= render "shared/antworten_stapel",
+          id: "knowledge_replies_list_#{item.uuid}",
+          replies: replies, nummern: nummern, gesamt: gesamt,
+          schluessel: "ki.#{item.uuid}.replies",
+          knopf: :ki_aeltere_antworten_klappen,
+          url: ->(reply) { knowledge_item_reply_path(item.uuid, reply.uuid) } %>
   <% end %>
 </turbo-frame>

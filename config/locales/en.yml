@@ -1844,6 +1844,11 @@ en:
   # #619 Stufe 3: strings for the JS layer (Stimulus). Provided as
   # window.MIO_I18N via js_i18n_tag; window.t(key, vars) reads here.
   js:
+    # #2153: one source for server and browser — see the German file.
+    antworten:
+      aeltere:
+        one: "Older reply (%{count})"
+        other: "Older replies (%{count})"
     autosave:
       failed: "Not saved — please change the value again or reload the page."
     mail_compose:

@@ -1126,6 +1126,8 @@ aufgabe_antworten_klappen:
 aeltere_antworten_klappen:
   icon: chevron_right
   label: tasks.older_replies_toggle
+antworten_wieder_einklappen:
+  label: js.antworten.einklappen_titel
 antwort_entwurf_sichern:
   label: tasks.reply_save_draft
 antwort_senden:

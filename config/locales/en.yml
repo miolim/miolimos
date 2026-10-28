@@ -1850,6 +1850,7 @@ en:
         one: "Older reply (%{count})"
         other: "Older replies (%{count})"
       einklappen: "collapse again"
+      einklappen_titel: "Collapse older replies back into one group"
     autosave:
       failed: "Not saved — please change the value again or reload the page."
     mail_compose:

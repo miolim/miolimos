@@ -110,9 +110,7 @@ class AntwortenNachruecken2153Test < ActionDispatch::IntegrationTest
     body = liste
     assert_includes body, 'data-antworten-nachruecken-target="zaehler"'
     assert_includes body, 'data-antworten-nachruecken-target="einklappen"'
-    # Nicht escaped: der Schalter steht als gewoehnlicher <button> im Partial,
-    # nicht ueber ui_button (dessen Attribute escaped Rails).
-    assert_includes body, "click->antworten-nachruecken#keine"
+    assert_includes body, "click-&gt;antworten-nachruecken#keine"
     assert_includes body, I18n.t("js.antworten.einklappen")
 
     # Beim Rendern ist nichts herausgeholt: der Weg zurueck ist verborgen,

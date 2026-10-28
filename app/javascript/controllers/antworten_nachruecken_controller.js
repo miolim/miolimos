@@ -75,7 +75,10 @@ export default class extends Controller {
     const stand = sichtbarkeit(this.anzahlValue, this.offen)
     this.#aeltere().forEach((li, i) => { li.hidden = stand.versteckt[i] })
     if (this.hasKopfTarget) this.kopfTarget.hidden = !stand.kopfSichtbar
-    if (this.hasBeschriftungTarget && stand.kopfSichtbar) {
+    // Auch bei verborgener Kopfzeile nachziehen: Kommt eine neue Antwort
+    // dazu, rendert der Server neu und die Zeile taucht wieder auf — mit der
+    // alten Zahl darin, wenn man hier beim Verbergen aufhoert.
+    if (this.hasBeschriftungTarget) {
       // Denselben i18n-Eintrag wie der Server, inklusive Einzahl/Mehrzahl.
       // window.t kennt keine Pluralregeln, deshalb hier die Auswahl.
       const schluessel = stand.kopfZahl === 1 ? "antworten.aeltere.one" : "antworten.aeltere.other"

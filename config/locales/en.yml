@@ -1849,7 +1849,8 @@ en:
       aeltere:
         one: "Older reply (%{count})"
         other: "Older replies (%{count})"
-      einklappen: "collapse again"
+      einklappen: "collapse"
+      einklappen_alle: "Collapse older replies"
       einklappen_titel: "Collapse older replies back into one group"
     autosave:
       failed: "Not saved — please change the value again or reload the page."

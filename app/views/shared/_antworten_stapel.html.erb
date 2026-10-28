@@ -69,7 +69,10 @@
             data: { antworten_nachruecken_target: "einklappen",
                     action: "click->antworten-nachruecken#keine" },
             class: "shrink-0 py-2 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
-        <%= t("js.antworten.einklappen") %>
+        <%# Eigenes Feld für das Wort: Der Regler tauscht nur dieses aus,
+            nicht den ganzen Knopf — und braucht dafür einen Anker, der
+            nicht am Katalog-Markup von ui_button hängt. %>
+        <span data-wort><%= t("js.antworten.einklappen") %></span>
       <% end %>
     </li>
   <% end %>

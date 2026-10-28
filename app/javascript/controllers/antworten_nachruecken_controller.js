@@ -83,7 +83,15 @@ export default class extends Controller {
     this.#aeltere().forEach((li, i) => { li.hidden = stand.versteckt[i] })
     if (this.hasKopfTarget) this.kopfTarget.hidden = !stand.kopfSichtbar
     if (this.hasZaehlerTarget) this.zaehlerTarget.hidden = !stand.zaehlerSichtbar
-    if (this.hasEinklappenTarget) this.einklappenTarget.hidden = !stand.einklappenSichtbar
+    if (this.hasEinklappenTarget) {
+      this.einklappenTarget.hidden = !stand.einklappenSichtbar
+      // #2153 R3 (Hans): Die lange Beschriftung nur, wenn alle ausgeklappt
+      // sind — dann steht daneben kein Zähler mehr, der sagt, worum es geht.
+      // Solange er steht, genügt das kurze Wort.
+      const schluessel = stand.zaehlerSichtbar ? "antworten.einklappen" : "antworten.einklappen_alle"
+      const feld = this.einklappenTarget.querySelector("[data-wort]") || this.einklappenTarget
+      if (window.t) feld.textContent = window.t(schluessel)
+    }
     // Auch bei verborgener Kopfzeile nachziehen: Kommt eine neue Antwort
     // dazu, rendert der Server neu und die Zeile taucht wieder auf — mit der
     // alten Zahl darin, wenn man hier beim Verbergen aufhoert.

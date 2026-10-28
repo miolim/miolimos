@@ -1874,7 +1874,14 @@ de:
         other: "Ältere Antworten (%{count})"
       # #2153 R2: Der Weg zurueck. Steht neben der Zahl, nicht an ihrer
       # Stelle — sonst waere das Zeigen weg, sobald man eingeklappt hat.
-      einklappen: "wieder einklappen"
+      # #2153 R3 (Hans): „Es sind zwei Fälle. Entweder sind noch ältere
+      # Antworten eingeklappt oder es sind alle ausgeklappt. Nur wenn alle
+      # ausgeklappt sind, ‚ältere Antworten einklappen‘ schreiben."
+      # Daneben steht dann kein Zähler mehr, der sagt, worum es geht — also
+      # muss der Schalter es selbst sagen. Solange der Zähler daneben steht,
+      # genügt das kurze Wort.
+      einklappen: "einklappen"
+      einklappen_alle: "Ältere Antworten einklappen"
       einklappen_titel: "Ältere Antworten wieder zu einer Gruppe einklappen"
     autosave:
       failed: "Nicht gespeichert — bitte Wert erneut ändern oder Seite neu laden."

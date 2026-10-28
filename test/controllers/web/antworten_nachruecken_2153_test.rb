@@ -120,9 +120,24 @@ class AntwortenNachruecken2153Test < ActionDispatch::IntegrationTest
     assert_includes zurueck, "hidden"
   end
 
-  test "die Einklapp-Beschriftung gibt es auf deutsch und englisch" do
-    assert_equal "wieder einklappen", I18n.t("js.antworten.einklappen", locale: :de)
-    assert_equal "collapse again",    I18n.t("js.antworten.einklappen", locale: :en)
+  # R3 (Hans): „Nur wenn alle ausgeklappt sind, ‚ältere Antworten einklappen‘
+  # schreiben." Zwei Zustaende, zwei Beschriftungen: Solange der Zaehler
+  # daneben steht, sagt er schon, worum es geht, und das kurze Wort genuegt.
+  # Ist er weg, muss der Schalter es selbst sagen.
+  test "beide Einklapp-Beschriftungen gibt es auf deutsch und englisch" do
+    assert_equal "einklappen",                  I18n.t("js.antworten.einklappen", locale: :de)
+    assert_equal "Ältere Antworten einklappen", I18n.t("js.antworten.einklappen_alle", locale: :de)
+    assert_equal "collapse",                    I18n.t("js.antworten.einklappen", locale: :en)
+    assert_equal "Collapse older replies",      I18n.t("js.antworten.einklappen_alle", locale: :en)
+  end
+
+  # Der Regler tauscht nur dieses Feld aus; fehlt es, schreibt er ueber den
+  # ganzen Knopfinhalt und das Katalog-Markup von ui_button geht verloren.
+  test "der Einklapp-Schalter hat ein eigenes Feld fuer das Wort" do
+    body = liste
+    knopf = body[/<button[^>]*data-antworten-nachruecken-target="einklappen"[\s\S]{0,400}/]
+    assert knopf, "Schalter nicht gefunden"
+    assert_includes knopf, "data-wort"
   end
 
   test "ohne aeltere Antworten gibt es keine Kopfzeile" do

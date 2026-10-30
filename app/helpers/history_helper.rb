@@ -30,7 +30,12 @@ module HistoryHelper
       next unless klass
       pk  = klass.primary_key
       ids = vs.map(&:viewable_id).uniq
-      klass.where(pk => ids).each { |r| result[[type, r.id.to_s]] = r }
+      # #2167: Dieselbe Lücke wie in der Zuletzt-Leiste, nur auf der
+      # Verlaufs-Card — und in der Meldung aus #2164 nicht genannt, weil es
+      # die Fork so nicht hat. Ohne den Filter zeigt der Verlauf die Titel
+      # fremder Objekte, sobald ein Stempel dazu existiert.
+      Sichtbarkeit.filtern(klass.where(pk => ids), current_actor)
+                  .each { |r| result[[type, r.id.to_s]] = r }
     end
     result
   end

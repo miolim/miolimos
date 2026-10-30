@@ -226,7 +226,12 @@ class Topic < ApplicationRecord
     end
 
     ordered = last_open.sort_by { |_, at| at }.reverse.map(&:first)
-    by_id   = non_templates.active.where(id: ordered).index_by(&:id)
+    # #2167: Auch hier nach Sichtbarkeit filtern. Die Themen werden aus
+    # gestempelten Aufgaben und Wissenseinträgen hochgerechnet (oben, ohne
+    # Filter) — ein fremdes Thema konnte dadurch über ein fremdes Objekt in
+    # die Leiste rutschen. Der Filter an dieser einen Stelle fängt beides:
+    # den direkten Themen-Stempel und den Umweg über ein Objekt.
+    by_id   = non_templates.active.where(id: ordered).visible_to(actor).index_by(&:id)
     ordered.filter_map { |tid| by_id[tid] }.first(limit.to_i)
   end
 

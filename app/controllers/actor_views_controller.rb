@@ -19,6 +19,19 @@ class ActorViewsController < ApplicationController
     id = params[:viewable_id].to_s.strip
     head :unprocessable_entity and return if id.blank?
 
+    # #2167 (gemeldet von immoos_builder aus #2164, der Fehler steckt im Code
+    # von #1974): Gestempelt wird nur, was der Actor sehen DARF. Vorher prüfte
+    # die Aktion bloß die Art und dass die Kennung nicht leer ist — ein
+    # Mitglied konnte also mit fremder Kennung stempeln und bekam den Titel
+    # jeder privaten Aufgabe in seine Zuletzt-Leiste geliefert. Weil der
+    # CSRF-Schutz hier ausgesetzt ist (sendBeacon), ging das sogar ohne Token.
+    # 404 statt 403: „gibt es nicht" und „darfst Du nicht" müssen nach außen
+    # dasselbe sein, sonst bleibt ein Existenz-Orakel übrig.
+    klass = type.constantize
+    unless Sichtbarkeit.sichtbar?(klass.find_by(klass.primary_key => id), current_actor)
+      head :not_found and return
+    end
+
     view = ActorView.upsert_for!(
       actor:         current_actor,
       viewable_type: type,

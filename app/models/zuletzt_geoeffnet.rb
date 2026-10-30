@@ -88,7 +88,12 @@ class ZuletztGeoeffnet
                      .pluck(:viewable_id).uniq.first(anzahl)
       return [] if ids.empty?
 
-      gefunden = modell.where(schluessel => ids).index_by { |r| r.public_send(schluessel).to_s }
+      # #2167: Nach Sichtbarkeit filtern. Der Stempel allein genügt nicht —
+      # ein Objekt kann nach dem Öffnen aus dem Thema gefallen sein, und
+      # Altstempel von vor #2167 tragen noch Fremdes. `Sichtbarkeit.filtern`
+      # statt `visible_to` direkt, weil `Source` die Regel nicht kennt.
+      gefunden = Sichtbarkeit.filtern(modell.where(schluessel => ids), actor)
+                             .index_by { |r| r.public_send(schluessel).to_s }
       # Reihenfolge der Aufrufe behalten; inzwischen Gelöschtes fällt weg.
       ids.filter_map { |id| gefunden[id.to_s] }
     end

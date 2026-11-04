@@ -224,6 +224,64 @@ pruefe "Fehlschlag wird benannt"  'grep -q "retention FAILED" "'"$l10"'"'
 pruefe "und zaehlt als Fehler"    'grep -q "backup done (errors=1)" "'"$l10"'"'
 pruefe "der Upload lief trotzdem" 'grep -q "offsite ok" "'"$l10"'"'
 
+echo "Fall 11: Aufbewahrung je Ziel schlaegt die allgemeine (#2225)"
+d11="$tmp/je-ziel"; l11="$tmp/je-ziel.log"; mkdir -p "$d11"
+cat > "$tmp/offsite11.conf" <<CONF
+RCLONE_REMOTES="testremote:eimer anderes:eimer"
+BACKUP_PASSPHRASE_FILE=$tmp/pass
+OFFSITE_RETENTION_DAYS=60
+OFFSITE_RETENTION_BY_REMOTE="anderes:eimer=21"
+CONF
+export RCLONE_SPY="$tmp/hochgeladen11.txt"; : > "$RCLONE_SPY"
+export RCLONE_DELETE_SPY="$tmp/geloescht11.txt"; : > "$RCLONE_DELETE_SPY"
+mkdir -p "$tmp/schluessel11"; echo geheim > "$tmp/schluessel11/key.pem"
+BACKUP_DIR="$d11" LOG="$l11" CONF="$tmp/offsite11.conf" RCLONE="$tmp/bin/rclone" \
+  SIGNING_DIR="$tmp/schluessel11" BACKUP_DATA_DIRS="testinstanz|$tmp/daten" \
+  PATH="$tmp/bin:$PATH" bash "$target"
+pruefe "ein Ziel 21 Tage"        'grep -q -- "--min-age 21d" "$RCLONE_DELETE_SPY"'
+pruefe "das andere 60 Tage"      'grep -q -- "--min-age 60d" "$RCLONE_DELETE_SPY"'
+
+echo "Fall 12: Archive werden zuletzt hochgeladen (#2225)"
+# Der Signierschluessel steht stellvertretend fuer alles, was kein Archiv ist:
+# Der pg_dump-Stub dieses Tests erzeugt keine Abzuege, die Sortierung ist dieselbe.
+erste_daten=$(grep -n "offsite ok testremote" "$l11" | grep -- "-data-" | head -1 | cut -d: -f1 || true)
+letztes_klein=$(grep -n "offsite ok testremote" "$l11" | grep -v -- "-data-" | tail -1 | cut -d: -f1 || true)
+pruefe "es gab Archiv und Schluessel"  '[ -n "$erste_daten" ] && [ -n "$letztes_klein" ]'
+pruefe "Kleines vor den Archiven"      '[ "$letztes_klein" -lt "$erste_daten" ]'
+
+echo "Fall 13: nach 3 Fehlnaechten genau eine Aufgabe, Erfolg setzt zurueck (#2225)"
+d13="$tmp/serie"; l13="$tmp/serie.log"; st13="$tmp/serie-status"; mkdir -p "$d13"
+printf 'header = "Authorization: Bearer test"\n' > "$tmp/agent.curl"
+cat > "$tmp/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in *"/tasks"*) printf '%s\n' "$*" >> "$CURL_SPY" ;; esac
+exit 0
+STUB
+chmod +x "$tmp/bin/curl"
+cat > "$tmp/offsite13.conf" <<CONF
+RCLONE_REMOTES="testremote:eimer"
+BACKUP_PASSPHRASE_FILE=$tmp/pass
+BACKUP_ALARM_CURL=$tmp/agent.curl
+BACKUP_STATE_DIR=$st13
+CONF
+export CURL_SPY="$tmp/aufgaben13.txt"; : > "$CURL_SPY"
+export RCLONE_SPY="$tmp/hochgeladen13.txt"; : > "$RCLONE_SPY"
+lauf13() { RCLONE_DELETE_FAIL="$1" BACKUP_DIR="$d13" LOG="$l13" CONF="$tmp/offsite13.conf" RCLONE="$tmp/bin/rclone" \
+  SIGNING_DIR="$tmp/gibtsnicht" BACKUP_DATA_DIRS="testinstanz|$tmp/daten" PATH="$tmp/bin:$PATH" bash "$target"; }
+unset RCLONE_DELETE_SPY
+mkdir -p "$st13"; printf '2000-01-01\n' > "$st13/fehlernaechte"
+lauf13 1
+pruefe "zwei Naechte: noch keine Aufgabe" '[ ! -s "$CURL_SPY" ]'
+printf '2000-01-02\n' >> "$st13/fehlernaechte"
+lauf13 1
+pruefe "dritte Nacht: Aufgabe angelegt"   '[ "$(wc -l < "$CURL_SPY")" = 1 ]'
+printf '2000-01-03\n' >> "$st13/fehlernaechte"
+lauf13 1
+pruefe "keine zweite Aufgabe je Serie"    '[ "$(wc -l < "$CURL_SPY")" = 1 ]'
+pruefe "Fehler bleibt ein Fehler"         'grep -q "backup done (errors=1)" "'"$l13"'"'
+lauf13 ""
+pruefe "Erfolg setzt die Serie zurueck"   '[ ! -e "$st13/fehlernaechte" ] && [ ! -e "$st13/gemeldet" ]'
+
 echo
 if [[ $failures -eq 0 ]]; then
   echo "alle Pruefungen gruen"

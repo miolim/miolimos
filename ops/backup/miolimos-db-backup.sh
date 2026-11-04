@@ -191,6 +191,9 @@ done
 #   BACKUP_PASSPHRASE_FILE=/home/hans/.miolimos-backup-pass        (chmod 600)
 #   OFFSITE_RETENTION_DAYS=60        (optional; Datenbank-Abzuege, #1472)
 #   OFFSITE_DATA_RETENTION_DAYS=7    (optional; Datenarchive, #1472)
+#   OFFSITE_RETENTION_BY_REMOTE="gdrive:x=21" (optional; Dumps je Ziel, #2225)
+#   BACKUP_ALARM_CURL=/pfad/agent.curl (optional; legt nach BACKUP_ALARM_NACH=3
+#                                     Fehlnaechten in Folge eine Aufgabe an, #2225)
 #   OFFSITE_CAPS="b2:miolimOS=10"    (optional; Grenze je Ziel in GB, #1932 —
 #                                     nur fuer Ziele ohne `rclone about`)
 #   FUELL_WARNUNG=80 / FUELL_ALARM=90 (optional; Prozent, #1932)
@@ -266,16 +269,19 @@ FUELL_BERICHT=""
 
 zahl_aus_json() { sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\([0-9]\+\).*/\1/p" <<<"$1" | head -1; }
 
-grenze_fuer() { # grenze_fuer <remote> -> GB oder leer
+# wert_je_ziel <liste "ziel=wert ..."> <remote> -> Wert oder leer
+wert_je_ziel() {
   local eintrag
-  for eintrag in ${OFFSITE_CAPS:-}; do
-    [[ "${eintrag%%=*}" == "$1" ]] && { echo "${eintrag##*=}"; return 0; }
+  for eintrag in $1; do
+    [[ "${eintrag%%=*}" == "$2" ]] && { echo "${eintrag##*=}"; return 0; }
   done
   # Ohne Treffer AUSDRUECKLICH 0: Das Skript laeuft unter `set -e`, und eine
   # Zuweisung aus einer fehlschlagenden Ersetzung bricht den ganzen Lauf ab —
   # ein nicht konfiguriertes Ziel haette die Sicherung gekillt.
   return 0
 }
+
+grenze_fuer() { wert_je_ziel "${OFFSITE_CAPS:-}" "$1"; } # -> GB oder leer
 
 fuellstand() { # fuellstand <remote> — haengt eine Zeile an FUELL_BERICHT an
   local remote="$1" auskunft total used grenze groesse bytes prozent=""
@@ -289,8 +295,10 @@ fuellstand() { # fuellstand <remote> — haengt eine Zeile an FUELL_BERICHT an
     bytes=$(zahl_aus_json "$groesse" bytes)
     grenze=$(grenze_fuer "$remote")
     if [[ -n "$bytes" && -n "$grenze" && "$grenze" -gt 0 ]]; then
-      prozent=$(( bytes * 100 / (grenze * 1073741824) ))
-      FUELL_BERICHT+="$remote: $(( bytes / 1073741824 )) von ${grenze} GiB (${prozent}%)"$'\n'
+      # #2225: Echte GB (10^9), wie der Anbieter rechnet. Mit GiB meldete die
+      # Anzeige 86 %, als Backblaze bereits ablehnte.
+      prozent=$(( bytes * 100 / (grenze * 1000000000) ))
+      FUELL_BERICHT+="$remote: $(( bytes / 1000000000 )) von ${grenze} GB (${prozent}%)"$'\n'
     elif [[ -n "$bytes" ]]; then
       FUELL_BERICHT+="$remote: $(( bytes / 1073741824 )) GiB belegt (keine Grenze konfiguriert)"$'\n'
     else
@@ -381,9 +389,20 @@ offsite() {
   fi
 
   # 2) zu jedem Remote hochladen + Remote-Retention
-  local remote f
+  # #2225: Datenbanken und Schluessel vor den grossen Archiven. Wird der Platz
+  # knapp, scheitern so die Archive und nicht die wichtigsten Abzuege -- vorher
+  # fehlten stocker und immoos zwei Wochen lang, weil die Archive zuerst kamen.
+  local remote f tage_dumps geordnet=()
+  for f in "${enc_files[@]}"; do
+    # shellcheck disable=SC2053
+    [[ "$(basename "$f")" == $DATEN_MUSTER ]] || geordnet+=("$f")
+  done
+  for f in "${enc_files[@]}"; do
+    # shellcheck disable=SC2053
+    [[ "$(basename "$f")" != $DATEN_MUSTER ]] || geordnet+=("$f")
+  done
   for remote in $RCLONE_REMOTES; do
-    for f in "${enc_files[@]}"; do
+    for f in "${geordnet[@]}"; do
       if "$RCLONE" copy "$f" "$remote/" 2>>"$LOG"; then
         echo "[$(stamp)] offsite ok $remote <= $(basename "$f")" >>"$LOG"
       else
@@ -394,7 +413,9 @@ offsite() {
     # zueinander komplementaer — was der eine Aufruf einschliesst, schliesst
     # der andere aus. Kein Objekt faellt durch beide Raster.
     verfallen "$remote" "Datenarchive" "${OFFSITE_DATA_RETENTION_DAYS:-7}"  --include "$DATEN_MUSTER"
-    verfallen "$remote" "Dumps"        "${OFFSITE_RETENTION_DAYS:-60}"      --exclude "$DATEN_MUSTER"
+    # #2225: je Ziel einstellbar -- 60 Tage passen nicht in jedes Kontingent.
+    tage_dumps=$(wert_je_ziel "${OFFSITE_RETENTION_BY_REMOTE:-}" "$remote")
+    verfallen "$remote" "Dumps"        "${tage_dumps:-${OFFSITE_RETENTION_DAYS:-60}}" --exclude "$DATEN_MUSTER"
     # #1932: NACH dem Aufraeumen messen — vorher waere der Wert zu hoch.
     fuellstand "$remote"
   done
@@ -403,6 +424,36 @@ offsite() {
   for f in "${enc_files[@]}"; do rm -f "$f"; done
 }
 offsite
+
+# ── Aufgabe bei wiederholtem Fehlschlag (#2225) ─────────────────────────────
+# Der Waechter meldete drei Wochen lang jede Nacht einen Fehler, und niemand
+# griff es auf. Ab BACKUP_ALARM_NACH Fehlnaechten in Folge legt das Skript eine
+# Aufgabe an, einmal je Fehlerserie. Ein Erfolg setzt die Serie zurueck.
+# Darf die Sicherung selbst nie stoppen: alles mit `|| true` bzw. Status 0.
+fehlerserie() {
+  local dir="${BACKUP_STATE_DIR:-/home/hans/.local/state/miolimos-backup}"
+  local tage="$dir/fehlernaechte" gemeldet="$dir/gemeldet" n json
+  mkdir -p "$dir" 2>/dev/null || return 0
+  if [[ "$had_error" == "0" ]]; then rm -f "$tage" "$gemeldet"; return 0; fi
+  grep -qx "$(date +%F)" "$tage" 2>/dev/null || date +%F >>"$tage"
+  n=$(wc -l <"$tage")
+  (( n >= ${BACKUP_ALARM_NACH:-3} )) || return 0
+  [[ ! -e "$gemeldet" && -n "${BACKUP_ALARM_CURL:-}" && -r "${BACKUP_ALARM_CURL:-}" ]] || return 0
+  json=$(printf '{"title":"Datensicherung: seit %s Naechten Fehler","description":"Automatisch aus miolimos-db-backup.sh (#2225). Der Lauf endet seit %s Naechten in Folge mit Fehlern. Bitte %s pruefen: Welche Ziele und Datenbanken fehlen, und wie alt ist die letzte Kopie?","assignee_id":%s,"topic_ids":["miolimos-entwicklung"]}' "$n" "$n" "$LOG" "${BACKUP_ALARM_ASSIGNEE:-6}")
+  if curl -fsS -m 20 -K "$BACKUP_ALARM_CURL" -X POST -H 'Content-Type: application/json' \
+       -d "$json" "${BACKUP_ALARM_API:-https://os.miolim.de/api/v1}/tasks" -o /dev/null 2>>"$LOG"; then
+    : >"$gemeldet"
+    echo "[$(stamp)] Aufgabe angelegt: seit $n Naechten Fehler" >>"$LOG"
+  else
+    echo "[$(stamp)] Aufgabe konnte nicht angelegt werden" >>"$LOG"
+  fi
+  return 0
+}
+if [[ -f "$CONF" ]]; then
+  # shellcheck disable=SC1090
+  source "$CONF"
+  fehlerserie || true
+fi
 
 # ── Dead-Man-Switch ──────────────────────────────────────────────────────────
 if [[ -f "$CONF" ]]; then

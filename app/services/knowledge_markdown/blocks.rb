@@ -52,16 +52,28 @@ class KnowledgeMarkdown
           %(title="#{count} Backlink#{'s' if count > 1}">#{BACKLINK_ICON}&nbsp;#{count}</a>)
       end
 
+      # #2272: EINE Stelle für „wer verweist auf welchen Block dieser KI“,
+      # genutzt vom Voll-Render UND vom Inline-Renderer der Antworten.
+      # Quellen sind KIs (uuid) UND Aufgaben-Beschreibungen (#953 Folge,
+      # Schlüssel "task:<id>" wie im Stack und im backlinks-Endpoint). Vorher
+      # zählten nur KIs: Ein Verweis aus einer Aufgabenbeschreibung zeigte
+      # keinen Indikator, obwohl das Backlink-Popover ihn kennt.
+      # Liefert { anker => [quelle, …] }.
+      def backlink_sources_by_anchor(item)
+        base = KnowledgeItemReference.where(target_uuid: item.uuid, anchor_type: :block)
+        base.where(source_uuid: KnowledgeItem.select(:uuid))
+            .or(base.where(source_task_id: Task.select(:id)))
+            .pluck(:anchor_text, :source_uuid, :source_task_id)
+            .group_by(&:first)
+            .transform_values { |rows| rows.map { |_, uuid, task_id| uuid || "task:#{task_id}" }.uniq }
+      end
+
       # #475: Backlink-Indikatoren in bereits gerendertes (und sanitiztes)
       # HTML einer Antwort injizieren — NACH dem Sanitize, weil der Indikator
       # <svg> + data-Attribute enthaelt, die der Inline-Sanitizer entfernt.
       def inject_backlink_indicators_for(html, item)
         return html if item.nil?
-        data = KnowledgeItemReference.where(target_uuid: item.uuid, anchor_type: :block)
-                                     .where(source_uuid: KnowledgeItem.select(:uuid))
-                                     .pluck(:anchor_text, :source_uuid)
-                                     .group_by(&:first)
-                                     .transform_values { |rows| rows.map(&:last).uniq }
+        data = backlink_sources_by_anchor(item)
         return html if data.empty?
         doc = Nokogiri::HTML::DocumentFragment.parse(html.to_s)
         doc.css(BLOCK_TAGS.join(", ")).each do |node|
@@ -114,11 +126,7 @@ class KnowledgeMarkdown
     end
 
     def backlink_data_for(item)
-      KnowledgeItemReference.where(target_uuid: item.uuid, anchor_type: :block)
-                            .where(source_uuid: KnowledgeItem.select(:uuid))
-                            .pluck(:anchor_text, :source_uuid)
-                            .group_by(&:first)
-                            .transform_values { |rows| rows.map(&:last) }
+      self.class.backlink_sources_by_anchor(item)
     end
 
     def backlink_indicator_html(anchor, sources)

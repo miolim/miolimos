@@ -322,6 +322,20 @@ class KnowledgeMarkdownTest < ActiveSupport::TestCase
     end
   end
 
+  # #2272: Voll-Render nutzt dieselbe Quellen-Liste wie der Inline-Renderer.
+  test "backlink indicator counts task descriptions as sources" do
+    with_isolated_miolimos_base do
+      target = FileProxy.create(actor: @hans, title: "Ziel mit Highlight", item_type: :note,
+                                content: "Ein ==rot|wichtiger Satz==^c0ffee12 im Text.\n")
+      task = Task.create!(title: "Verweist", creator: @hans, skip_default_assignee: true,
+                          description: "[[^c0ffee12|wichtiger Satz]]")
+      assert KnowledgeItemReference.exists?(source_task_id: task.id, anchor_text: "c0ffee12"),
+             "Task#save indiziert den Verweis"
+      html = render(FileProxy.read_body(actor: @hans, knowledge_item: target), item: target.reload)
+      assert_match %(data-source-uuids="task:#{task.id}"), html
+    end
+  end
+
   test "unknown citations are rendered as broken markers" do
     html = render("Wie [@gibt-es-nicht] gezeigt.")
     assert_match "source-cite-broken", html

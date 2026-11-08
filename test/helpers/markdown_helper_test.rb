@@ -31,6 +31,31 @@ class MarkdownHelperTest < ActionView::TestCase
     end
   end
 
+  # #2272 (Hans): Ein Anker, auf den nur eine Aufgaben-BESCHREIBUNG
+  # verweist, zeigte keinen Indikator — gezählt wurden nur KI-Quellen.
+  # Quelle erscheint als "task:<id>". (Der Inline-Renderer bedient nur
+  # Absatz-Anker; Highlights in Antworten laufen über den Voll-Render,
+  # siehe knowledge_markdown_test.)
+  test "render_inline_markdown zaehlt auch Aufgabenbeschreibungen als Backlink-Quelle" do
+    hans = create_human
+    grant(hans, "KnowledgeItem", %w[read create update])
+    with_isolated_miolimos_base do
+      reply = FileProxy.create(actor: hans, title: "r", item_type: :reply,
+                               content: "Ein Absatz. ^4f75ea29\n")
+      task  = Task.create!(title: "Verweis", creator: hans, skip_default_assignee: true)
+      KnowledgeItemReference.create!(source_task_id: task.id, target_uuid: reply.uuid,
+                                     target_title: "4f75ea29", anchor_type: "block",
+                                     anchor_text: "4f75ea29")
+      out = render_inline_markdown(reply.body, item: reply)
+      assert_includes out, 'data-anchor="4f75ea29"'
+      assert_includes out, %(data-source-uuids="task:#{task.id}")
+
+      # Gelöschte Aufgabe zählt nicht mehr.
+      task.update_column(:deleted_at, Time.current)
+      refute_includes render_inline_markdown(reply.body, item: reply), "backlink-indicator"
+    end
+  end
+
   test "render_inline_markdown ohne item injiziert keinen Indikator" do
     out = render_inline_markdown("Nur Text. ^a1b2c3d4")
     refute_includes out, "backlink-indicator"

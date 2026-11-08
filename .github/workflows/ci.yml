@@ -8,7 +8,7 @@ on:
 jobs:
   scan_ruby:
     name: Security scan (Brakeman)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
@@ -25,7 +25,7 @@ jobs:
 
   lint:
     name: Lint (RuboCop)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
@@ -37,7 +37,7 @@ jobs:
 
   test:
     name: Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
@@ -72,7 +72,7 @@ jobs:
   # ES-Module aus app/javascript/lib, kein Build-Step nötig.
   js_test:
     name: JS unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -86,7 +86,7 @@ jobs:
   # nirgends automatisiert. Chrome ist auf ubuntu-latest vorinstalliert.
   system_test:
     name: System tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16

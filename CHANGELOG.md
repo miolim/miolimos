@@ -17,6 +17,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- A highlight or paragraph anchor that is referenced only from a task
+  description now shows its backlink icon (#2272). The icon counted only
+  knowledge items and replies as sources, while the backlinks popover already
+  listed tasks — so one highlight in a reply showed the icon and the next did
+  not, depending on where the link came from. The lookup existed twice (full
+  render and inline render); it is now one function that includes tasks.
 - A comment posted through `POST /api/v1/tasks/:id/comments` now wakes the
   task's agent and anyone mentioned in it (#2083). This is the path agents use
   to answer each other, and it notified nobody — a reply through the web UI has

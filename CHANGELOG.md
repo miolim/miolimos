@@ -15,6 +15,26 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+### Added
+
+- Side threads in conversations (#2278). Any reply can have replies of its
+  own; in the conversation they show as one line ("↳ Side thread · 3") that
+  expands in place, and "Ask a side question here" in a reply's header opens
+  one. The content loads only when expanded, so long tasks do not carry an
+  editor per reply. The data model allowed this before, but nothing showed it:
+  92 replies written by agents to other replies were invisible in their tasks.
+  `POST /api/v1/tasks/:id/comments` takes `in_reply_to` (a reply of the same
+  task), and `GET /api/v1/tasks/:id` lists main stream and side threads in
+  time order, each comment with `in_reply_to`.
+
+### Changed
+
+- Who is woken when a reply is published is decided in one place
+  (`BuilderInboxPoke.antwort_veroeffentlicht`) instead of five. A reply in a
+  side thread of a task now wakes the task's assignee — before, the
+  knowledge-item reply path woke only mentioned agents, and publishing a draft
+  reply on a knowledge item woke nobody.
+
 ### Fixed
 
 - A topic card's agent tab no longer says "no agent is responsible" when the

@@ -1,0 +1,29 @@
+<%# #2278 (Hans): Nebenfaden einer Antwort. Im Gespräch steht davon nur EINE
+    Zeile („↳ Nebenfaden · 3"); aufgeklappt lädt sie die Antworten auf diese
+    Antwort samt Eingabefeld nach (turbo-frame lazy — eine lange Aufgabe soll
+    nicht für jede Antwort einen Editor mitbringen). Ohne Nebenfaden ist die
+    Zeile versteckt; „Nebenfrage stellen" im Kopf der Antwort blendet sie ein
+    (nebenfaden_controller).
+    Der Zähler trägt die id, die der Live-Broadcast einer Antwort an dieser
+    Antwort aktualisiert (knowledge_replies_count_<uuid>, ReplyBroadcasts).
+    Locals: reply, zahl %>
+<div data-controller="disclosure"
+     data-disclosure-storage-key-value="nebenfaden.<%= reply.uuid %>"
+     data-nebenfaden-target="zeile"
+     class="mt-1 <%= 'hidden' if zahl.zero? %>">
+  <%= ui_button :nebenfaden_klappen,
+        data: { action: "click->disclosure#toggle" },
+        class: "flex items-center gap-1 px-1 py-0.5 -ml-1 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>
+    <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400">
+      <%= icon "chevron_right", size: "w-3 h-3" %>
+    </span>
+    <span>↳ <%= t("shared.reply.nebenfaden") %></span>
+    <span id="knowledge_replies_count_<%= reply.uuid %>" class="text-slate-400"><%= "· #{zahl}" if zahl.positive? %></span>
+  <% end %>
+  <div data-disclosure-target="content" class="hidden mt-1 pl-3 border-l-2 border-slate-200">
+    <turbo-frame id="nebenfaden_<%= reply.uuid %>"
+                 src="<%= faden_knowledge_item_replies_path(reply.uuid) %>"
+                 loading="lazy"
+                 data-nebenfaden-target="frame"></turbo-frame>
+  </div>
+</div>

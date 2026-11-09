@@ -40,8 +40,12 @@ export default class extends Controller {
   // Auf das Ein-/Ausklappen EINER Antwort reagieren. Das Ereignis kommt vom
   // disclosure-Controller der Karte und blubbert bis hierher.
   geklappt(event) {
-    const karte = event.target.closest("[id^='reply_']")
-    if (!karte || !this.element.contains(karte)) return
+    // #2278: Nur das Klappen einer EIGENEN Karte zählt. Seit es Nebenfäden
+    // gibt, steigen auch Klapp-Ereignisse aus dem Nebenfaden einer Karte (und
+    // aus den Karten darin, die einen eigenen Stapel haben) bis hierher auf —
+    // die dürfen den Stapel nicht nachrücken lassen.
+    const karte = event.target
+    if (!karte?.matches?.("[id^='reply_']") || karte.parentElement !== this.element) return
 
     const jetztOffen = karte.dataset.collapsed === "false"
     const neu = nachGeruecktZahl(this.anzahlValue, this.offen, {

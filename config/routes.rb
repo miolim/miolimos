@@ -451,7 +451,10 @@ Rails.application.routes.draw do
     # #384 Phase 3a (Hans, 2026-05-27): Dialog-Replies an einer KI.
     # #232 (Hans, 2026-06-01): :index liefert das Replies-Listen-Frame-Fragment
     # fuer gezielte Live-Reloads (turbo-frame src).
-    resources :replies, only: [:index, :create, :update, :destroy], controller: "knowledge_replies", param: :id
+    resources :replies, only: [:index, :create, :update, :destroy], controller: "knowledge_replies", param: :id do
+      # #2278: Nebenfaden einer Antwort (Liste + Eingabe), lazy nachgeladen.
+      collection { get :faden }
+    end
 
     # Versionshistorie (eigener Controller, #127). URL-Pfade bleiben
     # stabil, Helper-Namen ebenso (history_knowledge_item_path etc.).

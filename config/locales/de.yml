@@ -2950,6 +2950,14 @@ de:
       words:
         one: "%{count} Wort"
         other: "%{count} Wörter"
+      # #2278: Nebenfaden unter einer Antwort
+      nebenfaden: "Nebenfaden"
+      nebenfaden_klappen: "Nebenfaden ein- oder ausklappen"
+      nebenfrage_stellen: "Nebenfrage hier stellen"
+      nebenfaden_platzhalter: "Nebenfrage oder Antwort im Nebenfaden …"
+      nebenfaden_title:
+        one: "%{count} Antwort im Nebenfaden"
+        other: "%{count} Antworten im Nebenfaden"
     timer:
       track_time: "Zeit erfassen"
       start_now: "Jetzt starten"

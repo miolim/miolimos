@@ -47,8 +47,8 @@ class TaskRepliesController < ApplicationController
     # Prüfung: Eine Antwort auf die Aufgabe eines ABGESCHALTETEN Agenten
     # tippte in dessen (nicht mehr existierende) Sitzung.
     unless draft
-      BuilderInboxPoke.poke_assignee(@parent_task, except: current_actor,
-                                     note: "Neue Antwort auf Aufgabe ##{@parent_task.id}")
+      # #2278: Regel steht in BuilderInboxPoke.antwort_veroeffentlicht.
+      BuilderInboxPoke.antwort_veroeffentlicht(reply, by: current_actor)
       # #2073: Ein @-erwähnter Agent wurde hier NICHT geweckt — nur der
       # Bearbeiter. Im Antwort-Pfad eines Wissenseintrags gibt es die Regel
       # seit #518, im Antwort-Pfad einer Aufgabe fehlte sie. Hans schrieb
@@ -57,10 +57,6 @@ class TaskRepliesController < ApplicationController
       # Hans ihm gleichzeitig eine eigene Aufgabe veröffentlichte.
       # Ist der Erwähnte auch der Bearbeiter, fängt der Debounce den zweiten
       # Weckruf ab (ein Lauf nimmt ohnehin alles mit).
-      BuilderInboxPoke.poke_mentioned_agents(
-        reply, except: current_actor,
-        note: "Erwähnung in einer Antwort auf Aufgabe ##{@parent_task.id}"
-      )
     end
     respond_to do |format|
       format.turbo_stream do
@@ -94,14 +90,9 @@ class TaskRepliesController < ApplicationController
     if ActiveModel::Type::Boolean.new.cast(params[:publish]) && reply.published_at.nil?
       reply.update!(published_at: Time.current)
       # #382: Entwurf-Antwort veroeffentlicht -> Agenten-Assignee anstupsen.
-      BuilderInboxPoke.poke_assignee(@parent_task, except: current_actor,
-                                     note: "Neue Antwort auf Aufgabe ##{@parent_task.id}")
       # #2073: Erwähnte genauso — eine Antwort, die erst als Entwurf
       # entstand, darf nicht weniger bewirken als eine direkt veröffentlichte.
-      BuilderInboxPoke.poke_mentioned_agents(
-        reply, except: current_actor,
-        note: "Erwähnung in einer Antwort auf Aufgabe ##{@parent_task.id}"
-      )
+      BuilderInboxPoke.antwort_veroeffentlicht(reply, by: current_actor)
     end
     respond_to do |format|
       format.turbo_stream do

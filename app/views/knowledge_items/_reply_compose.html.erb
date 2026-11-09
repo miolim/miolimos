@@ -1,0 +1,71 @@
+<%# #2278: Eingabefeld für Antworten an einer KI — aus knowledge_items/
+    _replies_section herausgelöst, damit der Nebenfaden einer Antwort dasselbe
+    Feld benutzt (Entwurf, Autovervollständigung, CM6, Bild einfügen).
+    Locals: item (Eltern-KI), focus_compose (Bool), sticky (Bool, Vorgabe true:
+    klebt am Card-Rand, #1572 — im Nebenfaden nicht), platzhalter (i18n-Schlüssel) %>
+<%
+  focus_compose = local_assigns[:focus_compose]
+  sticky        = local_assigns.fetch(:sticky, true)
+  platzhalter   = local_assigns.fetch(:platzhalter, "knowledge.list.replies.compose_placeholder")
+%>
+<%# Reply-Box. data-turbo-frame="_top" bricht aus dem umgebenden
+    `knowledge_detail_<uuid>`-Frame aus, damit der turbo-stream-
+    Response sauber verarbeitet wird. %>
+<%# #336 (Hans, 2026-05-31): Submit-Buttons nur sichtbar, wenn Text im
+    Reply-Feld steht — analog Task-Replies, konsistent gehalten. %>
+<%# #437 (Hans, 2026-06-01): dirty-warn — warnt beim Wegnavigieren mit
+    ungespeicherter Antwort (analog Task-Replies). %>
+<%# #451 (Hans, 2026-06-02): data-reply-compose markiert das Antwort-
+    Compose-Form fuer die Blade-Shortcuts. %>
+<%# #1572 (Hans, 2026-09-12): Das Compose-Form klebt am unteren Rand
+    der Card (sticky bottom-0), damit man beim Eingehen auf einzelne
+    Punkte einer langen Antwort nicht mehr hoch- und runterscrollen
+    muss. Der sticky-compose-Controller schrumpft das Feld beim
+    Hochscrollen bis auf zwei Zeilen. Klebe-Strecke ist dieser
+    content-Kasten, also der Antworten-Bereich. %>
+<%= form_with url: knowledge_item_replies_path(item.uuid),
+      method: :post, local: false,
+      data: { reply_compose: true,
+              turbo_frame: "_top",
+              controller: sticky ? "buttons-when-filled dirty-warn sticky-compose" : "buttons-when-filled dirty-warn",
+              action:     "input->buttons-when-filled#sync input->dirty-warn#mark" },
+      class: "flex flex-col gap-2 mt-2 #{'sticky bottom-0 z-10 bg-white pt-2' if sticky}" do |f| %>
+  <%# #373 Phase-Reply-CM6 (Hans, 2026-05-28): Reply-Textarea
+      ueber CM6 visualisieren (Markdown-Highlights, Wikilink-/
+      Mention-Autocomplete, Mod-Enter→Submit). %>
+  <div data-controller="draft-persist wikilink-autocomplete cite-autocomplete cm6-editor image-paste"
+       data-action="paste->image-paste#paste"
+       data-draft-persist-key-value="reply.ki.<%= item.uuid %>.body"
+       data-wikilink-autocomplete-url-value="<%= suggest_knowledge_items_path %>"
+       data-cite-autocomplete-url-value="<%= suggest_sources_path %>"
+       data-cm6-editor-active-value="true"
+       <%# #451: nach Entwurf-Save Compose refokussieren, damit der
+           folgende Strg+Umschalt+Enter (Entwurf veroeffentlichen) greift. %>
+       data-cm6-editor-autofocus-value="<%= focus_compose ? true : false %>">
+    <%= f.text_area :body, rows: 2,
+          placeholder: t(platzhalter),
+          data: { draft_persist_target:         "input",
+                  wikilink_autocomplete_target: "input",
+                  cite_autocomplete_target:     "input",
+                  buttons_when_filled_target:   "input",
+                  cm6_editor_target:            "textarea" },
+          class: "w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-sm
+                  focus:outline-none focus:border-emerald-400
+                  resize-y" %>
+    <ul data-wikilink-autocomplete-target="list"
+        class="hidden absolute z-10 bg-white border border-slate-200 rounded shadow-lg max-h-64 overflow-y-auto"></ul>
+    <ul data-cite-autocomplete-target="list"
+        class="hidden absolute z-10 bg-white border border-slate-200 rounded shadow-lg max-h-64 overflow-y-auto"></ul>
+  </div>
+  <div class="flex items-center gap-2 hidden"
+       data-buttons-when-filled-target="actions">
+    <%= ui_button :ki_antwort_senden, type: :submit, name: "draft", value: "",
+          class: "inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 text-white text-xs hover:bg-emerald-700 cursor-pointer" do %>
+      <%= icon "send", size: "w-3.5 h-3.5" %><%= t("knowledge.list.replies.send") %>
+    <% end %>
+    <%= ui_button :ki_antwort_entwurf_sichern, type: :submit, name: "draft", value: "1",
+          class: "inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 text-slate-600 text-xs hover:bg-slate-200 cursor-pointer" do %>
+      <%= icon "check", size: "w-3.5 h-3.5" %><%= t("knowledge.list.replies.save_draft") %>
+    <% end %>
+  </div>
+<% end %>

@@ -26,6 +26,8 @@
   letzte_zwei = replies.last(2)
   aeltere     = replies[0...-2] || []
   extra       = local_assigns.fetch(:karten_locals, {})
+  # #2278: Nebenfaden je Antwort — eine Abfrage für die ganze Liste.
+  nebenfaeden = KnowledgeItem.nebenfaden_zahlen(replies, viewer: current_actor)
 %>
 <ul id="<%= local_assigns.fetch(:id) %>"
     class="text-[13px]"
@@ -81,13 +83,15 @@
     <%= render "shared/reply_card", { reply: reply,
           update_url: url.call(reply),
           nummer: nummern[reply.uuid], gesamt: gesamt,
-          collapsed: true, versteckt: true }.merge(extra) %>
+          collapsed: true, versteckt: true,
+          nebenfaden_zahl: nebenfaeden[reply.uuid].to_i }.merge(extra) %>
   <% end %>
 
   <% letzte_zwei.each_with_index do |reply, idx| %>
     <%= render "shared/reply_card", { reply: reply,
           update_url: url.call(reply),
           nummer: nummern[reply.uuid], gesamt: gesamt,
-          collapsed: idx < letzte_zwei.size - 1 }.merge(extra) %>
+          collapsed: idx < letzte_zwei.size - 1,
+          nebenfaden_zahl: nebenfaeden[reply.uuid].to_i }.merge(extra) %>
   <% end %>
 </ul>

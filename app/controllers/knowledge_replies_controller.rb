@@ -14,6 +14,15 @@ class KnowledgeRepliesController < ApplicationController
     render partial: "knowledge_items/replies_list", locals: { item: @parent_ki }
   end
 
+  # GET /knowledge_items/:knowledge_item_uuid/replies/faden
+  # #2278: Nebenfaden einer Antwort — ihre Antworten plus Eingabefeld, als
+  # Frame-Fragment. Wird erst beim Aufklappen geladen (turbo-frame lazy), damit
+  # nicht jede Antwort einer langen Aufgabe einen Editor mitbringt.
+  def faden
+    render partial: "knowledge_items/nebenfaden",
+           locals: { item: @parent_ki, focus_compose: params[:fokus].present? }
+  end
+
   # POST /knowledge_items/:knowledge_item_uuid/replies
   # Body-Param: body (Markdown), optional draft (true|false).
   def create
@@ -44,20 +53,14 @@ class KnowledgeRepliesController < ApplicationController
     # #518 (Hans, 2026-06-05): in der KI-Diskussion @-erwähnte Agenten
     # anstupsen (nur veröffentlichte Beiträge), analog zur Aufgaben-Antwort.
     unless draft
-      BuilderInboxPoke.poke_mentioned_agents(
-        reply, except: current_actor,
-        note: "Antwort an Dich in KI „#{@parent_ki.title}“"
-      )
+      # #2278: im Nebenfaden einer Aufgabe auch deren Bearbeiter.
+      BuilderInboxPoke.antwort_veroeffentlicht(reply, by: current_actor)
     end
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          "knowledge_replies_#{@parent_ki.uuid}",
-          partial: "knowledge_items/replies_section",
-          # #451 (Hans, 2026-06-01): nach Entwurf-Save den Compose
-          # refokussieren (siehe task_replies_controller).
-          locals:  { item: @parent_ki, focus_compose: draft }
-        )
+        # #451 (Hans, 2026-06-01): nach Entwurf-Save den Compose
+        # refokussieren (siehe task_replies_controller).
+        render turbo_stream: antworten_neu_zeichnen(focus_compose: draft)
       end
       format.html { redirect_to knowledge_item_path(@parent_ki.uuid) }
     end
@@ -78,14 +81,12 @@ class KnowledgeRepliesController < ApplicationController
     end
     if ActiveModel::Type::Boolean.new.cast(params[:publish]) && reply.published_at.nil?
       reply.update!(published_at: Time.current)
+      # #2278: Ein veröffentlichter Entwurf weckte hier niemanden.
+      BuilderInboxPoke.antwort_veroeffentlicht(reply, by: current_actor)
     end
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          "knowledge_replies_#{@parent_ki.uuid}",
-          partial: "knowledge_items/replies_section",
-          locals:  { item: @parent_ki }
-        )
+        render turbo_stream: antworten_neu_zeichnen
       end
       format.html { redirect_to knowledge_item_path(@parent_ki.uuid) }
     end
@@ -106,11 +107,7 @@ class KnowledgeRepliesController < ApplicationController
     reply.destroy!
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          "knowledge_replies_#{@parent_ki.uuid}",
-          partial: "knowledge_items/replies_section",
-          locals:  { item: @parent_ki }
-        )
+        render turbo_stream: antworten_neu_zeichnen
       end
       format.html { redirect_to knowledge_item_path(@parent_ki.uuid) }
     end
@@ -118,11 +115,29 @@ class KnowledgeRepliesController < ApplicationController
 
   private
 
+  # #2278: Antworten an einer KI stehen an ZWEI möglichen Stellen — als
+  # Antworten-Bereich der Card (knowledge_replies_<uuid>) und, wenn die KI
+  # selbst eine Antwort ist, als Nebenfaden unter ihr (nebenfaden_inhalt_<uuid>).
+  # Beide neu zeichnen; Turbo überspringt Ziele, die nicht im Dokument stehen.
+  def antworten_neu_zeichnen(focus_compose: false)
+    streams = [
+      turbo_stream.replace("knowledge_replies_#{@parent_ki.uuid}",
+                           partial: "knowledge_items/replies_section",
+                           locals: { item: @parent_ki, focus_compose: focus_compose })
+    ]
+    if @parent_ki.reply?
+      streams << turbo_stream.replace("nebenfaden_inhalt_#{@parent_ki.uuid}",
+                                      partial: "knowledge_items/nebenfaden_inhalt",
+                                      locals: { item: @parent_ki, focus_compose: focus_compose })
+    end
+    streams
+  end
+
   def set_parent_ki
     @parent_ki = find_visible!(KnowledgeItem, params[:knowledge_item_uuid])   # #1675
   end
 
   def controller_resource_type        = "KnowledgeItem"
   # #232: index ist reiner Lese-Zugriff (Listen-Fragment), Rest braucht update.
-  def controller_action_to_capability = action_name == "index" ? "read" : "update"
+  def controller_action_to_capability = %w[index faden].include?(action_name) ? "read" : "update"
 end

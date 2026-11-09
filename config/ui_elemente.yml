@@ -657,6 +657,12 @@ antwort_speichern:
   label: actions.save
 antwort_veroeffentlichen:
   label: shared.reply.publish
+# #2278: Nebenfaden einer Antwort.
+nebenfrage_stellen:
+  icon: corner_down_right
+  label: shared.reply.nebenfrage_stellen
+nebenfaden_klappen:
+  label: shared.reply.nebenfaden_klappen
 
 # ── Schnellanlage, Stapel-Auswahl, Kartenrücken (#1672 Etappe 8) ─────────
 # Fünf Anlege-Knöpfe, fünf Kennungen: Sie heißen alle „Anlegen", legen aber

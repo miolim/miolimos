@@ -1,0 +1,6 @@
+<%# #2278: Antwort von GET …/replies/faden — füllt den lazy Frame der
+    Nebenfaden-Zeile (shared/_nebenfaden_zeile). Locals: item (die Antwort,
+    zu der der Nebenfaden gehört), focus_compose %>
+<turbo-frame id="nebenfaden_<%= item.uuid %>">
+  <%= render "knowledge_items/nebenfaden_inhalt", item: item, focus_compose: focus_compose %>
+</turbo-frame>

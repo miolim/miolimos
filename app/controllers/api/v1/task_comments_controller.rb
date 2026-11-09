@@ -11,6 +11,17 @@ module Api
       def create
         task = Task.find(params[:task_id])
         body = params.require(:body).to_s.strip
+        # #2278: Antwort in einen Nebenfaden — `in_reply_to` = uuid einer
+        # Antwort aus dem Gespräch DIESER Aufgabe (Hauptstrom oder Nebenfaden).
+        bezug = nil
+        if params[:in_reply_to].present?
+          bezug = KnowledgeItem.replies.find_by(uuid: params[:in_reply_to].to_s.strip)
+          unless bezug && bezug.faden_aufgabe&.id == task.id
+            render json: { error: "in_reply_to ist keine Antwort im Gespräch von Aufgabe ##{task.id}" },
+                   status: :unprocessable_content
+            return
+          end
+        end
         # FileProxy.create verlangt einen Title (slugifiziert den
         # File-Pfad). Platzhalter + nachtraeglich nullen — analog
         # KnowledgeRepliesController#create / TaskRepliesController#create.
@@ -23,8 +34,9 @@ module Api
         )
         reply.update!(
           title:         nil,
-          parent_type:   "Task",
-          parent_id_int: task.id,
+          parent_type:   bezug ? "KnowledgeItem" : "Task",
+          parent_id_int: bezug ? nil : task.id,
+          parent_uuid:   bezug&.uuid,
           # #167: API-Comments sind per Default sofort veroeffentlicht —
           # der Caller (Agent) hat den Beitrag bewusst gepostet.
           published_at:  Time.current
@@ -37,14 +49,9 @@ module Api
         # ihn stand: Er hätte seinen Messplan ohne die Änderung geschrieben.
         #
         # Dieselben zwei Regeln wie im Web-Pfad, aus derselben Quelle.
-        BuilderInboxPoke.poke_assignee(task, except: current_actor,
-                                       note: "Neue Antwort auf Aufgabe ##{task.id}")
-        BuilderInboxPoke.poke_mentioned_agents(
-          reply, except: current_actor,
-          note: "Erwähnung in einer Antwort auf Aufgabe ##{task.id}"
-        )
+        BuilderInboxPoke.antwort_veroeffentlicht(reply, by: current_actor)
         render json: {
-          data: TasksController::COMMENT_SERIALIZER.call(reply)
+          data: TasksController::COMMENT_SERIALIZER.call(reply, task.id)
         }, status: :created
       end
 

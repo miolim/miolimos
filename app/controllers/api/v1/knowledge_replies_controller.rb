@@ -43,11 +43,9 @@ module Api
         parent.topics.each do |topic|
           reply.knowledge_item_topics.find_or_create_by!(topic: topic)
         end
-        # #518 (Hans, 2026-06-05): @-erwähnte Agenten anstupsen.
-        BuilderInboxPoke.poke_mentioned_agents(
-          reply, except: current_actor,
-          note: "Antwort an Dich in KI „#{parent.title}“"
-        )
+        # #518 (Hans, 2026-06-05): @-erwähnte Agenten anstupsen; #2278: steht
+        # die Antwort in einem Nebenfaden einer Aufgabe, auch deren Bearbeiter.
+        BuilderInboxPoke.antwort_veroeffentlicht(reply, by: current_actor)
 
         render json: { data: REPLY_SERIALIZER.call(reply) }, status: :created
       end

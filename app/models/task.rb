@@ -111,6 +111,23 @@ class Task < ApplicationRecord
       .order(:created_at)
   }, class_name: "KnowledgeItem", foreign_key: :parent_id_int, dependent: :destroy
 
+  # #2278: Das ganze Gespräch der Aufgabe — Hauptstrom UND Nebenfäden (Antworten
+  # auf Antworten, beliebig tief), veröffentlicht, nach Zeit. Liefert Paare
+  # [antwort, bezug_uuid]; bezug_uuid ist nil im Hauptstrom. Für die API: Agenten
+  # lesen „wer hat zuletzt geschrieben" aus dieser Liste — eine Frage im
+  # Nebenfaden muss dort genauso auftauchen wie eine im Hauptstrom.
+  def faden_antworten
+    ebene = replies.where.not(published_at: nil).includes(:creator).to_a
+    alle  = ebene.map { |r| [r, nil] }
+    10.times do
+      break if ebene.empty?
+      ebene = KnowledgeItem.published_replies.includes(:creator)
+                           .where(parent_type: "KnowledgeItem", parent_uuid: ebene.map(&:uuid)).to_a
+      alle.concat(ebene.map { |r| [r, r.parent_uuid] })
+    end
+    alle.sort_by { |r, _| r.published_at || r.created_at }
+  end
+
   # Idempotentes Bulk-Mark-as-read: alle Comments dieses Tasks für
   # den gegebenen Actor markieren. Wird von Web- und API-Show
   # aufgerufen, sobald jemand das Detail öffnet.

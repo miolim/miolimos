@@ -28,10 +28,13 @@ module Api
       # actor_id, actor_name, body, created_at) — `id` ist jetzt aber
       # ein UUID-String statt Integer (Hans-Spec „keine Schirme\",
       # direkt umstellen).
-      COMMENT_SERIALIZER = ->(r) do
+      # #2278: task_id explizit (eine Antwort im Nebenfaden hängt an einer
+      # Antwort, nicht an der Aufgabe); in_reply_to = Bezugs-Antwort oder nil.
+      COMMENT_SERIALIZER = ->(r, task_id = r.parent_id_int) do
         {
-          id:         r.uuid,
-          task_id:    r.parent_id_int,
+          id:          r.uuid,
+          task_id:     task_id,
+          in_reply_to: (r.parent_type == "KnowledgeItem" ? r.parent_uuid : nil),
           actor_id:   r.creator_id,
           actor_name: r.creator&.name,
           body:       r.body,
@@ -67,10 +70,11 @@ module Api
         # #384 Phase 3c (Hans, 2026-05-27): Reply-KIs sind jetzt die
         # universelle Beitrags-Form. `task.replies` liefert
         # KnowledgeItem-Records mit item_type=:reply.
-        published_replies = task.replies.where.not(published_at: nil).includes(:creator)
+        # #2278: Hauptstrom UND Nebenfäden, nach Zeit — Agenten lesen hier,
+        # wer zuletzt geschrieben hat; eine Frage im Nebenfaden zählt mit.
         render json: {
           data: TASK_SERIALIZER.call(task),
-          comments: published_replies.map { |r| COMMENT_SERIALIZER.call(r) },
+          comments: task.faden_antworten.map { |r, _| COMMENT_SERIALIZER.call(r, task.id) },
           attachments: task.attachments.map { |a|
             {
               id: a.id,

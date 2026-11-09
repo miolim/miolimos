@@ -231,6 +231,41 @@ class KnowledgeItem < ApplicationRecord
   scope :browsable,         -> { where.not(item_type: [:person, :organization, :reply]) }
   scope :published_replies, -> { replies.where.not(published_at: nil) }
   scope :draft_replies,     -> { replies.where(published_at: nil) }
+  # Welche Antworten ein Leser sieht: veröffentlichte, dazu seine eigenen
+  # Entwürfe. EINE Stelle für replies_for und die Nebenfaden-Zählung (#2278).
+  scope :sichtbar_fuer_leser, ->(viewer) {
+    viewer ? where("published_at IS NOT NULL OR creator_id = ?", viewer.id) : where.not(published_at: nil)
+  }
+
+  # #2278: Nebenfäden. Eine Antwort kann selbst Antworten haben (parent_type
+  # „KnowledgeItem“, parent_uuid = die Antwort). Zählt je Antwort, wie viele
+  # der Leser im Nebenfaden sieht — EINE Abfrage für die ganze Liste.
+  def self.nebenfaden_zahlen(antworten, viewer:)
+    uuids = antworten.map(&:uuid)
+    return {} if uuids.empty?
+    replies.where(parent_type: "KnowledgeItem", parent_uuid: uuids)
+           .sichtbar_fuer_leser(viewer).group(:parent_uuid).count
+  end
+
+  # #2278: Die Aufgabe, zu deren Gespräch eine Antwort gehört — auch wenn sie
+  # in einem Nebenfaden steht (Antwort auf Antwort auf … eine Aufgabe).
+  # nil, wenn der Faden an einem Wissenseintrag hängt.
+  def faden_aufgabe
+    knoten = self
+    10.times do
+      return nil unless knoten&.reply?
+      return Task.find_by(id: knoten.parent_id_int) if knoten.parent_type == "Task"
+      return nil unless knoten.parent_type == "KnowledgeItem"
+      knoten = KnowledgeItem.find_by(uuid: knoten.parent_uuid)
+    end
+    nil
+  end
+
+  # #2278: Steht die Antwort in einem Nebenfaden, also unter einer Antwort?
+  def im_nebenfaden?
+    reply? && parent_type == "KnowledgeItem" &&
+      KnowledgeItem.replies.exists?(uuid: parent_uuid)
+  end
 
   # Returnt das Eltern-Objekt (Task / KnowledgeItem / …) oder nil.
   def parent
@@ -318,12 +353,7 @@ class KnowledgeItem < ApplicationRecord
     parent_type = parent.is_a?(Task) ? "Task" : "KnowledgeItem"
     fk_col      = parent.is_a?(Task) ? :parent_id_int : :parent_uuid
     fk_val      = parent.is_a?(Task) ? parent.id      : parent.uuid
-    scope = replies.where(parent_type: parent_type, fk_col => fk_val)
-    if viewer
-      scope = scope.where("published_at IS NOT NULL OR creator_id = ?", viewer.id)
-    else
-      scope = scope.where.not(published_at: nil)
-    end
+    scope = replies.where(parent_type: parent_type, fk_col => fk_val).sichtbar_fuer_leser(viewer)
     # #522 (Hans, 2026-06-06): Eigene Entwürfe ans Ende des Threads — erst die
     # veröffentlichten Antworten, danach die Drafts. So ist ein Entwurf nie
     # zwischen späteren fremden Antworten „vergraben".

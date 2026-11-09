@@ -15,6 +15,9 @@
   deletable = reply.deletable_by?(current_actor)
   is_draft = reply.published_at.nil?
   collapsed_default = local_assigns.fetch(:collapsed, false)
+  # #2278: Nebenfaden-Zählung (nil = diese Liste kennt keine Nebenfäden).
+  nebenfaden_zahl = local_assigns[:nebenfaden_zahl]
+  nebenfaden_an   = !nebenfaden_zahl.nil? && !is_draft
   body_text  = reply.body.to_s
   word_count = body_text.scan(/[\p{L}\p{N}]+/).size
   # #396 (Hans, 2026-05-28): Absolute URL zur Reply fuer Copy-Link.
@@ -39,7 +42,7 @@
     deshalb nicht. %>
 <li id="reply_<%= reply.uuid %>"
     <%= "hidden" if local_assigns.fetch(:versteckt, false) %>
-    data-controller="disclosure<%= ' description-toggle' if editable %>"
+    data-controller="disclosure<%= ' description-toggle' if editable %><%= ' nebenfaden' if nebenfaden_an %>"
     <%# #232 (Hans, 2026-06-01): Body-Aufklappzustand persistieren, damit ein
         gezielter Reply-Live-Reload (Frame-Navigation) eine aufgeklappte
         Antwort nicht wieder einklappt. %>
@@ -72,6 +75,13 @@
         </span>
       <% end %>
       <span class="ml-auto flex items-center gap-1 [&_svg]:w-3.5 [&_svg]:h-3.5">
+        <%# #2278: Nebenfrage zu dieser Antwort stellen — klappt die Antwort
+            und ihren Nebenfaden auf und setzt den Cursor ins Eingabefeld. %>
+        <% if nebenfaden_an %>
+          <%= ui_button :nebenfrage_stellen,
+                data: { action: "click->disclosure#expand click->nebenfaden#oeffnen" },
+                class: "p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 bg-transparent border-0 cursor-pointer" %>
+        <% end %>
         <%# #396 (Hans, 2026-05-28): Copy-Link in Zwischenablage. URL
             zeigt auf den Parent-Detail mit `#reply_<uuid>`-Anker. %>
         <% if reply_url %>
@@ -115,6 +125,11 @@
       <span title="<%= t("shared.reply.words_in_post") %>">
         · <%= t("shared.reply.words", count: word_count) %>
       </span>
+      <%# #2278: auch bei eingeklappter Antwort sichtbar, dass es einen
+          Nebenfaden gibt. %>
+      <% if nebenfaden_an && nebenfaden_zahl.positive? %>
+        <span title="<%= t("shared.reply.nebenfaden_title", count: nebenfaden_zahl) %>">· ↳ <%= nebenfaden_zahl %></span>
+      <% end %>
     </div>
     <div data-disclosure-target="content" class="<%= 'hidden' if collapsed_default %>">
       <%# Preview-Mode: gerenderter Body.
@@ -193,6 +208,11 @@
             <% end %>
           <% end %>
         </div>
+      <% end %>
+      <%# #2278: Nebenfaden — Antworten auf DIESE Antwort, als eine Zeile, die
+          aufklappt. Nur wo die Liste die Zählung mitgibt (Antwortlisten). %>
+      <% if nebenfaden_an %>
+        <%= render "shared/nebenfaden_zeile", reply: reply, zahl: nebenfaden_zahl %>
       <% end %>
     </div>
   </div>

@@ -81,6 +81,29 @@ class BuilderInboxPoke
     poke(actor: agent, note: note || "Neue Aufgabe ##{task.id}", task: task)
   end
 
+  # #2278: Eine Antwort ist veröffentlicht — wen wecken? EINE Stelle für alle
+  # Antwort-Pfade (Web/API, Aufgabe/Wissenseintrag, sofort/aus Entwurf). Vorher
+  # stand die Regel in fünf Fassungen; die Antwort-auf-Antwort-Pfade (die
+  # KI-Pfade) weckten nur Erwähnte — darum blieben 92 Agenten-Antworten in
+  # Nebenfäden für alle unsichtbar und für den Bearbeiter stumm.
+  #
+  #   - Gehört der Faden zu einer Aufgabe (auch über Nebenfäden): deren
+  #     Bearbeiter, dazu alle Erwähnten.
+  #   - Sonst (Gespräch an einem Wissenseintrag): nur die Erwähnten.
+  def self.antwort_veroeffentlicht(reply, by:)
+    task = reply.faden_aufgabe
+    if task
+      wo = reply.parent_type == "Task" ? "auf Aufgabe ##{task.id}" : "im Nebenfaden von Aufgabe ##{task.id}"
+      poke_assignee(task, except: by, note: "Neue Antwort #{wo}")
+      # Ist der Erwähnte auch der Bearbeiter, fängt der Debounce den zweiten
+      # Weckruf ab (ein Lauf nimmt ohnehin alles mit).
+      poke_mentioned_agents(reply, except: by, note: "Erwähnung in einer Antwort #{wo}")
+    else
+      titel = reply.parent&.title
+      poke_mentioned_agents(reply, except: by, note: "Antwort an Dich in KI „#{titel}“")
+    end
+  end
+
   # #518 (Hans, 2026-06-05): Agenten, die in einem Reply-KI per @-Mention
   # angesprochen sind, anstupsen — damit eine Diskussion AN einem KI den
   # Agenten genauso erreicht wie eine Antwort an einer Aufgabe. Mentions

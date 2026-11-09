@@ -28,7 +28,8 @@ class GespraechUmbau
     pruefe_im_gespraech!(antwort)
     bewegte = [antwort]
     if folgende && im_hauptstrom?(antwort)
-      liste = KnowledgeItem.replies_for(@task, viewer: @actor)
+      # #2295: nur Veröffentlichte — Entwürfe (eigene wie fremde) bleiben, wo sie sind.
+      liste = KnowledgeItem.replies_for(@task)
       bewegte = liste.drop_while { |r| r.uuid != antwort.uuid }
     end
 
@@ -58,8 +59,7 @@ class GespraechUmbau
     antworten = faden(eltern, anker)
     raise Fehler, "Der Nebenfaden ist leer" if antworten.empty?
 
-    erste = antworten.find(&:published_at) || antworten.first
-    titel = titel.presence || titel_aus(erste.body)
+    titel = titel.presence || titel_aus(antworten.first.body)
     neu = nil
     Task.transaction do
       neu = Task.create!(
@@ -76,32 +76,40 @@ class GespraechUmbau
       antworten.each do |r|
         r.update!(parent_type: "Task", parent_id_int: neu.id, parent_uuid: nil, bezug_anker: nil)
       end
+      # Verweis an der alten Stelle — der Faden bleibt so als Zeile sichtbar.
+      # #2295: IN der Transaktion; scheiterte er, war der Faden von der alten
+      # Stelle aus nicht mehr auffindbar.
+      verweis!(eltern, anker, "→ Ausgelagert in die Aufgabe [[##{neu.id}]].")
     end
-    # Verweis an der alten Stelle — der Faden bleibt so als Zeile sichtbar.
-    verweis!(eltern, anker, "→ Ausgelagert in die Aufgabe [[##{neu.id}]].")
     BuilderInboxPoke.poke_assignee(neu, except: @actor, note: "Aus #{@task.id} ausgelagerte Aufgabe ##{neu.id}")
     neu
   end
 
   private
 
+  # #2295: nur Veröffentlichte — Entwürfe gehören ihrem Autor und wandern nicht
+  # mit (vorher konnte der Titel der neuen Aufgabe aus einem fremden Entwurf stammen).
   def faden(eltern, anker)
     pruefe_im_gespraech!(eltern) unless eltern == @task
-    KnowledgeItem.antworten_an(eltern).where(bezug_anker: anker.presence).to_a
-                 .sort_by { |r| [r.published_at ? 0 : 1, r.published_at || r.created_at] }
+    KnowledgeItem.antworten_an(eltern).where(bezug_anker: anker.presence)
+                 .where.not(published_at: nil).order(:published_at).to_a
   end
 
+  # #2295: EINE Transaktion — vorher konnte der Schreibschutz mitten in der
+  # Schleife zuschlagen und das Gespräch halb umsortiert zurücklassen.
   def umhaengen!(antworten, ziel)
     alt = antworten.first
-    # Die alte Stelle (Liste + Zähler) sofort neu laden lassen.
-    alt&.send(:broadcast_reply_frame_reload)
-    antworten.each do |r|
-      if ziel == HAUPTSTROM
-        r.update!(parent_type: "Task", parent_id_int: @task.id, parent_uuid: nil, bezug_anker: nil)
-      else
-        r.update!(parent_type: "KnowledgeItem", parent_uuid: ziel.uuid, parent_id_int: nil, bezug_anker: nil)
+    KnowledgeItem.transaction do
+      antworten.each do |r|
+        if ziel == HAUPTSTROM
+          r.update!(parent_type: "Task", parent_id_int: @task.id, parent_uuid: nil, bezug_anker: nil)
+        else
+          r.update!(parent_type: "KnowledgeItem", parent_uuid: ziel.uuid, parent_id_int: nil, bezug_anker: nil)
+        end
       end
     end
+    # Die alte Stelle (Liste + Zähler) neu laden lassen — nach dem Commit.
+    alt&.send(:broadcast_reply_frame_reload)
   end
 
   def pruefe_im_gespraech!(antwort)
@@ -151,6 +159,9 @@ class GespraechUmbau
     spalten = eltern.is_a?(Task) ? { parent_type: "Task", parent_id_int: eltern.id } :
                                    { parent_type: "KnowledgeItem", parent_uuid: eltern.uuid }
     reply.update!(title: nil, bezug_anker: anker.presence, published_at: Time.current, **spalten)
+    # #2295: Themen der Aufgabe wie bei jeder Web-Antwort — sonst fehlt der
+    # Verweis im Diskussions-Reiter des Themas.
+    @task.topics.each { |t| reply.knowledge_item_topics.find_or_create_by!(topic: t) }
     reply
   end
 end

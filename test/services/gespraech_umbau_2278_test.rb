@@ -97,4 +97,60 @@ class GespraechUmbau2278Test < ActiveSupport::TestCase
       assert_equal 1, KnowledgeItem.stellen_zahlen(@task, viewer: @hans)["ab12cd34"], "nur noch der Verweis"
     end
   end
+
+  # ── #2295 (Testaudit, Block b) ──────────────────────────────────────────
+
+  test "2295: fremde Entwuerfe bleiben liegen und geben nicht den Titel" do
+    with_isolated_miolimos_base do
+      mia = create_human(name: "Mia", password: "secretsecret")
+      CapabilityDefaults.grant_full!(mia)
+      a = antwort!("Hauptfrage")
+      entwurf = antwort!("Mias privater Entwurf", eltern: a, zeit: 3.minutes.ago)
+      entwurf.update_columns(creator_id: mia.id, published_at: nil)
+      antwort!("Wie zaehlt das BBSR?", eltern: a, zeit: 2.minutes.ago)
+      neu = @umbau.befoerdern!(a)
+      assert_equal "Wie zaehlt das BBSR?", neu.title, "Titel aus der ersten VEROEFFENTLICHTEN Antwort"
+      assert_equal a.uuid, entwurf.reload.parent_uuid, "fremder Entwurf bleibt, wo er war"
+      assert_not_includes KnowledgeItem.replies_for(neu, viewer: mia).map(&:uuid), entwurf.uuid
+
+      # zurueckholen laesst den Entwurf ebenfalls liegen
+      b = antwort!("B"); c = antwort!("C", eltern: b)
+      e2 = antwort!("Entwurf 2", eltern: b); e2.update_columns(creator_id: mia.id, published_at: nil)
+      @umbau.zurueckholen!(b)
+      assert_equal "Task", c.reload.parent_type
+      assert_equal b.uuid, e2.reload.parent_uuid
+    end
+  end
+
+  test "2295: mit allen folgenden nimmt keine Entwuerfe mit" do
+    with_isolated_miolimos_base do
+      a = antwort!("A", zeit: 3.minutes.ago); b = antwort!("B", zeit: 2.minutes.ago)
+      d = antwort!("eigener Entwurf", zeit: 1.minute.ago); d.update_columns(published_at: nil)
+      @umbau.verschieben!(b, ziel: a, folgende: true)
+      assert_equal "Task", d.reload.parent_type, "Entwurf bleibt im Hauptstrom"
+    end
+  end
+
+  test "2295: umhaengen ist eine Transaktion — scheitert eine, bleibt alles" do
+    with_isolated_miolimos_base do
+      a = antwort!("A", zeit: 4.minutes.ago); b = antwort!("B", zeit: 3.minutes.ago); c = antwort!("C", zeit: 2.minutes.ago)
+      # c laesst sich nicht speichern (leerer Dateipfad verletzt die Validierung)
+      c.update_columns(file_path: "")
+      assert_raises(ActiveRecord::RecordInvalid) { @umbau.verschieben!(b, ziel: a, folgende: true) }
+      assert_equal "Task", b.reload.parent_type, "B wurde NICHT alleine verschoben"
+      assert_equal %w[A B C], haupt
+    end
+  end
+
+  test "2295: Verweis traegt die Themen der Aufgabe und entsteht in der Transaktion" do
+    with_isolated_miolimos_base do
+      thema = create_topic(creator: @hans, name: "Thema")
+      TaskTopic.create!(task: @task, topic: thema, position: 1)
+      a = antwort!("Hauptfrage"); antwort!("Nebenfrage", eltern: a)
+      neu = @umbau.befoerdern!(a)
+      verweis = KnowledgeItem.replies_for(a.reload, viewer: @hans).first
+      assert_includes verweis.body, "[[##{neu.id}]]"
+      assert_equal [thema.id], verweis.topics.pluck(:id)
+    end
+  end
 end

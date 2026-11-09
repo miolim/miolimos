@@ -102,6 +102,10 @@ class KnowledgeIndexer
     hash          = Digest::SHA256.hexdigest(content)
 
     item = KnowledgeItem.find_by(uuid: uuid)
+    # #2295: Antworten entstehen nur in der App, nie aus einer Datei. Eine
+    # Antwort-Datei ohne Datensatz ist der Rest einer gelöschten Antwort —
+    # sie darf nicht als neuer Eintrag zurückkommen (gemessen: kam sie).
+    return nil if item.nil? && (frontmatter["type"] || frontmatter[:type]).to_s == "reply"
     outcome =
       if item.nil?
         item = KnowledgeItem.new(uuid: uuid)

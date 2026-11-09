@@ -109,7 +109,20 @@ class Task < ApplicationRecord
   has_many :replies, -> {
     where(parent_type: "Task", item_type: KnowledgeItem.item_types[:reply])
       .order(:created_at)
-  }, class_name: "KnowledgeItem", foreign_key: :parent_id_int, dependent: :destroy
+  }, class_name: "KnowledgeItem", foreign_key: :parent_id_int
+
+  # #2295: `dependent: :destroy` traf nur die oberste Ebene; Antworten in
+  # Nebenfäden blieben (und wären durch das Umhängen beim Löschen ihrer Eltern
+  # sogar an die gerade gelöschte Aufgabe gerückt). Jetzt das ganze Gespräch,
+  # Kinder zuerst, ohne Umhängen.
+  before_destroy :gespraech_loeschen
+
+  def gespraech_loeschen
+    KnowledgeItem.gespraech_unter(self).each do |r|
+      r.mit_gespraech = true
+      r.destroy!
+    end
+  end
 
   # #2278: Das ganze Gespräch der Aufgabe — Hauptstrom UND Nebenfäden (Antworten
   # auf Antworten, beliebig tief), veröffentlicht, nach Zeit. Liefert Paare

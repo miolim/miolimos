@@ -303,6 +303,23 @@ class KnowledgeItem < ApplicationRecord
       KnowledgeItem.replies.exists?(uuid: parent_uuid)
   end
 
+  def nebenfaden_umhaengen
+    return if mit_gespraech
+    KnowledgeItem.replies.where(parent_type: "KnowledgeItem", parent_uuid: uuid)
+                 .update_all(parent_type: parent_type, parent_id_int: parent_id_int,
+                             parent_uuid: parent_uuid, bezug_anker: bezug_anker, updated_at: Time.current)
+  end
+
+  def antwort_datei_entfernen
+    return if file_path.blank?
+    voll = FileProxy::BASE_PATH.join(file_path)
+    return unless File.exist?(voll)
+    File.delete(voll)
+    FileProxy::GitRepo.commit(actor: Current.actor, file_path: file_path, message: "Antwort gelöscht") if Current.actor
+  rescue StandardError => e
+    Rails.logger.warn("KnowledgeItem#antwort_datei_entfernen #{uuid}: #{e.class}: #{e.message}")
+  end
+
   # Returnt das Eltern-Objekt (Task / KnowledgeItem / …) oder nil.
   def parent
     case parent_type
@@ -367,6 +384,30 @@ class KnowledgeItem < ApplicationRecord
     wurzel = faden_wurzel
     return super unless wurzel.respond_to?(:writable_by?)
     wurzel.writable_by?(actor)
+  end
+
+  # #2295 (Testaudit, gemessen): Eine gelöschte Antwort ließ ihren Nebenfaden
+  # verwaist zurück (Kinder zeigten auf eine uuid, die es nicht mehr gab — in
+  # keiner Liste mehr sichtbar), und ihre Datei blieb liegen, sodass der
+  # nächste Indexer-Lauf sie neu anlegte. Jetzt: Die Kinder rücken an die
+  # Stelle der gelöschten Antwort (Hans: umhängen, nicht löschen), die Datei
+  # geht mit. Wird das ganze Gespräch gelöscht (Task#destroy), setzt die
+  # Aufgabe `mit_gespraech`, dann wird nichts umgehängt.
+  attr_accessor :mit_gespraech
+  before_destroy :nebenfaden_umhaengen, if: :reply?
+  after_destroy  :antwort_datei_entfernen, if: :reply?
+
+  # Alle Antworten des Gesprächs unter diesem Knoten, Kinder vor Eltern —
+  # auch Entwürfe. Für das Löschen eines ganzen Gesprächs.
+  def self.gespraech_unter(parent)
+    ebene = antworten_an(parent).to_a
+    alle  = []
+    10.times do
+      break if ebene.empty?
+      alle.concat(ebene)
+      ebene = replies.where(parent_type: "KnowledgeItem", parent_uuid: ebene.map(&:uuid)).to_a
+    end
+    alle.reverse
   end
 
   # #232/#564: Live-Updates fuer Antworten — Callbacks + Methoden liegen

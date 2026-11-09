@@ -32,6 +32,8 @@ class TopbarSearchTest < ApplicationSystemTestCase
     login_as(hans)
     # Task-Slot oeffnen (g t — der Shortcut-Weg ist fokus-unabhaengig
     # stabiler als der konfigurierbare Icon-Klick, #1109).
+    # #2296: erst wenn der Griff hört — sonst verpufft das „g t" (3 Ausfälle am 09.11.).
+    assert_selector "[data-quick-create-bereit]", wait: 10
     page.driver.browser.keyboard.type("g", "t")
     slot_input = find("input#quick_create_task_title", wait: 5)
     slot_input.fill_in(with: "Neue Aufgabe aus Slot")
@@ -63,15 +65,24 @@ class TopbarSearchTest < ApplicationSystemTestCase
     Task.create!(creator: hans, title: "Vorgeschlagener Treffer", status: :open)
 
     login_as(hans)
+    assert_selector "[data-such-bereit]", wait: 10   # #2296
     fill_in "q", with: "Vorgeschlagen"
-    assert_selector "#search_results", text: "Vorgeschlagener Treffer", wait: 5
+    # #2296: Am 09.11. kam hier unter Volllast einmal „Keine Treffer für
+    # „Vorgeschlagen"" — der Server fand die Aufgabe nicht, obwohl die
+    # Volltextsuche sie deterministisch trifft (in der DB geprüft) und der
+    # Index ein synchroner Trigger ist. Allein lief der Test 5× grün. Nicht
+    # erklärt; Verdacht: die Anfrage lief auf einer anderen DB-Verbindung als
+    # die Test-Transaktion. Kommt es wieder, hier ansetzen.
+    assert_selector "#search_results", text: "Vorgeschlagener Treffer", wait: 10
 
     find_field("q").send_keys(:enter)
     # Die Ergebnis-Card oeffnet sich …
     assert_selector "article[data-uuid^='list:search:']", wait: 10
     # … und die Vorschlagsliste ist weg und bleibt weg, auch wenn eine
-    # verspaetete Antwort noch eintrifft.
-    sleep 1.5
+    # verspaetete Antwort noch eintrifft. #2296: statt 1,5 s zu schlafen,
+    # warten, bis der Frame keine Anfrage mehr unterwegs hat (Turbo setzt
+    # `busy`, solange geladen wird) — dann ist die verspaetete Antwort da.
+    assert_no_selector "#search_results[busy]", wait: 10
     assert_equal 0, such_treffer_laenge, "die Vorschlagsliste muss geschlossen bleiben"
     assert_equal "", find_field("q").value, "das Feld wird beim Anhaengen geleert"
   end
@@ -83,6 +94,7 @@ class TopbarSearchTest < ApplicationSystemTestCase
     hans = create_human
     grant(hans, "Task", %w[read])
     login_as(hans)
+    assert_selector "[data-such-bereit]", wait: 10   # #2296: der Hörer muss hängen
 
     page.execute_script(<<~JS)
       const frame = document.getElementById("search_results")

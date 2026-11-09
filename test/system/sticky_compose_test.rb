@@ -73,11 +73,16 @@ class StickyComposeTest < ApplicationSystemTestCase
     end
     login_as(@hans)
     visit "/tasks/#{@task.id}"
-    find("form[data-controller~='sticky-compose'] .cm-content", wait: 10)
+    # #2296: 20 s statt 10 — der Editor (CM6) baut sich erst nach dem Laden
+    # auf; unter voller Last der parallelen Browsertests dauerte das am
+    # 09.11. einmal laenger als 10 s. Die Seite selbst ist klein (zwei Antworten).
+    find("form[data-controller~='sticky-compose'] .cm-content", wait: 20)
   end
 
+  # #2296: auf ZWEI Bildwechsel warten statt 0,3 s zu schlafen — der Controller
+  # rechnet im requestAnimationFrame; so misst der Test, wenn gerechnet ist.
   def mess
-    sleep 0.3   # zwei Frames: der Controller rechnet im requestAnimationFrame
+    page.evaluate_async_script("const f = arguments[0]; requestAnimationFrame(() => requestAnimationFrame(() => f(true)))")
     page.evaluate_script(MESSEN)
   end
 

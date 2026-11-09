@@ -63,6 +63,8 @@ export default class extends Controller {
       }
     }
     document.addEventListener("keydown", this._onGKey)
+    // #2296: Marke für Tests — der „g t"-Griff hört erst ab hier.
+    this.element.dataset.quickCreateBereit = "1"
   }
 
   disconnect() {

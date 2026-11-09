@@ -45,6 +45,9 @@ export default class extends Controller {
       this.verbergen()
     }
     document.addEventListener("pointerdown", this._onAussenklick, true)
+    // #2296: Marke für Tests — erst wenn die Hörer hängen, darf getippt werden.
+    // Vorher feuerten Browsertests Ereignisse, bevor connect() gelaufen war.
+    this.element.dataset.suchBereit = "1"
   }
 
   disconnect() {

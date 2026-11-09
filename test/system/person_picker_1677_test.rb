@@ -60,8 +60,14 @@ class PersonPicker1677Test < ApplicationSystemTestCase
     find("[data-person-picker-target='list'] li", text: I18n.t("kontakt_anlegen.person")).click
 
     assert_selector ".stack-card", text: "Emma Roth", wait: 10
-    emma = KnowledgeItem.find_by(title: "Emma Roth")
+    # #2296: den Eintrag pruefen, den der Picker angelegt hat (seine Kennung
+    # steht im Feld) — nicht irgendeinen mit diesem Titel. Am 09.11. fand
+    # `find_by(title:)` einen Eintrag ohne Vor-/Nachname.
+    uuid = nil
+    Timeout.timeout(5) { sleep 0.1 until (uuid = page.evaluate_script("document.querySelector(\"[data-person-picker-target='uuid']\").value").presence) }
+    emma = KnowledgeItem.find_by!(uuid: uuid)
+    assert_equal "Emma Roth", emma.title
     assert_equal ["person", "Emma", "Roth"], [emma.item_type, emma.first_name, emma.last_name]
-    assert_equal emma.uuid, kennung_im_feld(emma.uuid)
+    assert_equal 1, KnowledgeItem.where(title: "Emma Roth").count, "genau ein Eintrag — kein Doppel"
   end
 end

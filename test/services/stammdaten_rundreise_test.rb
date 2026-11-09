@@ -90,7 +90,7 @@ class StammdatenRundreiseTest < ActiveSupport::TestCase
     "Kern"            => %w[uuid title item_type body aliases tags search_vector render_mode],
     "Datei/Index"     => %w[file_path content_hash file_created_at file_updated_at indexed_at created_at updated_at deleted_at],
     "Herkunft"        => %w[creator_id provenance inbox_item_id bib_source_id locator_label locator_value published_at],
-    "Gespräch"        => %w[parent_type parent_id_int parent_uuid],
+    "Gespräch"        => %w[parent_type parent_id_int parent_uuid bezug_anker], # #2278: Stelle eines Nebenfadens
     "Ablösung"        => %w[superseded_by_uuid superseded_at superseded_by_actor_id],
     "Verweise"        => %w[parent_org_uuid logo_uuid],        # über Titel/UUID aufgelöst, eigener Weg
     "Flags"           => %w[issuer vat_exempt personally_known] # eigene Semantik (OR beim Merge, Checkbox)

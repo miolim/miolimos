@@ -93,7 +93,14 @@ class BuilderInboxPoke
   def self.antwort_veroeffentlicht(reply, by:)
     task = reply.faden_aufgabe
     if task
-      wo = reply.parent_type == "Task" ? "auf Aufgabe ##{task.id}" : "im Nebenfaden von Aufgabe ##{task.id}"
+      wo =
+        if reply.bezug_anker.present?
+          "zu einer markierten Stelle in Aufgabe ##{task.id}"
+        elsif reply.parent_type == "Task"
+          "auf Aufgabe ##{task.id}"
+        else
+          "im Nebenfaden von Aufgabe ##{task.id}"
+        end
       poke_assignee(task, except: by, note: "Neue Antwort #{wo}")
       # Ist der Erwähnte auch der Bearbeiter, fängt der Debounce den zweiten
       # Weckruf ab (ein Lauf nimmt ohnehin alles mit).

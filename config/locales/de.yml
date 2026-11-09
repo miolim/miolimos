@@ -1984,6 +1984,8 @@ de:
       copy_selection_text: "Markierten Text in die Zwischenablage kopieren"
       selection_text_copied: "Markierter Text kopiert."
       research_selection: "Recherche zur Auswahl (legt eine Recherche-Aufgabe an)"
+      nebenfrage_selection: "Nebenfrage zu dieser Stelle (markiert sie und öffnet darunter einen Nebenfaden)"   # #2278
+      nebenfrage_failed: "Der Nebenfaden ließ sich nicht öffnen."
       comment_selection: "Kommentar zur Auswahl erzeugen"
       task_selection: "Aufgabe zur Auswahl erzeugen (Titel = Auswahl)"
       highlight_failed: "Hervorhebung konnte nicht gesetzt werden."
@@ -2956,6 +2958,8 @@ de:
       nebenfrage_stellen: "Nebenfrage hier stellen"
       nebenfaden_platzhalter: "Nebenfrage oder Antwort im Nebenfaden …"
       nebenfaden_verwerfen: "Leeren Nebenfaden verwerfen"
+      stellen_faden: "Nebenfaden zu dieser Stelle"
+      zur_stelle: "Zur markierten Stelle springen"
       nebenfaden_title:
         one: "%{count} Antwort im Nebenfaden"
         other: "%{count} Antworten im Nebenfaden"

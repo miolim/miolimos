@@ -35,6 +35,9 @@ module Api
           id:          r.uuid,
           task_id:     task_id,
           in_reply_to: (r.parent_type == "KnowledgeItem" ? r.parent_uuid : nil),
+          # #2278 R3: Anker der markierten Stelle (in der Beschreibung bzw. in
+          # der Antwort in_reply_to), nil = ganzer Text.
+          an_stelle:   r.bezug_anker,
           actor_id:   r.creator_id,
           actor_name: r.creator&.name,
           body:       r.body,

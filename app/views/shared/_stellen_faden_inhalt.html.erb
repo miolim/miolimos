@@ -1,0 +1,16 @@
+<%# #2278 R3: Inhalt eines Stellen-Fadens — Liste (live über
+    stelle_liste_<schluessel>) und Eingabefeld, das die Antwort mit
+    bezug_anker an das Elternteil schickt. Nach dem Absenden ersetzt
+    StellenFaden#stellen_faden_stream genau diesen Block.
+    Locals: eltern, anker, focus_compose %>
+<% schluessel = stellen_faden_schluessel(eltern, anker) %>
+<div id="stelle_inhalt_<%= schluessel %>" class="space-y-1">
+  <%= render "shared/stellen_faden_liste", eltern: eltern, anker: anker %>
+  <%= render "knowledge_items/reply_compose",
+        item: (eltern.is_a?(KnowledgeItem) ? eltern : nil),
+        url: stellen_antwort_anlegen_pfad(eltern),
+        entwurf: "reply.stelle.#{schluessel}.body",
+        versteckt: { bezug_anker: anker },
+        focus_compose: local_assigns[:focus_compose], sticky: false,
+        platzhalter: "shared.reply.nebenfaden_platzhalter" %>
+</div>

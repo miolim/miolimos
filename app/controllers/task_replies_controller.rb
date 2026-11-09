@@ -3,6 +3,7 @@
 # nur fuer Task-Eltern. Reply-KIs: item_type=:reply,
 # parent_type=„Task", parent_id_int=<task.id>.
 class TaskRepliesController < ApplicationController
+  include StellenFaden
   before_action :set_parent_task
 
   skip_before_action :verify_authenticity_token, only: [:create, :update, :destroy]
@@ -13,7 +14,22 @@ class TaskRepliesController < ApplicationController
   # nachgeladen, wenn ein Reply-Live-Broadcast den Frame zum Reload anstoesst —
   # gerendert mit dem current_actor DIESER Session (viewer-korrekt).
   def index
-    render partial: "tasks/replies_list", locals: { task: @parent_task }
+    # #2278 R3: mit ?anker=X die Liste eines Stellen-Fadens (Live-Nachladen).
+    if params[:anker].present?
+      render partial: "shared/stellen_faden_liste", locals: { eltern: @parent_task, anker: stellen_anker(@parent_task) }
+    else
+      render partial: "tasks/replies_list", locals: { task: @parent_task }
+    end
+  rescue StelleUnbekannt
+    head :not_found
+  end
+
+  # GET /tasks/:task_id/replies/faden?anker=X — #2278 R3: Stellen-Faden in der
+  # Aufgabenbeschreibung (Inhalt für den lazy Frame bzw. mit zeile=1 die Zeile).
+  def faden
+    stellen_faden_rendern(@parent_task, stellen_anker(@parent_task) || raise(StelleUnbekannt))
+  rescue StelleUnbekannt
+    head :not_found
   end
 
   # POST /tasks/:task_id/replies
@@ -21,6 +37,13 @@ class TaskRepliesController < ApplicationController
   def create
     body  = params[:body].to_s
     draft = ActiveModel::Type::Boolean.new.cast(params[:draft])
+    # #2278 R3: Antwort an eine markierte Stelle der Beschreibung.
+    anker = begin
+      stellen_anker(@parent_task)
+    rescue StelleUnbekannt => e
+      render plain: e.message, status: :unprocessable_content
+      return
+    end
     placeholder = "Reply #{Time.current.strftime('%Y%m%d-%H%M%S')}"
     reply = FileProxy.create(
       actor:     current_actor,
@@ -32,6 +55,7 @@ class TaskRepliesController < ApplicationController
       title:         nil,
       parent_type:   "Task",
       parent_id_int: @parent_task.id,
+      bezug_anker:   anker,
       published_at:  draft ? nil : Time.current
     )
     # Topic-Vererbung: Reply uebernimmt die Topics der Task,
@@ -60,17 +84,10 @@ class TaskRepliesController < ApplicationController
     end
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.replace(
-            "task_replies_#{@parent_task.id}",
-            partial: "tasks/replies_section",
-            # #451 (Hans, 2026-06-01): nach Entwurf-Save den Compose
-            # refokussieren, damit ein direkt folgendes Strg+Umschalt+Enter
-            # (Entwurf veroeffentlichen) einen Tastatur-Fokus hat.
-            locals:  { task: @parent_task, focus_compose: draft }
-          ),
-          spine_replace_stream
-        ]
+        # #451 (Hans, 2026-06-01): nach Entwurf-Save den Compose
+        # refokussieren, damit ein direkt folgendes Strg+Umschalt+Enter
+        # (Entwurf veroeffentlichen) einen Tastatur-Fokus hat.
+        render turbo_stream: antworten_streams(anker: anker, focus_compose: draft)
       end
       format.html { redirect_to task_path(@parent_task) }
     end
@@ -96,14 +113,7 @@ class TaskRepliesController < ApplicationController
     end
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.replace(
-            "task_replies_#{@parent_task.id}",
-            partial: "tasks/replies_section",
-            locals:  { task: @parent_task }
-          ),
-          spine_replace_stream
-        ]
+        render turbo_stream: antworten_streams(anker: reply.bezug_anker)
       end
       format.html { redirect_to task_path(@parent_task) }
     end
@@ -124,20 +134,27 @@ class TaskRepliesController < ApplicationController
     reply.destroy!
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.replace(
-            "task_replies_#{@parent_task.id}",
-            partial: "tasks/replies_section",
-            locals:  { task: @parent_task }
-          ),
-          spine_replace_stream
-        ]
+        render turbo_stream: antworten_streams(anker: reply.bezug_anker)
       end
       format.html { redirect_to task_path(@parent_task) }
     end
   end
 
   private
+
+  # #2278 R3: Was nach einer Antwort-Aktion neu gezeichnet wird — der Antworten-
+  # Bereich (Hauptstrom) bzw. der Stellen-Faden, dazu der Spine.
+  def antworten_streams(anker: nil, focus_compose: false)
+    zuerst =
+      if anker.present?
+        stellen_faden_stream(@parent_task, anker, focus_compose: focus_compose)
+      else
+        turbo_stream.replace("task_replies_#{@parent_task.id}",
+                             partial: "tasks/replies_section",
+                             locals:  { task: @parent_task, focus_compose: focus_compose })
+      end
+    [zuerst, spine_replace_stream]
+  end
 
   # #919 (Hans, 2026-07-09): Der Entwurf-Stift am Task-Spine hängt u.a. an
   # betrachter-privaten Reply-Entwürfen (`creator_id: current_actor`). Der
@@ -158,5 +175,5 @@ class TaskRepliesController < ApplicationController
 
   def controller_resource_type        = "Task"
   # #232: index ist ein reiner Lese-Zugriff (Listen-Fragment), Rest braucht update.
-  def controller_action_to_capability = action_name == "index" ? "read" : "update"
+  def controller_action_to_capability = %w[index faden].include?(action_name) ? "read" : "update"
 end

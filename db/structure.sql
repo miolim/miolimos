@@ -1452,7 +1452,8 @@ CREATE TABLE public.knowledge_items (
     salutation character varying,
     academic_title character varying,
     logo_uuid character varying,
-    birth_name character varying
+    birth_name character varying,
+    bezug_anker character varying
 );
 
 
@@ -4845,6 +4846,13 @@ CREATE INDEX index_knowledge_items_on_aliases ON public.knowledge_items USING gi
 
 
 --
+-- Name: index_knowledge_items_on_bezug_anker; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_knowledge_items_on_bezug_anker ON public.knowledge_items USING btree (bezug_anker) WHERE (bezug_anker IS NOT NULL);
+
+
+--
 -- Name: index_knowledge_items_on_bib_source_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6621,6 +6629,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261109160000'),
 ('20261023093000'),
 ('20261020084500'),
 ('20261010150500'),

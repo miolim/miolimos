@@ -243,8 +243,30 @@ class KnowledgeItem < ApplicationRecord
   def self.nebenfaden_zahlen(antworten, viewer:)
     uuids = antworten.map(&:uuid)
     return {} if uuids.empty?
-    replies.where(parent_type: "KnowledgeItem", parent_uuid: uuids)
+    replies.where(parent_type: "KnowledgeItem", parent_uuid: uuids, bezug_anker: nil)
            .sichtbar_fuer_leser(viewer).group(:parent_uuid).count
+  end
+
+  # #2278 R3: Alle Antworten an einem Elternteil (Aufgabe oder KI), gleich ob
+  # Hauptstrom oder an einer Stelle — EINE Stelle für die Fremdschlüssel-Wahl.
+  def self.antworten_an(parent)
+    if parent.is_a?(Task)
+      replies.where(parent_type: "Task", parent_id_int: parent.id)
+    else
+      replies.where(parent_type: "KnowledgeItem", parent_uuid: parent.uuid)
+    end
+  end
+
+  # #2278 R3: Fäden an Stellen eines Elternteils — { anker => Anzahl }, so wie
+  # der Leser sie sieht.
+  def self.stellen_zahlen(parent, viewer:)
+    antworten_an(parent).where.not(bezug_anker: nil)
+                        .sichtbar_fuer_leser(viewer).group(:bezug_anker).count
+  end
+
+  # #2278 R3: Schlüssel eines Elternteils für DOM-ids und Broadcast-Ziele.
+  def self.faden_schluessel(parent)
+    parent.is_a?(Task) ? "task-#{parent.id}" : parent.uuid
   end
 
   # #2278: Die Aufgabe, zu deren Gespräch eine Antwort gehört — auch wenn sie
@@ -257,6 +279,20 @@ class KnowledgeItem < ApplicationRecord
       return Task.find_by(id: knoten.parent_id_int) if knoten.parent_type == "Task"
       return nil unless knoten.parent_type == "KnowledgeItem"
       knoten = KnowledgeItem.find_by(uuid: knoten.parent_uuid)
+    end
+    nil
+  end
+
+  # #2278 R3: Wurzel des Gesprächs — das erste Elternteil, das keine Antwort
+  # ist (Aufgabe oder Wissenseintrag). Die Card dieser Wurzel abonniert die
+  # Live-Updates (turbo_stream_from task / item); Antworten in Nebenfäden
+  # müssen DORTHIN senden, sonst kommt bei anderen offenen Fenstern nichts an.
+  def faden_wurzel
+    knoten = self
+    10.times do
+      eltern = knoten.parent
+      return eltern unless eltern.is_a?(KnowledgeItem) && eltern.reply?
+      knoten = eltern
     end
     nil
   end
@@ -349,11 +385,10 @@ class KnowledgeItem < ApplicationRecord
 
   # Reply-Liste eines Eltern-Datensatzes (Task / KnowledgeItem),
   # chronologisch aufsteigend. Drafts NUR fuer den Autor selbst.
-  def self.replies_for(parent, viewer: nil)
-    parent_type = parent.is_a?(Task) ? "Task" : "KnowledgeItem"
-    fk_col      = parent.is_a?(Task) ? :parent_id_int : :parent_uuid
-    fk_val      = parent.is_a?(Task) ? parent.id      : parent.uuid
-    scope = replies.where(parent_type: parent_type, fk_col => fk_val).sichtbar_fuer_leser(viewer)
+  # #2278 R3: `anker` — nil = Hauptstrom (bzw. Nebenfaden an der ganzen
+  # Antwort), gesetzt = der Faden an der markierten Stelle `^anker`.
+  def self.replies_for(parent, viewer: nil, anker: nil)
+    scope = antworten_an(parent).where(bezug_anker: anker.presence).sichtbar_fuer_leser(viewer)
     # #522 (Hans, 2026-06-06): Eigene Entwürfe ans Ende des Threads — erst die
     # veröffentlichten Antworten, danach die Drafts. So ist ein Entwurf nie
     # zwischen späteren fremden Antworten „vergraben".

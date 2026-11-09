@@ -3,6 +3,7 @@
 # Parent. Reply-KIs sind eigenstaendige KIs mit item_type=:reply,
 # parent_type=„KnowledgeItem\", parent_uuid=<parent.uuid>.
 class KnowledgeRepliesController < ApplicationController
+  include StellenFaden
   before_action :set_parent_ki
 
   skip_before_action :verify_authenticity_token, only: [:create, :update, :destroy]
@@ -11,7 +12,14 @@ class KnowledgeRepliesController < ApplicationController
   # #232 (Hans, 2026-06-01): Liefert NUR das Replies-Listen-Frame-Fragment
   # fuer gezielte Live-Reloads (turbo-frame src), viewer-korrekt gerendert.
   def index
-    render partial: "knowledge_items/replies_list", locals: { item: @parent_ki }
+    # #2278 R3: mit ?anker=X die Liste eines Stellen-Fadens (Live-Nachladen).
+    if params[:anker].present?
+      render partial: "shared/stellen_faden_liste", locals: { eltern: @parent_ki, anker: stellen_anker(@parent_ki) }
+    else
+      render partial: "knowledge_items/replies_list", locals: { item: @parent_ki }
+    end
+  rescue StelleUnbekannt
+    head :not_found
   end
 
   # GET /knowledge_items/:knowledge_item_uuid/replies/faden
@@ -19,8 +27,15 @@ class KnowledgeRepliesController < ApplicationController
   # Frame-Fragment. Wird erst beim Aufklappen geladen (turbo-frame lazy), damit
   # nicht jede Antwort einer langen Aufgabe einen Editor mitbringt.
   def faden
-    render partial: "knowledge_items/nebenfaden",
-           locals: { item: @parent_ki, focus_compose: params[:fokus].present? }
+    # #2278 R3: mit ?anker=X der Faden an einer markierten Stelle.
+    if params[:anker].present?
+      stellen_faden_rendern(@parent_ki, stellen_anker(@parent_ki))
+    else
+      render partial: "knowledge_items/nebenfaden",
+             locals: { item: @parent_ki, focus_compose: params[:fokus].present? }
+    end
+  rescue StelleUnbekannt
+    head :not_found
   end
 
   # POST /knowledge_items/:knowledge_item_uuid/replies
@@ -28,6 +43,13 @@ class KnowledgeRepliesController < ApplicationController
   def create
     body  = params[:body].to_s
     draft = ActiveModel::Type::Boolean.new.cast(params[:draft])
+    # #2278 R3: Antwort an eine markierte Stelle dieser KI (einer Antwort).
+    anker = begin
+      stellen_anker(@parent_ki)
+    rescue StelleUnbekannt => e
+      render plain: e.message, status: :unprocessable_content
+      return
+    end
     # FileProxy.create verlangt einen `title` (slugifiziert die Datei).
     # Wir uebergeben einen Platzhalter und nullen den Title nach dem
     # Anlegen — Reply-KIs zeigen `@author · zeit` als Identifikator
@@ -43,6 +65,7 @@ class KnowledgeRepliesController < ApplicationController
       title:        nil,
       parent_type:  "KnowledgeItem",
       parent_uuid:  @parent_ki.uuid,
+      bezug_anker:  anker,
       published_at: draft ? nil : Time.current
     )
     # Topic-Vererbung: Reply uebernimmt die Topics des Parents,
@@ -60,7 +83,7 @@ class KnowledgeRepliesController < ApplicationController
       format.turbo_stream do
         # #451 (Hans, 2026-06-01): nach Entwurf-Save den Compose
         # refokussieren (siehe task_replies_controller).
-        render turbo_stream: antworten_neu_zeichnen(focus_compose: draft)
+        render turbo_stream: antworten_neu_zeichnen(focus_compose: draft, anker: anker)
       end
       format.html { redirect_to knowledge_item_path(@parent_ki.uuid) }
     end
@@ -86,7 +109,7 @@ class KnowledgeRepliesController < ApplicationController
     end
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: antworten_neu_zeichnen
+        render turbo_stream: antworten_neu_zeichnen(anker: reply.bezug_anker)
       end
       format.html { redirect_to knowledge_item_path(@parent_ki.uuid) }
     end
@@ -107,7 +130,7 @@ class KnowledgeRepliesController < ApplicationController
     reply.destroy!
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: antworten_neu_zeichnen
+        render turbo_stream: antworten_neu_zeichnen(anker: reply.bezug_anker)
       end
       format.html { redirect_to knowledge_item_path(@parent_ki.uuid) }
     end
@@ -119,7 +142,10 @@ class KnowledgeRepliesController < ApplicationController
   # Antworten-Bereich der Card (knowledge_replies_<uuid>) und, wenn die KI
   # selbst eine Antwort ist, als Nebenfaden unter ihr (nebenfaden_inhalt_<uuid>).
   # Beide neu zeichnen; Turbo überspringt Ziele, die nicht im Dokument stehen.
-  def antworten_neu_zeichnen(focus_compose: false)
+  # #2278 R3: Antwort an einer Stelle → nur deren Faden.
+  def antworten_neu_zeichnen(focus_compose: false, anker: nil)
+    return [stellen_faden_stream(@parent_ki, anker, focus_compose: focus_compose)] if anker.present?
+
     streams = [
       turbo_stream.replace("knowledge_replies_#{@parent_ki.uuid}",
                            partial: "knowledge_items/replies_section",

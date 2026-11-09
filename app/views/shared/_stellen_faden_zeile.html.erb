@@ -1,0 +1,45 @@
+<%# #2278 R3 (Hans: „Gern A, bitte."): Nebenfaden an einer markierten STELLE —
+    die Zeile steht direkt unter dem Absatz mit der Markierung (eingesetzt von
+    StellenFadenHelper#mit_stellen_faeden) und klappt den Faden auf. Ein Klick
+    auf „↳" springt zur Markierung. Inhalt per lazy turbo-frame.
+    Locals: eltern (Task oder Antwort-KI), anker, zahl, offen (frisch angelegt:
+    gleich aufgeklappt, Feld fokussiert, Inhalt sofort laden) %>
+<%
+  offen      = local_assigns.fetch(:offen, false)
+  schluessel = stellen_faden_schluessel(eltern, anker)
+%>
+<div data-controller="disclosure nebenfaden"
+     data-disclosure-storage-key-value="stelle.<%= schluessel %>"
+     <%= "data-disclosure-expanded-value=true" if offen %>
+     data-nebenfaden-target="zeile"
+     data-nebenfaden-entwurf-value="draft:reply.stelle.<%= schluessel %>.body"
+     data-nebenfaden-merk-value="stelle.<%= schluessel %>"
+     data-stelle-faden="<%= anker %>"
+     class="stellen-faden not-prose my-1 text-[13px]">
+  <div class="flex items-center gap-1">
+    <a href="#<%= anker %>"
+       data-action="click->nebenfaden#zurStelle"
+       title="<%= t("shared.reply.zur_stelle") %>"
+       class="text-xs text-amber-700 no-underline hover:underline">↳</a>
+    <%= ui_button :nebenfaden_klappen,
+          data: { action: "click->disclosure#toggle" },
+          class: "flex items-center gap-1 px-1 py-0.5 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>
+      <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400 <%= 'rotate-90' if offen %>">
+        <%= icon "chevron_right", size: "w-3 h-3" %>
+      </span>
+      <span><%= t("shared.reply.stellen_faden") %></span>
+      <span id="stelle_zahl_<%= schluessel %>" class="text-slate-400"><%= "· #{zahl}" if zahl.positive? %></span>
+    <% end %>
+    <% if zahl.zero? %>
+      <%= ui_button :nebenfaden_verwerfen,
+            data: { action: "click->nebenfaden#verwerfen", nebenfaden_target: "verwerfen" },
+            class: "p-0.5 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer [&_svg]:w-3 [&_svg]:h-3" %>
+    <% end %>
+  </div>
+  <div data-disclosure-target="content" class="<%= 'hidden' unless offen %> mt-1 pl-3 border-l-2 border-amber-200">
+    <turbo-frame id="stelle_<%= schluessel %>"
+                 src="<%= stellen_faden_pfad(eltern, anker, **(offen ? { fokus: 1 } : {})) %>"
+                 loading="<%= offen ? 'eager' : 'lazy' %>"
+                 data-nebenfaden-target="frame"></turbo-frame>
+  </div>
+</div>

@@ -1953,6 +1953,8 @@ en:
       copy_selection_text: "Copy selected text to clipboard"
       selection_text_copied: "Selected text copied."
       research_selection: "Research the selection (creates a research task)"
+      nebenfrage_selection: "Side question about this passage (highlights it and opens a side thread below)"   # #2278
+      nebenfrage_failed: "Could not open the side thread."
       comment_selection: "Create comment for the selection"
       task_selection: "Create task for the selection (title = selection)"
       highlight_failed: "Highlight could not be set."
@@ -2914,6 +2916,8 @@ en:
       nebenfrage_stellen: "Ask a side question here"
       nebenfaden_platzhalter: "Side question or answer in this side thread …"
       nebenfaden_verwerfen: "Discard empty side thread"
+      stellen_faden: "Side thread on this passage"
+      zur_stelle: "Jump to the highlighted passage"
       nebenfaden_title:
         one: "%{count} reply in the side thread"
         other: "%{count} replies in the side thread"

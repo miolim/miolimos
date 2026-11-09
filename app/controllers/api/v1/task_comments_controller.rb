@@ -8,6 +8,7 @@ module Api
     # kompatibel (id/task_id/actor_id/actor_name/body/created_at), `id`
     # ist jetzt aber ein UUID-String statt Integer.
     class TaskCommentsController < BaseController
+      include StellenFaden
       def create
         task = Task.find(params[:task_id])
         body = params.require(:body).to_s.strip
@@ -25,6 +26,14 @@ module Api
         # FileProxy.create verlangt einen Title (slugifiziert den
         # File-Pfad). Platzhalter + nachtraeglich nullen — analog
         # KnowledgeRepliesController#create / TaskRepliesController#create.
+        # #2278 R3: `an_stelle` = Anker einer markierten Stelle — in der
+        # Aufgabenbeschreibung, oder (mit in_reply_to) in dieser Antwort.
+        anker = begin
+          stellen_anker(bezug || task)
+        rescue StelleUnbekannt => e
+          render json: { error: e.message }, status: :unprocessable_content
+          return
+        end
         placeholder = "Reply #{Time.current.strftime('%Y%m%d-%H%M%S')}"
         reply = FileProxy.create(
           actor:     current_actor,
@@ -37,6 +46,7 @@ module Api
           parent_type:   bezug ? "KnowledgeItem" : "Task",
           parent_id_int: bezug ? nil : task.id,
           parent_uuid:   bezug&.uuid,
+          bezug_anker:   anker,
           # #167: API-Comments sind per Default sofort veroeffentlicht —
           # der Caller (Agent) hat den Beitrag bewusst gepostet.
           published_at:  Time.current

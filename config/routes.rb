@@ -316,7 +316,10 @@ Rails.application.routes.draw do
     # #384 Phase 3b (Hans, 2026-05-27): Reply-KIs an einer Task.
     # #232 (Hans, 2026-06-01): :index liefert das Replies-Listen-Frame-Fragment
     # fuer gezielte Live-Reloads (turbo-frame src).
-    resources :replies, only: [:index, :create, :update, :destroy], controller: "task_replies", param: :id
+    resources :replies, only: [:index, :create, :update, :destroy], controller: "task_replies", param: :id do
+      # #2278 R3: Stellen-Faden in der Aufgabenbeschreibung (lazy nachgeladen).
+      collection { get :faden }
+    end
     resources :attachments, only: [:create, :show, :destroy], controller: "task_attachments"
   end
 

@@ -1,0 +1,5 @@
+<%# #2278 R3: Antwort von GET …/replies/faden?anker=X — füllt den lazy Frame
+    der Stellen-Faden-Zeile. Locals: eltern, anker, focus_compose %>
+<turbo-frame id="stelle_<%= stellen_faden_schluessel(eltern, anker) %>">
+  <%= render "shared/stellen_faden_inhalt", eltern: eltern, anker: anker, focus_compose: focus_compose %>
+</turbo-frame>

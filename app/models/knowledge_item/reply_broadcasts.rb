@@ -36,29 +36,51 @@ class KnowledgeItem < ApplicationRecord
       target = parent
       return unless target
       helpers = Rails.application.routes.url_helpers
-      case parent_type
-      when "Task"
-        frame_id = "task_replies_list_frame_#{target.id}"
-        src      = helpers.task_replies_path(target)
-        count_id = "task_replies_count_#{target.id}"
-        fk       = { parent_type: "Task", parent_id_int: target.id }
-      when "KnowledgeItem"
-        frame_id = "knowledge_replies_list_frame_#{target.uuid}"
-        src      = helpers.knowledge_item_replies_path(target.uuid)
-        count_id = "knowledge_replies_count_#{target.uuid}"
-        fk       = { parent_type: "KnowledgeItem", parent_uuid: target.uuid }
+      # #2278 R3: Ziel-ids sind die des direkten Elternteils; GESENDET wird an
+      # die Wurzel des Gesprächs (Aufgabe bzw. oberster Wissenseintrag — deren
+      # Card abonniert turbo_stream_from) und, falls die Eltern-Antwort selbst
+      # als Card offen ist, auch an sie. Vorher ging eine Antwort in einem
+      # Nebenfaden nur an die Eltern-Antwort, die in der Aufgabe niemand
+      # abonniert: andere offene Fenster sahen sie nicht.
+      empfaenger = [faden_wurzel, target].compact.uniq
+
+      if bezug_anker.present?
+        # #2278 R3: Antwort an einer markierten Stelle — eigener Faden mit
+        # eigener Liste und eigenem Zähler; der Hauptstrom bleibt unberührt.
+        schluessel = "#{KnowledgeItem.faden_schluessel(target)}_#{bezug_anker}"
+        frame_id = "stelle_liste_#{schluessel}"
+        src      = target.is_a?(Task) ? helpers.task_replies_path(target, anker: bezug_anker)
+                                      : helpers.knowledge_item_replies_path(target.uuid, anker: bezug_anker)
+        count_id = "stelle_zahl_#{schluessel}"
+        count    = KnowledgeItem.antworten_an(target).where(bezug_anker: bezug_anker)
+                                .where.not(published_at: nil).count
       else
-        return
+        case parent_type
+        when "Task"
+          frame_id = "task_replies_list_frame_#{target.id}"
+          src      = helpers.task_replies_path(target)
+          count_id = "task_replies_count_#{target.id}"
+        when "KnowledgeItem"
+          frame_id = "knowledge_replies_list_frame_#{target.uuid}"
+          src      = helpers.knowledge_item_replies_path(target.uuid)
+          count_id = "knowledge_replies_count_#{target.uuid}"
+        else
+          return
+        end
+        count = KnowledgeItem.antworten_an(target).where(bezug_anker: nil)
+                             .where.not(published_at: nil).count
       end
-      # 1) Listen-Frame zum viewer-eigenen Reload anstossen.
-      #    #473 (Hans, 2026-06-02): targets (CSS, querySelectorAll) statt
-      #    target (getElementById, nur 1. Treffer) — dieselbe Aufgabe kann
-      #    MEHRFACH im Stack offen sein. targets trifft alle Instanzen.
-      broadcast_replace_to target, targets: "##{frame_id}",
-        partial: "shared/replies_lazy_frame", locals: { frame_id: frame_id, src: src }
-      # 2) Count gezielt aktualisieren (veroeffentlichte Anzahl, viewer-agnostisch).
-      count = KnowledgeItem.published_replies.where(fk).count
-      broadcast_update_to target, targets: "##{count_id}", html: (count.positive? ? "· #{count}" : "")
+
+      empfaenger.each do |an|
+        # 1) Listen-Frame zum viewer-eigenen Reload anstossen.
+        #    #473 (Hans, 2026-06-02): targets (CSS, querySelectorAll) statt
+        #    target (getElementById, nur 1. Treffer) — dieselbe Aufgabe kann
+        #    MEHRFACH im Stack offen sein. targets trifft alle Instanzen.
+        broadcast_replace_to an, targets: "##{frame_id}",
+          partial: "shared/replies_lazy_frame", locals: { frame_id: frame_id, src: src }
+        # 2) Count gezielt aktualisieren (veroeffentlichte Anzahl, viewer-agnostisch).
+        broadcast_update_to an, targets: "##{count_id}", html: (count.positive? ? "· #{count}" : "")
+      end
     end
   end
 end

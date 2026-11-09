@@ -85,7 +85,8 @@
                class="markdown-body text-sm
                       <%= 'hidden' if start_mode == 'edit' || empty %>">
         <% if task.description.present? %>
-          <%= KnowledgeMarkdown.render(task.description) %>
+          <%# #2278 R3: Fäden an markierten Stellen unter die Absätze. %>
+          <%= mit_stellen_faeden(KnowledgeMarkdown.render(task.description), task) %>
         <% end %>
       </article>
     </div>

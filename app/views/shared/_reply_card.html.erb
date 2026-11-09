@@ -151,7 +151,8 @@
               Server (block_line_indices) — Highlight/Anker/Kommentar/Aufgabe
               treffen jetzt den richtigen Absatz (behebt die #475-Klasse) —
               plus native Backlink-Indikatoren, Wikilinks, Mentions, Filter. %>
-          <%= KnowledgeMarkdown.render(reply.body, item: reply, highlight_filter: local_assigns[:highlight_filter]) %>
+          <%# #2278 R3: Fäden an markierten Stellen unter die Absätze. %>
+          <%= mit_stellen_faeden(KnowledgeMarkdown.render(reply.body, item: reply, highlight_filter: local_assigns[:highlight_filter]), reply) %>
         </div>
       </div>
       <% if editable %>

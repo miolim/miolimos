@@ -48,7 +48,7 @@ export default class extends Controller {
 
     // #341 (Hans, 2026-05-24): Headings sind jetzt auch anker-faehig
     // — h1..h6 mit auf die Liste.
-    article.querySelectorAll("p[id], li[id], blockquote[id], h1[id], h2[id], h3[id], h4[id], h5[id], h6[id], .hl-filter-block").forEach(block => {
+    this._eigeneBloecke(article).forEach(block => {
       this.augment(block)
     })
 
@@ -63,6 +63,19 @@ export default class extends Controller {
     // Bar aber aus dem DOM entfernt war.)
     this._onTurboRender = () => this.redecorateAfterMorph()
     document.addEventListener("turbo:render", this._onTurboRender)
+  }
+
+  // #2278 R3: Unter Absätzen können jetzt Stellen-Fäden stehen — mit Antworten,
+  // die ihre EIGENE Markdown-Fläche und ihren eigenen paragraph-actions-
+  // Controller haben. Deren Absätze gehören nicht zu uns: sonst gingen
+  // Markierungen dort an den falschen Text (Beschreibung statt Antwort).
+  _eigeneBloecke(article) {
+    return Array.from(article.querySelectorAll("p[id], li[id], blockquote[id], h1[id], h2[id], h3[id], h4[id], h5[id], h6[id], .hl-filter-block"))
+      .filter(block => this._istEigen(block))
+  }
+
+  _istEigen(el) {
+    return el.closest("[data-controller~='paragraph-actions']") === this.element
   }
 
   augment(block) {
@@ -473,7 +486,7 @@ export default class extends Controller {
     })
     const article = this.element.querySelector(".markdown-body")
     if (!article) return
-    article.querySelectorAll("p[id], li[id], blockquote[id], h1[id], h2[id], h3[id], h4[id], h5[id], h6[id], .hl-filter-block").forEach(block => {
+    this._eigeneBloecke(article).forEach(block => {
       if (this._augmentedBlocks.has(block)) {
         block.classList.add("para-anchorable", "relative", "group/block")
         const bar = block._paraBar
@@ -535,7 +548,7 @@ export default class extends Controller {
     // Absatz (kein Block-Menü), trägt aber eine block-N-Nummer; der Server
     // findet die Stelle per Inhalt und schreibt die Markierung in die Zelle.
     block = block.closest?.(".para-anchorable") || block.closest?.("table[id]")
-    if (!block || !this.element.contains(block)) {
+    if (!block || !this.element.contains(block) || !this._istEigen(block)) {
       this._removeSelectionBar()
       return
     }
@@ -603,6 +616,8 @@ export default class extends Controller {
         task: '<svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 m-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/><path d="m9 11 3 3L22 4"/></svg>',
         copy: '<svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 m-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
         research: '<svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 m-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.582a.5.5 0 0 1 0 .962L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>',
+        // #2278 R3: Pfeil „↳" für „Nebenfrage zu dieser Stelle"
+        thread: '<svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 m-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg>',
         person: '<svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 m-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
       }
       const mkCmd = (title, svg, onClick) => {
@@ -669,6 +684,18 @@ export default class extends Controller {
         await this.handleCreateTask(block, anchor, liveText)
         await this._reloadAfterBodyChange(block)
       }))
+      // #2278 R3 (Hans: „Gern A, bitte."): Nebenfrage zu genau dieser Stelle —
+      // markieren, dann unter dem Absatz den Faden öffnen. Nur dort, wo die
+      // Fäden auch gezeigt werden: Aufgabenbeschreibung und Antworten.
+      if (this._isTaskSurface || this.replyValue) {
+        cmdRow.appendChild(mkCmd(window.t("js.paragraph.nebenfrage_selection"), ICONS.thread, async () => {
+          const liveText = window.getSelection?.()?.toString?.() || ""
+          this._removeSelectionBar()
+          const anchor = await this._anchorSelection(block, liveText)
+          if (!anchor) return
+          await this._stellenFadenOeffnen(block, anchor)
+        }))
+      }
 
       bar.appendChild(colorRow)
       bar.appendChild(cmdRow)
@@ -808,6 +835,42 @@ export default class extends Controller {
     }
     const data = await res.json().catch(() => ({}))
     return data.anchor || null
+  }
+
+  // #2278 R3: Stellen-Faden unter dem Absatz der frischen Markierung öffnen.
+  // Die Markierung erscheint erst nach dem Neuladen (Card bzw. Live-Update der
+  // Antwortliste) — darauf warten, dann die geöffnete Zeile vom Server holen
+  // und einsetzen. Sie lebt nur bis zum nächsten Neuzeichnen; sobald die erste
+  // Antwort darin steht, zeichnet der Server sie selbst (mit_stellen_faeden).
+  // Bleibt sie leer, verschwindet sie damit von allein — wie „Verwerfen".
+  async _stellenFadenOeffnen(block, anchor) {
+    await this._reloadAfterBodyChange(block)
+    // Nach dem Neuladen ist this.element oft schon ersetzt (refreshCard tauscht
+    // die Card aus) — darum im Dokument suchen, bevorzugt in DIESER Card.
+    const finden = (sel) =>
+      document.querySelector(`.stack-card[data-uuid="${this.uuidValue}"] ${sel}`) || document.querySelector(sel)
+    let mark = null
+    for (let i = 0; i < 40 && !mark; i++) {
+      mark = finden(`[id="${anchor}"]`)
+      if (!mark) await new Promise(r => setTimeout(r, 100))
+    }
+    if (!mark) { this.toast(window.t("js.paragraph.nebenfrage_failed")); return }
+    const vorhanden = finden(`[data-stelle-faden="${anchor}"]`)
+    if (vorhanden) {
+      vorhanden.querySelector("[data-ui-icon='nebenfaden_klappen']")?.click()
+      return
+    }
+    const res = await fetch(`${this._base}/replies/faden?anker=${encodeURIComponent(anchor)}&zeile=1`,
+                            { headers: { "Accept": "text/html" } })
+    if (!res.ok) { this.toast(window.t("js.paragraph.nebenfrage_failed")); return }
+    const tmp = document.createElement("div")
+    tmp.innerHTML = (await res.text()).trim()
+    const zeile = tmp.firstElementChild
+    if (!zeile) return
+    const BLOECKE = "p, li, blockquote, h1, h2, h3, h4, h5, h6, table"
+    const ziel = mark.matches(BLOECKE) ? mark : (mark.closest(BLOECKE) || mark)
+    if (ziel.tagName === "LI") ziel.appendChild(zeile)
+    else ziel.insertAdjacentElement("afterend", zeile)
   }
 
   // #469: Card (oder Antwort-Frame) nach einer Body-Aenderung neu laden,

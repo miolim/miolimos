@@ -7,6 +7,9 @@ import { Controller } from "@hotwired/stimulus"
 // dann den Autofokus des Editors ein), sonst fokussieren wir direkt.
 export default class extends Controller {
   static targets = ["zeile", "frame", "verwerfen"]
+  // #2278 R3: Stellen-Fäden tragen ihre Speicher-Schlüssel selbst (der
+  // Nebenfaden einer ganzen Antwort leitet sie aus der Karten-id ab).
+  static values  = { entwurf: String, merk: String }
 
   oeffnen() {
     if (!this.hasZeileTarget) return
@@ -42,9 +45,11 @@ export default class extends Controller {
       return
     }
     const uuid = this.element.id.replace(/^reply_/, "")
+    const entwurf = this.hasEntwurfValue ? this.entwurfValue : `draft:reply.ki.${uuid}.body`
+    const merk    = this.hasMerkValue ? this.merkValue : `nebenfaden.${uuid}`
     try {
-      localStorage.removeItem(`draft:reply.ki.${uuid}.body`)
-      localStorage.removeItem(`nebenfaden.${uuid}`)
+      localStorage.removeItem(entwurf)
+      localStorage.removeItem(merk)
     } catch { /* privates Fenster */ }
     klapp?.collapseIfOpen?.()
     this.zeileTarget.classList.add("hidden")
@@ -53,6 +58,20 @@ export default class extends Controller {
       this.frameTarget.removeAttribute("complete")
       this.frameTarget.setAttribute("loading", "lazy")
     }
+  }
+
+  // #2278 R3: „↳" vor einem Stellen-Faden — zur Markierung springen und sie
+  // kurz aufleuchten lassen (die Zeile steht unter dem Absatz, die Stelle
+  // selbst kann weiter oben im Absatz liegen).
+  zurStelle(event) {
+    const anker = this.element.dataset.stelleFaden
+    const ziel = anker && document.getElementById(anker)
+    if (!ziel) return
+    event.preventDefault()
+    ziel.scrollIntoView({ block: "center", behavior: "smooth" })
+    ziel.classList.remove("section-flash")
+    void ziel.offsetWidth
+    ziel.classList.add("section-flash")
   }
 
   #fokus(frame) {

@@ -1,0 +1,21 @@
+<%# #2278 R3: Antworten an einer Stelle, im gewohnten Antwort-Stapel. Eigener
+    Frame, damit der Live-Broadcast (ReplyBroadcasts, bezug_anker) genau ihn
+    nachladen lässt (GET …/replies?anker=X). Locals: eltern, anker %>
+<%
+  schluessel = stellen_faden_schluessel(eltern, anker)
+  replies    = KnowledgeItem.replies_for(eltern, viewer: current_actor, anker: anker)
+  nummern    = antwort_nummern(replies)
+%>
+<turbo-frame id="stelle_liste_<%= schluessel %>"
+             data-live-resync-src="<%= stellen_liste_pfad(eltern, anker) %>"
+             data-count-id="stelle_zahl_<%= schluessel %>">
+  <span hidden data-replies-count="<%= replies.count { |r| r.published_at } %>"></span>
+  <% if replies.any? %>
+    <%= render "shared/antworten_stapel",
+          id: "stelle_antworten_#{schluessel}",
+          replies: replies, nummern: nummern, gesamt: replies.size,
+          schluessel: "stelle.#{schluessel}.replies",
+          knopf: :aeltere_antworten_klappen,
+          url: stellen_antwort_pfad(eltern) %>
+  <% end %>
+</turbo-frame>

@@ -102,11 +102,13 @@ class BuilderInboxPoke
           "im Nebenfaden von Aufgabe ##{task.id}"
         end
       poke_assignee(task, except: by, note: "Neue Antwort #{wo}")
-      # Ist der Erwähnte auch der Bearbeiter, fängt der Debounce den zweiten
-      # Weckruf ab (ein Lauf nimmt ohnehin alles mit).
-      poke_mentioned_agents(reply, except: by, note: "Erwähnung in einer Antwort #{wo}")
+      # #2295: Der Bearbeiter ist schon geweckt — als Erwähnter NICHT noch
+      # einmal. (Mein Kommentar hier behauptete vorher, der Debounce fange
+      # das ab; tut er nicht, poke_mentioned_agents schaltet ihn aus.)
+      poke_mentioned_agents(reply, except: [by, task.assignee], note: "Erwähnung in einer Antwort #{wo}")
     else
-      titel = reply.parent&.title
+      # #2295: Antworten haben keinen Titel — der steht an der Wurzel des Fadens.
+      titel = reply.faden_wurzel&.title
       poke_mentioned_agents(reply, except: by, note: "Antwort an Dich in KI „#{titel}“")
     end
   end
@@ -117,7 +119,7 @@ class BuilderInboxPoke
   # liegen nach FileProxy.create (ActorMentions.sync) bereits vor.
   def self.poke_mentioned_agents(reply, except: nil, note: nil)
     ids = ActorMention.where(knowledge_item_uuid: reply.uuid).pluck(:actor_id)
-    ids -= [except.id] if except
+    ids -= Array(except).compact.map(&:id)   # #2295: ein Actor oder mehrere
     AgentActor.where(id: ids, active: true).find_each do |agent|
       poke(actor: agent, note: note, debounce: false)
     end

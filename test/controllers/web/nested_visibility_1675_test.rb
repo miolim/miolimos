@@ -80,7 +80,6 @@ class NestedVisibility1675Test < ActionDispatch::IntegrationTest
     [:post, "/knowledge_items/%{ki}/topics",   { topic_id: "%{mias_thema}" }],
     [:post, "/knowledge_items/%{ki}/task_mentions", { task_id: "%{mias_task}" }],
     [:post, "/knowledge_items/%{ki}/mentions", { mentioned_uuid: "%{ki_eigen}" }],
-    [:post, "/tasks/%{task}/comments",     { task_comment: { body: "Mia war hier" } }],
     # #2295: Umsortieren, Abschnitte, Nebenfaden-Antwort (#2278)
     [:patch, "/tasks/%{task}/replies/%{antwort}/verschieben", { ziel: "haupt" }],
     [:patch, "/tasks/%{task}/replies/%{antwort}/abschnitt",   { titel: "gekapert" }],

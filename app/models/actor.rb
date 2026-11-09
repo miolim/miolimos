@@ -1,4 +1,12 @@
 class Actor < ApplicationRecord
+  # #2295: Weckruf quittieren — löscht das Flag nur, wenn es noch den Wert hat,
+  # den der Heartbeat gelesen hat. Ein zwischenzeitlich neu gesetztes Flag
+  # bleibt stehen und wird beim nächsten Heartbeat gemeldet.
+  def weckruf_quittieren!(gelesen)
+    Actor.where(id: id, inbox_run_requested_at: gelesen).update_all(inbox_run_requested_at: nil)
+    reload
+  end
+
   include ActorPreferences
 
   # #768 (Hans): explizite Selbst-Identität ("Das bin ich") — die Person-KI,

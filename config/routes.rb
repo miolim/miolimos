@@ -308,11 +308,9 @@ Rails.application.routes.draw do
     resources :sources, only: [:create, :destroy], controller: "task_sources"
     resources :dependencies, only: [:create, :destroy], controller: "task_dependencies"
     resources :subtasks, only: [:create, :destroy], controller: "task_subtasks"
-    resources :comments, only: [:create, :show, :edit, :update, :destroy], controller: "task_comments" do
-      member do
-        post :publish   # #167: Entwurfs-Kommentar veröffentlichen
-      end
-    end
+    # #2295: der alte TaskComment-Web-Pfad (Formular/Thread) ist seit #384 3c
+    # durch Antworten (Reply-KIs) ersetzt; Route + Controller + Views entfernt.
+    # Modell und Tabelle bleiben als Archiv (1045 alte Kommentare).
     # #384 Phase 3b (Hans, 2026-05-27): Reply-KIs an einer Task.
     # #232 (Hans, 2026-06-01): :index liefert das Replies-Listen-Frame-Fragment
     # fuer gezielte Live-Reloads (turbo-frame src).
@@ -347,7 +345,6 @@ Rails.application.routes.draw do
   # #211: Dashboard-Unread-Liste hat pro Eintrag + pro Sektion einen
   # "Als gelesen markieren"-Button. Single-Comment via comment_id,
   # Bulk via comment_ids[].
-  resources :comment_reads, only: [:create]
 
   # /contacts → Personen/Orgs sind jetzt KIs, Liste lebt unter
   # /knowledge_items?type=person+organization. Alt-URLs werden umgeleitet.

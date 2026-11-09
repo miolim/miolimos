@@ -21,7 +21,10 @@ module Api
         # Pending-Trigger nach erfolgreichem Heartbeat zurücksetzen,
         # damit der nächste Tick nicht noch einmal als "manuell
         # angefordert" gilt.
-        current_actor.update!(inbox_run_requested_at: nil) if pending
+        # #2295: nur das GELESENE Flag löschen — kommt in diesen Millisekunden ein
+        # neuer Weckruf an, bliebe er sonst auf der Strecke (update! schrieb nil
+        # aus dem veralteten Objekt).
+        current_actor.weckruf_quittieren!(requested_at) if pending
 
         render json: {
           data: { actor_id: current_actor.id, last_seen_at: current_actor.last_seen_at },

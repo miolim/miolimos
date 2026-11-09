@@ -435,7 +435,7 @@ offsite
 # Aufgabe an, einmal je Fehlerserie. Ein Erfolg setzt die Serie zurueck.
 # Darf die Sicherung selbst nie stoppen: alles mit `|| true` bzw. Status 0.
 fehlerserie() {
-  local dir="${BACKUP_STATE_DIR:-/home/hans/.local/state/miolimos-backup}"
+  local dir="${BACKUP_STATE_DIR:-$HOME/.local/state/miolimos-backup}"
   local tage="$dir/fehlernaechte" gemeldet="$dir/gemeldet" n json
   mkdir -p "$dir" 2>/dev/null || return 0
   if [[ "$had_error" == "0" ]]; then rm -f "$tage" "$gemeldet"; return 0; fi

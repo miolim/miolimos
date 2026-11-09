@@ -49,12 +49,20 @@
         entscheidet der Regler — die ZEILE bleibt stehen, solange einer von
         beiden etwas zu tun hat. Vorher verschwand sie, sobald nichts mehr
         übrig war, und damit der einzige Weg zurück. %>
+    <%# #2290 R2 (Hans): „der Abstand nach oben größer als der Abstand nach
+        unten … bitte verkleinern. Außerdem die Zeile bitte gemeinsam mit der
+        Antworten-Titelzeile sticky machen." Gemessen: 12 px Innenabstand des
+        Bereichs + 8 px Knopf oben, unten nur 8 px. Jetzt: Zeile zieht den
+        Innenabstand ab (-mt-3), Knöpfe py-1, Zeile py-1 → oben = unten.
+        Klebend nur in der Hauptliste einer Aufgabe (kopf_klebt): direkt unter
+        der Titelzeile, die bei top-9 (36 px) klebt und 39 px hoch ist. %>
     <li data-antworten-nachruecken-target="kopf"
-        class="border-b border-slate-100 flex items-center gap-2 pr-1">
+        class="border-b border-slate-100 flex items-center gap-2 pr-1 -mt-3 py-1 bg-white
+               <%= 'sticky top-[calc(2.25rem+39px)] z-[9]' if local_assigns[:kopf_klebt] %>">
       <%= ui_button knopf,
             data: { antworten_nachruecken_target: "zaehler",
                     action: "click->antworten-nachruecken#alle" },
-            class: "flex-1 text-left flex items-center gap-2 py-2 px-1 text-xs text-slate-500 hover:bg-slate-50 rounded" do %>
+            class: "flex-1 text-left flex items-center gap-2 py-1 px-1 text-xs text-slate-500 hover:bg-slate-50 rounded" do %>
         <span class="inline-block text-slate-400"><%= icon "chevron_right" %></span>
         <%# Beim Nachrücken schreibt der Regler diesen Satz neu — mit der
             Zahl darin, nicht daneben. Server und Browser nehmen dafür
@@ -72,7 +80,7 @@
             hidden: true,
             data: { antworten_nachruecken_target: "einklappen",
                     action: "click->antworten-nachruecken#keine" },
-            class: "shrink-0 py-2 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
+            class: "shrink-0 py-1 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
         <%# Eigenes Feld für das Wort: Der Regler tauscht nur dieses aus,
             nicht den ganzen Knopf — und braucht dafür einen Anker, der
             nicht am Katalog-Markup von ui_button hängt. %>
@@ -83,7 +91,7 @@
       <%= ui_button :antworten_texte_anzeigen,
             data: { antworten_nachruecken_target: "texte",
                     action: "click->antworten-nachruecken#texte" },
-            class: "shrink-0 py-2 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
+            class: "shrink-0 py-1 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
         <%= t("js.antworten.texte_anzeigen") %>
       <% end %>
     </li>

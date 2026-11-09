@@ -66,4 +66,28 @@ class AntwortenTexte2290Test < ApplicationSystemTestCase
     kopf(task).find("[data-antworten-nachruecken-target='einklappen']", text: I18n.t("js.antworten.texte_einklappen")).click
     assert_equal %w[zu offen], zustand(task)
   end
+
+  # #2290 R2 (Hans): Abstand oben = unten, und die Zeile klebt mit der
+  # Antworten-Titelzeile (direkt darunter), auch nach dem Scrollen.
+  test "Zeile klebt unter der Titelzeile, Abstand oben gleich unten" do
+    task, antworten = aufgabe_mit(6)
+    antworten.each { |r| r.update_columns(body: (["#{r.body.strip} Fuelltext."] * 30).join("\n\n")) }
+    visit "/tasks?stack=task:#{task.id}"
+    assert_selector "#task_replies_list_#{task.id} [data-antworten-nachruecken-target='kopf']", wait: 10
+    lage = lambda do
+      page.evaluate_script(<<~JS)
+        (() => { const kopf = document.querySelector("#task_replies_list_#{task.id} [data-antworten-nachruecken-target='kopf']");
+          const hdr = document.querySelector("#task_replies_#{task.id} > div.sticky");
+          const text = kopf.querySelector("[data-antworten-nachruecken-target='beschriftung']").getBoundingClientRect();
+          const k = kopf.getBoundingClientRect(), h = hdr.getBoundingClientRect();
+          return [Math.round(k.top - h.bottom), Math.round(text.top - k.top), Math.round(k.bottom - text.bottom)] })()
+      JS
+    end
+    abstand, oben, unten = lage.call
+    assert_in_delta 0, abstand, 1
+    assert_in_delta oben, unten, 2, "Abstand oben (#{oben}) und unten (#{unten}) gleich"
+    page.execute_script(%{document.querySelector("#task_replies_#{task.id}").closest(".overflow-y-auto").scrollTop = 1500})
+    sleep 0.3
+    assert_in_delta 0, lage.call.first, 1, "nach dem Scrollen direkt unter der Titelzeile"
+  end
 end

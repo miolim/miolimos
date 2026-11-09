@@ -41,6 +41,7 @@
           replies: replies, nummern: nummern, gesamt: gesamt,
           schluessel: "task.#{task.id}.replies",
           knopf: :aeltere_antworten_klappen,
-          url: ->(reply) { task_reply_path(task, reply.uuid) } %>
+          url: ->(reply) { task_reply_path(task, reply.uuid) },
+          kopf_klebt: true %>
   <% end %>
 </turbo-frame>

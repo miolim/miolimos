@@ -1852,6 +1852,10 @@ en:
       einklappen: "collapse"
       einklappen_alle: "Collapse older replies"
       einklappen_titel: "Collapse older replies back into one group"
+      # #2290
+      texte_anzeigen: "Show texts"
+      texte_anzeigen_titel: "Expand the texts of all replies currently shown"
+      texte_einklappen: "Collapse texts"
     autosave:
       failed: "Not saved — please change the value again or reload the page."
     mail_compose:

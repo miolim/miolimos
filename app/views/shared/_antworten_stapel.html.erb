@@ -37,7 +37,9 @@
     data-antworten-nachruecken-anzahl-value="<%= aeltere.size %>"
     data-antworten-nachruecken-schluessel-value="<%= schluessel %>.offen"
     data-action="disclosure:toggled->antworten-nachruecken#geklappt">
-  <% if aeltere.any? %>
+  <%# #2290: Die Zeile ab ZWEI Antworten — sie trägt jetzt auch „Texte
+      anzeigen", und gerade in kurzen Gesprächen ist die vorletzte zu. %>
+  <% if replies.size >= 2 %>
     <%# #2153 R2 (Hans): „Es sollte aber dann weiterhin die Möglichkeit geben,
         ältere Antworten in einer Gruppe zusammen einzuklappen … Im Moment ist
         es so, dass das nicht mehr möglich ist, wenn man alle älteren
@@ -75,6 +77,14 @@
             nicht den ganzen Knopf — und braucht dafür einen Anker, der
             nicht am Katalog-Markup von ui_button hängt. %>
         <span data-wort><%= t("js.antworten.einklappen") %></span>
+      <% end %>
+      <%# #2290 (Hans): „Ältere Antworten (2) | einklappen | Texte anzeigen" —
+          klappt die Texte aller gerade sichtbaren Antworten auf. %>
+      <%= ui_button :antworten_texte_anzeigen,
+            data: { antworten_nachruecken_target: "texte",
+                    action: "click->antworten-nachruecken#texte" },
+            class: "shrink-0 py-2 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
+        <%= t("js.antworten.texte_anzeigen") %>
       <% end %>
     </li>
   <% end %>

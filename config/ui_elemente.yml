@@ -1151,6 +1151,9 @@ aeltere_antworten_klappen:
   label: tasks.older_replies_toggle
 antworten_wieder_einklappen:
   label: js.antworten.einklappen_titel
+# #2290: Texte aller sichtbaren Antworten aufklappen.
+antworten_texte_anzeigen:
+  label: js.antworten.texte_anzeigen_titel
 antwort_entwurf_sichern:
   label: tasks.reply_save_draft
 antwort_senden:

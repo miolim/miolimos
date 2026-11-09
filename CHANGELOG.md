@@ -51,6 +51,14 @@ release is cut, this section is renamed to the new version and a fresh
   knowledge-item reply path woke only mentioned agents, and publishing a draft
   reply on a knowledge item woke nobody.
 
+### Changed
+
+- The reply row "Older replies (2) · collapse" gained "Show texts" (#2290):
+  it expands the texts of all replies currently shown (and remembers that per
+  reply). "collapse" now also folds those texts back, apart from the last
+  reply. The row appears from two replies on, so short conversations get the
+  button too.
+
 ### Fixed
 
 - A topic card's agent tab no longer says "no agent is responsible" when the

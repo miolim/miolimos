@@ -1883,6 +1883,10 @@ de:
       einklappen: "einklappen"
       einklappen_alle: "Ältere Antworten einklappen"
       einklappen_titel: "Ältere Antworten wieder zu einer Gruppe einklappen"
+      # #2290
+      texte_anzeigen: "Texte anzeigen"
+      texte_anzeigen_titel: "Die Texte aller gerade sichtbaren Antworten aufklappen"
+      texte_einklappen: "Texte einklappen"
     autosave:
       failed: "Nicht gespeichert — bitte Wert erneut ändern oder Seite neu laden."
     mail_compose:

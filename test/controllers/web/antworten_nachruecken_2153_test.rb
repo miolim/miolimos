@@ -140,11 +140,17 @@ class AntwortenNachruecken2153Test < ActionDispatch::IntegrationTest
     assert_includes knopf, "data-wort"
   end
 
-  test "ohne aeltere Antworten gibt es keine Kopfzeile" do
+  # #2290 (Hans): Die Kopfzeile trägt jetzt auch „Texte anzeigen" — darum
+  # steht sie schon bei zwei Antworten (ohne ältere), erst bei einer nicht.
+  test "ohne aeltere Antworten: Kopfzeile ab zwei Antworten, mit Texte anzeigen" do
     @antworten.first(3).each(&:destroy!)
     body = liste
     assert_includes body, 'data-antworten-nachruecken-anzahl-value="0"'
-    assert_not_includes body, 'data-antworten-nachruecken-target="kopf"'
+    assert_includes body, 'data-antworten-nachruecken-target="kopf"'
+    assert_includes body, 'data-antworten-nachruecken-target="texte"'
+
+    @antworten.fourth.destroy!
+    assert_not_includes liste, 'data-antworten-nachruecken-target="kopf"'
   end
 
   # Dieselbe Anzeige gilt für Wissenseinträge; die Regel stand vorher in

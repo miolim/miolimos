@@ -17,6 +17,13 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Highlighting text in a reply no longer throws the task view back to the
+  top (#2282), and a reply arriving live no longer moves what you are
+  reading. Every reply change is broadcast by replacing the reply list with
+  an empty frame that reloads itself; while it was empty the scroll position
+  was cut down and never restored. An existing reply list is now reloaded in
+  place, and the reply card at the top of the view is held at the same spot
+  even if content above it changes height.
 - Typing a bullet (`- `) directly below a paragraph no longer turns the
   paragraph into a heading in the editor (#2279). The editor's parser treated
   the dash as a setext underline, while the rendered page shows a list (and

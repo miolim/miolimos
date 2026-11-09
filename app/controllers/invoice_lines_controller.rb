@@ -75,8 +75,13 @@ class InvoiceLinesController < ApplicationController
   # Task-Capability.
   def controller_resource_type = "Task"
 
+  # #2295 (Testaudit): Die Position wird über ihre RECHNUNG geprüft — sichtbar
+  # (sonst 404) und schreibbar (sonst 403). Vorher `InvoiceLine.find` ohne
+  # jede Prüfung: Ein Mitglied ohne Sicht auf die Rechnung konnte Positionen
+  # löschen (gemessen: 303, Position weg), die Zeiten wurden wieder abrechenbar.
   def set_line
     @line = InvoiceLine.find(params[:id])
+    ensure_visible!(@line.invoice, Invoice)
   end
 
   # Position-Blade + (falls im DOM) die Positionsliste der Rechnung ersetzen,

@@ -317,11 +317,56 @@ class KnowledgeItem < ApplicationRecord
   # stimmt die eigene Verknüpfung nicht mehr. Die Antworten-Liste zeigt ohnehin
   # alles unter dem Elternobjekt; die Einzelfrage muss dasselbe sagen. Deshalb
   # zählt zusätzlich der Weg nach oben bis zum Gesprächsanfang.
+  # #2295: Dieselbe Regel für die LISTEN (set_item, Lader, Suche): Antworten
+  # kommen nicht über ihre eigenen Themen in den Scope, sondern über eine
+  # sichtbare Gesprächswurzel — rekursiv, weil Nebenfäden geschachtelt sind
+  # (Antwort auf Antwort auf … Aufgabe). Eigene Antworten sieht der Autor immer.
+  def self.sichtbar_fuer(actor)
+    basis = super
+    return basis if actor.nil? || actor.visibility_exempt?
+    reply = item_types[:reply]
+    tasks = Task.visible_to(actor).select(:id).to_sql
+    kis   = basis.where.not(item_type: reply).select(:uuid).to_sql
+    faden = <<~SQL.squish
+      WITH RECURSIVE faden(uuid) AS (
+        SELECT k.uuid FROM knowledge_items k
+         WHERE k.item_type = #{reply.to_i}
+           AND ((k.parent_type = 'Task' AND k.parent_id_int IN (#{tasks}))
+             OR (k.parent_type = 'KnowledgeItem' AND k.parent_uuid IN (#{kis})))
+        UNION
+        SELECT k.uuid FROM knowledge_items k JOIN faden f ON k.parent_uuid = f.uuid
+         WHERE k.item_type = #{reply.to_i} AND k.parent_type = 'KnowledgeItem'
+      ) SELECT uuid FROM faden
+    SQL
+    where.not(item_type: reply).merge(basis)
+      .or(where(item_type: reply, creator_id: actor.id))
+      .or(where(item_type: reply).where("knowledge_items.uuid IN (#{faden})"))
+  end
+
+  # #2295 (Testaudit, gemessen): Die Momentaufnahme war ein Leck. Nach dem
+  # Umhängen der Aufgabe sah ein Mitglied des ALTEN Themas die Aufgabe nicht
+  # mehr (404), las aber den Nebenfaden ihrer Antwort (200) und schrieb hinein
+  # (302). Umgekehrt haben Agenten-Antworten aus der Schnittstelle gar keine
+  # Themen, und ein Mitglied bekam unter ihnen 403. Deshalb entscheidet für
+  # Antworten jetzt NUR die Gesprächswurzel (Aufgabe oder oberster
+  # Wissenseintrag); die eigenen Themen bleiben für die Listen.
   def visible_to?(actor)
-    return true if super
-    return false unless reply?
-    wurzel = parent
-    wurzel.respond_to?(:visible_to?) && wurzel.visible_to?(actor)
+    return super unless reply?
+    return true if actor&.visibility_exempt?
+    wurzel = faden_wurzel
+    return super unless wurzel.respond_to?(:visible_to?)   # Elternteil fehlt (verwaist)
+    wurzel.visible_to?(actor)
+  end
+
+  # #2295: Schreibrecht an einer Antwort = Schreibrecht an der Wurzel. Die
+  # eigene Antwort bleibt dem Autor (Bearbeiten/Löschen, siehe editable_by?).
+  def writable_by?(actor)
+    return super unless reply?
+    return true if actor.nil? || actor.visibility_exempt?
+    return true if creator_id == actor.id
+    wurzel = faden_wurzel
+    return super unless wurzel.respond_to?(:writable_by?)
+    wurzel.writable_by?(actor)
   end
 
   # #232/#564: Live-Updates fuer Antworten — Callbacks + Methoden liegen

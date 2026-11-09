@@ -35,22 +35,32 @@ module VisibleVia
               topic_column: topic_column, owner_columns: owner_columns }
       class_attribute :visibility_config, instance_writer: false, default: cfg
 
-      scope :visible_to, ->(actor) {
-        next all  if actor&.visibility_exempt?
-        next none if actor.nil?
-        visible_topics = Topic.visible_to(actor).select(:id)
-        conds = owner_columns.map { |col| where(col => actor.id) }
-        if join
-          conds << where(primary_key => join.constantize
-                           .where(topic_id: visible_topics).select(join_fk))
-        elsif topic_column
-          conds << where(topic_column => visible_topics)
-        end
-        conds.reduce { |a, b| a.or(b) } || none
-      }
+      # #2295: Der Scope ruft eine Klassenmethode, damit ein Modell die Regel
+      # ERWEITERN kann (KnowledgeItem: Antworten folgen ihrer Gesprächswurzel),
+      # statt sie zu kopieren.
+      scope :visible_to, ->(actor) { sichtbar_fuer(actor) }
 
       before_update  :enforce_visibility_write_guard
       before_destroy :enforce_visibility_write_guard
+    end
+  end
+
+  class_methods do
+    # Die Sichtbarkeitsregel als Relation: eigene Objekte (owner_columns) oder
+    # Objekte in einem sichtbaren Thema. Admins/Agenten sehen alles.
+    def sichtbar_fuer(actor)
+      return all  if actor&.visibility_exempt?
+      return none if actor.nil?
+      cfg = visibility_config
+      visible_topics = Topic.visible_to(actor).select(:id)
+      conds = cfg[:owner_columns].map { |col| where(col => actor.id) }
+      if cfg[:join]
+        conds << where(cfg[:primary_key] => cfg[:join].constantize
+                         .where(topic_id: visible_topics).select(cfg[:join_fk]))
+      elsif cfg[:topic_column]
+        conds << where(cfg[:topic_column] => visible_topics)
+      end
+      conds.reduce { |a, b| a.or(b) } || none
     end
   end
 

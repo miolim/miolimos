@@ -53,6 +53,11 @@ class NestedVisibility1675Test < ActionDispatch::IntegrationTest
   test "member liest nichts Fremdes ueber die Unter-Adressen" do
     login!(@mia)
     ["/tasks/#{@task.id}/replies",
+     # #2295: die Nebenfaden-Adressen aus #2278
+     "/tasks/#{@task.id}/replies/faden?anker=abcd1234",
+     "/tasks/#{@task.id}/replies?anker=abcd1234",
+     "/knowledge_items/#{@antwort.uuid}/replies/faden",
+     "/knowledge_items/#{@antwort.uuid}/replies",
      "/knowledge_items/#{@ki.uuid}/replies",
      "/knowledge_items/#{@ki.uuid}/history",
      "/knowledge_items/#{@ki.uuid}/backlinks"].each do |pfad|
@@ -76,6 +81,12 @@ class NestedVisibility1675Test < ActionDispatch::IntegrationTest
     [:post, "/knowledge_items/%{ki}/task_mentions", { task_id: "%{mias_task}" }],
     [:post, "/knowledge_items/%{ki}/mentions", { mentioned_uuid: "%{ki_eigen}" }],
     [:post, "/tasks/%{task}/comments",     { task_comment: { body: "Mia war hier" } }],
+    # #2295: Umsortieren, Abschnitte, Nebenfaden-Antwort (#2278)
+    [:patch, "/tasks/%{task}/replies/%{antwort}/verschieben", { ziel: "haupt" }],
+    [:patch, "/tasks/%{task}/replies/%{antwort}/abschnitt",   { titel: "gekapert" }],
+    [:post,  "/tasks/%{task}/replies/faden_befoerdern",       { eltern: "%{antwort}" }],
+    [:post,  "/tasks/%{task}/replies/faden_zurueckholen",     { eltern: "%{antwort}" }],
+    [:post,  "/knowledge_items/%{antwort}/replies",           { body: "Mia war hier" }],
     [:post, "/knowledge_items/%{ki}/ensure_anchor", { block_index: 0 }],
     [:post, "/knowledge_items/%{ki}/restore_version", { sha: "deadbeef" }],
     [:delete, "/tasks/%{task}/topics/%{geheim}", {}],
@@ -95,7 +106,7 @@ class NestedVisibility1675Test < ActionDispatch::IntegrationTest
                                   file_path: "x/mia-#{SecureRandom.hex(3)}.md", content_hash: "h",
                                   body: "x", creator: @mia, published_at: Time.current)
     werte = { task: @task.id, ki: @ki.uuid, mias_thema: @mias_thema.slug, mias_task: @mias_task.id,
-              ki_eigen: eigen.uuid, geheim: @geheim.slug }
+              ki_eigen: eigen.uuid, geheim: @geheim.slug, antwort: @antwort.uuid }
     login!(@mia)
     vorher = zaehlerstand
 

@@ -17,6 +17,11 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- A topic card's agent tab no longer says "no agent is responsible" when the
+  card is opened from a link, the recent list or a reload (#2284). That path
+  renders the card without the controller's loaders, so the agent bundle was
+  missing until the card was reloaded; the tab now computes it itself, with
+  the same function the controller uses.
 - Highlighting text in a reply no longer throws the task view back to the
   top (#2282), and a reply arriving live no longer moves what you are
   reading. Every reply change is broadcast by replacing the reply list with

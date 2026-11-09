@@ -8,7 +8,12 @@
     die Zahl, damit die Beschränkung sichtbar ist und nicht wie ein Verlust
     aussieht.
 
-    @agent_buendel füllt TopicsController (show/list_card/card). %>
+    @agent_buendel füllt TopicsController (show/list_card/card).
+    #2284 (Hans): Der Seitenaufruf mit ?stack=list:topic:<slug>:agent rendert
+    dieses Partial OHNE Controller-Lader — dann war @agent_buendel nil und hier
+    stand „kein Agent zuständig", bis man die Card neu lud. Darum hier selbst
+    nachrechnen, mit derselben Funktion wie der Lader. %>
+<% @agent_buendel ||= AgentBuendel.fuer_thema(topic, betrachter: current_actor) %>
 <% if @agent_buendel.nil? %>
   <p class="text-sm text-slate-500 px-1"><%= t("topics.agent_tab.kein_agent") %></p>
 <% else %>

@@ -110,4 +110,22 @@ class ThemaAgentReiter1920Test < ActionDispatch::IntegrationTest
     assert_match(/tab=agent"[\s\S]{0,400}?>\s*2\s*</, @response.body,
                  "der Zähler muss 2 sein, nicht 3")
   end
+
+  # #2284 (Hans): Beim Aufrufen der Topic-Card stand im Agenten-Reiter erst
+  # „kein Agent zuständig", nach „Karte neu laden" der Inhalt. Der Seitenaufruf
+  # mit ?stack= rendert die Card OHNE Controller-Lader (BladeStackLoader) —
+  # @agent_buendel war nil. Beide Wege müssen dasselbe zeigen.
+  test "Seitenaufruf mit ?stack= zeigt im Agenten-Reiter dasselbe wie list_card" do
+    @thema.update!(default_agent: @agent)
+    aufgabe = Task.create!(title: "Agentenaufgabe", creator: @hans,
+                           assignee: @agent, status: "open")
+    TaskTopic.create!(task: aufgabe, topic: @thema, position: 1)
+
+    get "/dashboard", params: { stack: "list:topic:#{@thema.slug}:agent" }
+    assert_response :success
+    assert_not_includes @response.body, I18n.t("topics.agent_tab.kein_agent")
+    assert_includes @response.body, "Agentenaufgabe"
+    assert_match(/request_inbox_run/, @response.body)
+  end
 end
+

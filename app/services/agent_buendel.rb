@@ -34,6 +34,13 @@ class AgentBuendel
       baue([ agent ], betrachter: betrachter, thema: thema).first
     end
 
+    # #2284: Der Agenten-Reiter eines Themas — EINE Stelle für den Controller-
+    # Lader (list_card/show) UND den Fallback im Partial, den der Stapel-
+    # Wiederaufbau (?stack=list:topic:<slug>:agent) ohne Lader rendert.
+    def fuer_thema(thema, betrachter:)
+      fuer_agenten(thema.default_agent, betrachter: betrachter, thema: thema)
+    end
+
     private
 
     def baue(agenten, betrachter:, thema:)

@@ -29,9 +29,7 @@ module TopicListLoading
   # Dashboard, auf dieses Thema gefiltert. Dieselbe Rechnung (AgentBuendel),
   # nur fuer EINEN Agenten.
   def load_topic_agent_bundle
-    @agent_buendel = AgentBuendel.fuer_agenten(@topic.default_agent,
-                                               betrachter: current_actor,
-                                               thema: @topic)
+    @agent_buendel = AgentBuendel.fuer_thema(@topic, betrachter: current_actor)
   end
 
   # #148: Wartepunkte im Topic-Tab — gleiche Filter/Sort-Konventionen

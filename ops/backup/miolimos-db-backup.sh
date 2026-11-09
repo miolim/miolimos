@@ -325,11 +325,15 @@ offsite() {
   source "$CONF"
   : "${RCLONE_CONFIG:=/home/hans/.config/rclone/rclone.conf}"
   export RCLONE_CONFIG
-  if [[ ! -x "$RCLONE" ]]; then echo "[$(stamp)] offsite: rclone fehlt — uebersprungen" >>"$LOG"; return 0; fi
+  # #2295: Ist die Aussenkopie KONFIGURIERT (Konfigdatei da), aber nicht
+  # ausfuehrbar, ist das ein Fehler, kein Ueberspringen. Vorher ging in diesen
+  # drei Faellen der Erfolgs-Ping raus — wochenlang keine Aussenkopie, die
+  # Ueberwachung gruen.
+  if [[ ! -x "$RCLONE" ]]; then echo "[$(stamp)] offsite FEHLT: rclone nicht ausfuehrbar ($RCLONE)" >>"$LOG"; had_error=1; return 0; fi
   if [[ -z "${BACKUP_PASSPHRASE_FILE:-}" || ! -f "${BACKUP_PASSPHRASE_FILE:-/nonexistent}" ]]; then
-    echo "[$(stamp)] offsite: Passphrase-Datei fehlt — uebersprungen" >>"$LOG"; return 0
+    echo "[$(stamp)] offsite FEHLT: Passphrase-Datei (${BACKUP_PASSPHRASE_FILE:-nicht gesetzt})" >>"$LOG"; had_error=1; return 0
   fi
-  if [[ -z "${RCLONE_REMOTES:-}" ]]; then echo "[$(stamp)] offsite: RCLONE_REMOTES leer — uebersprungen" >>"$LOG"; return 0; fi
+  if [[ -z "${RCLONE_REMOTES:-}" ]]; then echo "[$(stamp)] offsite FEHLT: RCLONE_REMOTES leer" >>"$LOG"; had_error=1; return 0; fi
 
   local enc_files=() enc src sigtar
   # 0) Datenverzeichnisse einpacken (#1076). Bewusst NUR off-site: die

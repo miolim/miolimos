@@ -282,6 +282,31 @@ pruefe "Fehler bleibt ein Fehler"         'grep -q "backup done (errors=1)" "'"$
 lauf13 ""
 pruefe "Erfolg setzt die Serie zurueck"   '[ ! -e "$st13/fehlernaechte" ] && [ ! -e "$st13/gemeldet" ]'
 
+echo "Fall 14: konfigurierte Aussenkopie, die nicht laufen kann, ist ein Fehler (#2295)"
+# Vorher: rclone/Passphrase/Remotes fehlen -> "uebersprungen", errors=0, Erfolgs-Ping.
+d14="$tmp/fehlt"; l14="$tmp/fehlt.log"; mkdir -p "$d14"
+cat > "$tmp/offsite14.conf" <<CONF
+RCLONE_REMOTES="testremote:eimer"
+BACKUP_PASSPHRASE_FILE=$tmp/gibt-es-nicht
+CONF
+export RCLONE_SPY="$tmp/hochgeladen14.txt"; : > "$RCLONE_SPY"
+unset RCLONE_DELETE_SPY
+BACKUP_DIR="$d14" LOG="$l14" CONF="$tmp/offsite14.conf" RCLONE="$tmp/bin/rclone" \
+  SIGNING_DIR="$tmp/gibtsnicht" BACKUP_DATA_DIRS="testinstanz|$tmp/daten" \
+  PATH="$tmp/bin:$PATH" bash "$target"
+pruefe "Passphrase-Datei fehlt wird benannt" 'grep -q "offsite FEHLT: Passphrase-Datei" "'"$l14"'"'
+pruefe "und zaehlt als Fehler"               'grep -q "backup done (errors=1)" "'"$l14"'"'
+pruefe "nichts wurde hochgeladen"            '[ ! -s "$RCLONE_SPY" ]'
+cat > "$tmp/offsite14b.conf" <<CONF
+RCLONE_REMOTES=""
+BACKUP_PASSPHRASE_FILE=$tmp/pass
+CONF
+l14b="$tmp/fehlt-b.log"
+BACKUP_DIR="$d14" LOG="$l14b" CONF="$tmp/offsite14b.conf" RCLONE="$tmp/bin/rclone" \
+  SIGNING_DIR="$tmp/gibtsnicht" BACKUP_DATA_DIRS="testinstanz|$tmp/daten" \
+  PATH="$tmp/bin:$PATH" bash "$target"
+pruefe "leere Remotes zaehlen als Fehler"    'grep -q "offsite FEHLT: RCLONE_REMOTES" "'"$l14b"'" && grep -q "backup done (errors=1)" "'"$l14b"'"'
+
 echo
 if [[ $failures -eq 0 ]]; then
   echo "alle Pruefungen gruen"

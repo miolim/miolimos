@@ -666,6 +666,20 @@ nebenfaden_klappen:
 nebenfaden_verwerfen:
   icon: x
   label: shared.reply.nebenfaden_verwerfen
+# #2278 Stufe 2: Gespräch umsortieren.
+antwort_umsortieren:
+  icon: arrow_up_down
+  label: shared.reply.umsortieren
+nebenfaden_befoerdern:
+  icon: external_link
+  label: shared.reply.nebenfaden_befoerdern
+nebenfaden_zurueckholen:
+  icon: arrow_left
+  label: shared.reply.nebenfaden_zurueckholen
+antwort_verschieben:
+  label: shared.reply.umbau.verschieben
+abschnitt_speichern:
+  label: actions.save
 
 # ── Schnellanlage, Stapel-Auswahl, Kartenrücken (#1672 Etappe 8) ─────────
 # Fünf Anlege-Knöpfe, fünf Kennungen: Sie heißen alle „Anlegen", legen aber

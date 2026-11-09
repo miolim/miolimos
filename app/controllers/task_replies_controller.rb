@@ -140,7 +140,55 @@ class TaskRepliesController < ApplicationController
     end
   end
 
+  # ── #2278 Stufe 2: Gespräch umsortieren ───────────────────────────────────
+  # Antworten JSON; der Browser lädt danach die Card neu (gespraech_umbau_
+  # controller). Recht: update an der Aufgabe (controller_action_to_capability).
+
+  # PATCH /tasks/:task_id/replies/:id/verschieben  ziel=haupt|<uuid>, folgende=1
+  def verschieben
+    antwort = KnowledgeItem.replies.find_by!(uuid: params[:id])
+    ziel = params[:ziel].to_s == "haupt" ? GespraechUmbau::HAUPTSTROM : KnowledgeItem.replies.find_by!(uuid: params[:ziel].to_s)
+    bewegt = umbau.verschieben!(antwort, ziel: ziel, folgende: ActiveModel::Type::Boolean.new.cast(params[:folgende]))
+    render json: { ok: true, verschoben: bewegt.size }
+  rescue GespraechUmbau::Fehler => e
+    render json: { error: e.message }, status: :unprocessable_content
+  end
+
+  # POST /tasks/:task_id/replies/faden_zurueckholen  eltern=task|<uuid>, anker
+  def faden_zurueckholen
+    bewegt = umbau.zurueckholen!(faden_eltern, params[:anker].presence)
+    render json: { ok: true, verschoben: bewegt.size }
+  rescue GespraechUmbau::Fehler => e
+    render json: { error: e.message }, status: :unprocessable_content
+  end
+
+  # POST /tasks/:task_id/replies/faden_befoerdern  eltern=task|<uuid>, anker, titel
+  def faden_befoerdern
+    neu = umbau.befoerdern!(faden_eltern, params[:anker].presence, titel: params[:titel])
+    render json: { ok: true, task_id: neu.id }
+  rescue GespraechUmbau::Fehler => e
+    render json: { error: e.message }, status: :unprocessable_content
+  end
+
+  # ── #2278 Stufe 3: Abschnitte ─────────────────────────────────────────────
+  # PATCH /tasks/:task_id/replies/:id/abschnitt  titel (leer = Abschnitt weg)
+  def abschnitt
+    antwort = KnowledgeItem.replies.find_by!(uuid: params[:id])
+    unless antwort.faden_aufgabe&.id == @parent_task.id
+      render json: { error: "Antwort gehört nicht zu dieser Aufgabe" }, status: :unprocessable_content
+      return
+    end
+    antwort.update!(abschnitt_titel: params[:titel].to_s.squish.presence)
+    render json: { ok: true, titel: antwort.abschnitt_titel }
+  end
+
   private
+
+  def umbau = GespraechUmbau.new(@parent_task, actor: current_actor)
+
+  def faden_eltern
+    params[:eltern].to_s == "task" ? @parent_task : KnowledgeItem.replies.find_by!(uuid: params[:eltern].to_s)
+  end
 
   # #2278 R3: Was nach einer Antwort-Aktion neu gezeichnet wird — der Antworten-
   # Bereich (Hauptstrom) bzw. der Stellen-Faden, dazu der Spine.

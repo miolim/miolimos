@@ -16,6 +16,8 @@
           replies: replies, nummern: nummern, gesamt: replies.size,
           schluessel: "stelle.#{schluessel}.replies",
           knopf: :aeltere_antworten_klappen,
-          url: stellen_antwort_pfad(eltern) %>
+          url: stellen_antwort_pfad(eltern),
+          # #2278 Stufe 2: auch Antworten an einer Stelle lassen sich umsortieren.
+          karten_locals: { umbau_task_id: (eltern.is_a?(Task) ? eltern.id : eltern.faden_aufgabe&.id) } %>
   <% end %>
 </turbo-frame>

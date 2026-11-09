@@ -7,7 +7,10 @@
     Der Zähler trägt die id, die der Live-Broadcast einer Antwort an dieser
     Antwort aktualisiert (knowledge_replies_count_<uuid>, ReplyBroadcasts).
     Locals: reply, zahl %>
-<div data-controller="disclosure"
+<% task_id = local_assigns[:task_id] %>
+<div data-controller="disclosure<%= ' gespraech-umbau' if task_id %>"
+     data-gespraech-umbau-task-value="<%= task_id %>"
+     data-gespraech-umbau-eltern-value="<%= reply.uuid %>"
      data-disclosure-storage-key-value="nebenfaden.<%= reply.uuid %>"
      data-nebenfaden-target="zeile"
      class="mt-1 <%= 'hidden' if zahl.zero? %>">
@@ -26,6 +29,16 @@
       Eingabefeld (gespeichert ist nichts) — „Verwerfen" blendet sie wieder
       aus und löscht den ungesendeten Text. Hat der Faden schon Antworten,
       gibt es den Knopf nicht; die löscht man einzeln (auch Entwürfe). %>
+  <%# #2278 Stufe 2: Faden als eigene Aufgabe auslagern oder in den Hauptstrom
+      holen — nur wenn er Antworten hat und zu einer Aufgabe gehört. %>
+  <% if task_id && zahl.positive? %>
+    <%= ui_button :nebenfaden_befoerdern,
+          data: { action: "click->gespraech-umbau#befoerdern" },
+          class: "p-0.5 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-100 bg-transparent border-0 cursor-pointer [&_svg]:w-3 [&_svg]:h-3" %>
+    <%= ui_button :nebenfaden_zurueckholen,
+          data: { action: "click->gespraech-umbau#zurueckholen" },
+          class: "p-0.5 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-100 bg-transparent border-0 cursor-pointer [&_svg]:w-3 [&_svg]:h-3" %>
+  <% end %>
   <% if zahl.zero? %>
     <%= ui_button :nebenfaden_verwerfen,
           data: { action: "click->nebenfaden#verwerfen", nebenfaden_target: "verwerfen" },

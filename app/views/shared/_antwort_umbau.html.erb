@@ -1,0 +1,34 @@
+<%# #2278 Stufe 2/3 (Hans: „OK, dann bitte Stufe 2 und 3 ergänzen."): Antwort
+    umsortieren und Abschnitt setzen — ein kleines Feld in der Karte, das der
+    Knopf „Umsortieren" im Kopf aufklappt. Die Ziel-Liste (Hauptstrom-Antworten
+    dieser Aufgabe) füllt gespraech_umbau_controller beim Öffnen aus der Seite,
+    damit nicht jede Karte eine lange Auswahl mitbringt.
+    Locals: reply, task_id, im_haupt %>
+<div data-gespraech-umbau-target="feld" hidden
+     class="mt-1 mb-1 ml-[18px] p-2 rounded border border-slate-200 bg-slate-50 text-xs space-y-2">
+  <div class="flex flex-wrap items-center gap-2">
+    <label class="text-slate-500"><%= t("shared.reply.umbau.ziel") %></label>
+    <select data-gespraech-umbau-target="ziel" class="text-xs rounded border border-slate-200 px-1 py-0.5 max-w-[22rem]">
+      <% unless im_haupt %>
+        <option value="haupt"><%= t("shared.reply.umbau.hauptstrom") %></option>
+      <% end %>
+    </select>
+    <% if im_haupt %>
+      <label class="flex items-center gap-1 text-slate-600">
+        <input type="checkbox" data-gespraech-umbau-target="folgende"> <%= t("shared.reply.umbau.folgende") %>
+      </label>
+    <% end %>
+    <%= ui_button :antwort_verschieben,
+          data: { action: "gespraech-umbau#verschieben" },
+          class: "px-2 py-0.5 rounded bg-slate-700 text-white hover:bg-slate-800 cursor-pointer border-0" %>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <label class="text-slate-500"><%= t("shared.reply.umbau.abschnitt") %></label>
+    <input type="text" data-gespraech-umbau-target="abschnitt" value="<%= reply.abschnitt_titel %>"
+           placeholder="<%= t("shared.reply.umbau.abschnitt_platzhalter") %>"
+           class="flex-1 min-w-[10rem] text-xs rounded border border-slate-200 px-1 py-0.5">
+    <%= ui_button :abschnitt_speichern,
+          data: { action: "gespraech-umbau#abschnittSpeichern" },
+          class: "px-2 py-0.5 rounded bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer border-0" %>
+  </div>
+</div>

@@ -18,6 +18,12 @@
   # #2278: Nebenfaden-Zählung (nil = diese Liste kennt keine Nebenfäden).
   nebenfaden_zahl = local_assigns[:nebenfaden_zahl]
   nebenfaden_an   = !nebenfaden_zahl.nil? && !is_draft
+  # #2278 Stufe 2/3: Umsortieren und Abschnitte — nur im Gespräch einer
+  # Aufgabe. Die Liste reicht die Aufgabe durch (umbau_task_id); eine Antwort
+  # direkt an der Aufgabe kennt sie selbst.
+  umbau_task_id = local_assigns[:umbau_task_id] || (reply.parent_type == "Task" ? reply.parent_id_int : nil)
+  umbau_an      = umbau_task_id.present? && !is_draft
+  im_haupt      = reply.parent_type == "Task" && reply.bezug_anker.blank?
   body_text  = reply.body.to_s
   word_count = body_text.scan(/[\p{L}\p{N}]+/).size
   # #396 (Hans, 2026-05-28): Absolute URL zur Reply fuer Copy-Link.
@@ -42,7 +48,12 @@
     deshalb nicht. %>
 <li id="reply_<%= reply.uuid %>"
     <%= "hidden" if local_assigns.fetch(:versteckt, false) %>
-    data-controller="disclosure<%= ' description-toggle' if editable %><%= ' nebenfaden' if nebenfaden_an %>"
+    data-controller="disclosure<%= ' description-toggle' if editable %><%= ' nebenfaden' if nebenfaden_an %><%= ' gespraech-umbau' if umbau_an %>"
+    <% if umbau_an %>
+      data-gespraech-umbau-task-value="<%= umbau_task_id %>"
+      data-gespraech-umbau-uuid-value="<%= reply.uuid %>"
+      data-gespraech-umbau-haupt-value="<%= im_haupt %>"
+    <% end %>
     <%# #232 (Hans, 2026-06-01): Body-Aufklappzustand persistieren, damit ein
         gezielter Reply-Live-Reload (Frame-Navigation) eine aufgeklappte
         Antwort nicht wieder einklappt. %>
@@ -57,6 +68,13 @@
     <% end %>
   </div>
   <div class="flex-1 min-w-0">
+    <%# #2278 Stufe 3: Hier beginnt ein neuer Abschnitt des Gesprächs. %>
+    <% if reply.abschnitt_titel.present? %>
+      <div data-abschnitt="<%= reply.abschnitt_titel %>"
+           class="-mt-1 mb-1 text-[11px] uppercase tracking-wider font-semibold text-amber-800 border-b border-amber-200 pb-0.5">
+        § <%= reply.abschnitt_titel %>
+      </div>
+    <% end %>
     <div class="flex items-center gap-2 text-xs text-slate-500">
       <%= ui_button :antwort_klappen,
             data: { action: "click->disclosure#toggle" },
@@ -77,6 +95,11 @@
       <span class="ml-auto flex items-center gap-1 [&_svg]:w-3.5 [&_svg]:h-3.5">
         <%# #2278: Nebenfrage zu dieser Antwort stellen — klappt die Antwort
             und ihren Nebenfaden auf und setzt den Cursor ins Eingabefeld. %>
+        <% if umbau_an %>
+          <%= ui_button :antwort_umsortieren,
+                data: { action: "click->gespraech-umbau#umschalten" },
+                class: "p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 bg-transparent border-0 cursor-pointer" %>
+        <% end %>
         <% if nebenfaden_an %>
           <%= ui_button :nebenfrage_stellen,
                 data: { action: "click->disclosure#expand click->nebenfaden#oeffnen" },
@@ -131,6 +154,9 @@
         <span title="<%= t("shared.reply.nebenfaden_title", count: nebenfaden_zahl) %>">· ↳ <%= nebenfaden_zahl %></span>
       <% end %>
     </div>
+    <% if umbau_an %>
+      <%= render "shared/antwort_umbau", reply: reply, task_id: umbau_task_id, im_haupt: im_haupt %>
+    <% end %>
     <div data-disclosure-target="content" class="<%= 'hidden' if collapsed_default %>">
       <%# Preview-Mode: gerenderter Body.
           #465/#466 (Hans, 2026-06-02): paragraph-actions auch in Antworten —
@@ -213,7 +239,7 @@
       <%# #2278: Nebenfaden — Antworten auf DIESE Antwort, als eine Zeile, die
           aufklappt. Nur wo die Liste die Zählung mitgibt (Antwortlisten). %>
       <% if nebenfaden_an %>
-        <%= render "shared/nebenfaden_zeile", reply: reply, zahl: nebenfaden_zahl %>
+        <%= render "shared/nebenfaden_zeile", reply: reply, zahl: nebenfaden_zahl, task_id: umbau_task_id %>
       <% end %>
     </div>
   </div>

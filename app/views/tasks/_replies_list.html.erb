@@ -21,6 +21,20 @@
   <%# Die Anzahl steht IM Frame: beim Nachladen ersetzt Turbo nur den Inhalt,
       Attribute am Frame selbst blieben auf dem alten Stand. %>
   <span hidden data-replies-count="<%= replies.size %>"></span>
+  <%# #2278 Stufe 3: Gliederung — die Abschnitte des Gesprächs zum Springen.
+      Im Frame, damit sie mit jedem Live-Nachladen aktuell bleibt. %>
+  <% abschnitte = replies.select { |r| r.abschnitt_titel.present? } %>
+  <% if abschnitte.any? %>
+    <nav data-controller="abschnitte" aria-label="<%= t("shared.reply.umbau.gliederung") %>"
+         class="flex flex-wrap items-center gap-1 mb-2 text-[11px]">
+      <span class="text-slate-400 uppercase tracking-wider"><%= t("shared.reply.umbau.gliederung") %></span>
+      <% abschnitte.each do |r| %>
+        <a href="#reply_<%= r.uuid %>"
+           data-action="abschnitte#springen" data-abschnitte-ziel-param="reply_<%= r.uuid %>"
+           class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 no-underline hover:bg-amber-100">§ <%= r.abschnitt_titel %></a>
+      <% end %>
+    </nav>
+  <% end %>
   <% if replies.any? %>
     <%= render "shared/antworten_stapel",
           id: "task_replies_list_#{task.id}",

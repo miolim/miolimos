@@ -7,8 +7,12 @@
 <%
   offen      = local_assigns.fetch(:offen, false)
   schluessel = stellen_faden_schluessel(eltern, anker)
+  task_id    = eltern.is_a?(Task) ? eltern.id : eltern.faden_aufgabe&.id
 %>
-<div data-controller="disclosure nebenfaden"
+<div data-controller="disclosure nebenfaden<%= ' gespraech-umbau' if task_id %>"
+     data-gespraech-umbau-task-value="<%= task_id %>"
+     data-gespraech-umbau-eltern-value="<%= eltern.is_a?(Task) ? 'task' : eltern.uuid %>"
+     data-gespraech-umbau-anker-value="<%= anker %>"
      data-disclosure-storage-key-value="stelle.<%= schluessel %>"
      <%= "data-disclosure-expanded-value=true" if offen %>
      data-nebenfaden-target="zeile"
@@ -29,6 +33,16 @@
       </span>
       <span><%= t("shared.reply.stellen_faden") %></span>
       <span id="stelle_zahl_<%= schluessel %>" class="text-slate-400"><%= "· #{zahl}" if zahl.positive? %></span>
+    <% end %>
+    <%# #2278 Stufe 2: Faden als eigene Aufgabe auslagern oder in den Hauptstrom
+        holen — nur wenn er Antworten hat und zu einer Aufgabe gehört. %>
+    <% if task_id && zahl.positive? %>
+      <%= ui_button :nebenfaden_befoerdern,
+            data: { action: "click->gespraech-umbau#befoerdern" },
+            class: "p-0.5 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-100 bg-transparent border-0 cursor-pointer [&_svg]:w-3 [&_svg]:h-3" %>
+      <%= ui_button :nebenfaden_zurueckholen,
+            data: { action: "click->gespraech-umbau#zurueckholen" },
+            class: "p-0.5 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-100 bg-transparent border-0 cursor-pointer [&_svg]:w-3 [&_svg]:h-3" %>
     <% end %>
     <% if zahl.zero? %>
       <%= ui_button :nebenfaden_verwerfen,

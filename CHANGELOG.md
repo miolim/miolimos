@@ -27,6 +27,13 @@ release is cut, this section is renamed to the new version and a fresh
   the highlight). Such replies carry `bezug_anker` and stay out of the main
   stream; the API takes `an_stelle` (with `in_reply_to` for a passage inside a
   reply) and returns it on every comment.
+- Conversations can be rearranged afterwards (#2278 stage 2): "Rearrange" on
+  a reply moves it — optionally with all following replies — into another
+  reply's side thread or back into the main stream; a side thread (on a reply
+  or a passage) can be moved out into a task of its own (a subtask; its
+  replies move along and a pointer stays behind) or brought into the main
+  stream. Stage 3: a reply can start a section ("§ heading"); the replies
+  area shows the sections as an outline to jump to.
 - Live updates for replies in side threads now reach the open task: they were
   sent only to the parent reply's stream, which the task card does not
   subscribe to, so other open windows did not see them. The content loads only when expanded, so long tasks do not carry an

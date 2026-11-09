@@ -318,7 +318,16 @@ Rails.application.routes.draw do
     # fuer gezielte Live-Reloads (turbo-frame src).
     resources :replies, only: [:index, :create, :update, :destroy], controller: "task_replies", param: :id do
       # #2278 R3: Stellen-Faden in der Aufgabenbeschreibung (lazy nachgeladen).
-      collection { get :faden }
+      # #2278 Stufe 2/3: Gespräch umsortieren, Abschnitte.
+      collection do
+        get  :faden
+        post :faden_zurueckholen
+        post :faden_befoerdern
+      end
+      member do
+        patch :verschieben
+        patch :abschnitt
+      end
     end
     resources :attachments, only: [:create, :show, :destroy], controller: "task_attachments"
   end

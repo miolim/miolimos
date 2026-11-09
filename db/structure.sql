@@ -1453,7 +1453,8 @@ CREATE TABLE public.knowledge_items (
     academic_title character varying,
     logo_uuid character varying,
     birth_name character varying,
-    bezug_anker character varying
+    bezug_anker character varying,
+    abschnitt_titel character varying
 );
 
 
@@ -6629,6 +6630,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261109180000'),
 ('20261109160000'),
 ('20261023093000'),
 ('20261020084500'),

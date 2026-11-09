@@ -1934,6 +1934,13 @@ en:
       task_done: "Task done / not done"
       indent: "Indent / outdent line (in text field)"
       this_help: "This help"
+    # #2278 stage 2: rearrange a conversation (gespraech_umbau_controller)
+    gespraech:
+      befoerdern_titel: "Title of the new task (empty = first line of the side thread):"
+      zurueckholen_frage: "Bring all replies of this side thread into the main stream?"
+      ziel_waehlen: "— choose a target —"
+      nebenfaden_von: "Side thread of"
+      fehlgeschlagen: "Rearranging failed."
     paragraph:
       highlight_paragraph: "Highlight paragraph %{color}"
       highlight_remove: "Remove highlight"
@@ -2918,6 +2925,18 @@ en:
       nebenfaden_verwerfen: "Discard empty side thread"
       stellen_faden: "Side thread on this passage"
       zur_stelle: "Jump to the highlighted passage"
+      # #2278 stage 2/3
+      umsortieren: "Rearrange: move or start a section"
+      nebenfaden_befoerdern: "Move this side thread out into a task of its own"
+      nebenfaden_zurueckholen: "Bring this side thread into the main stream"
+      umbau:
+        ziel: "Move to"
+        hauptstrom: "Main stream"
+        folgende: "with all following"
+        verschieben: "Move"
+        abschnitt: "Section from here"
+        abschnitt_platzhalter: "Heading (empty = no section)"
+        gliederung: "Sections"
       nebenfaden_title:
         one: "%{count} reply in the side thread"
         other: "%{count} replies in the side thread"

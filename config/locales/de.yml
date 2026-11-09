@@ -1965,6 +1965,13 @@ de:
       task_done: "Aufgabe erledigt / nicht erledigt"
       indent: "Zeile ein- / ausrücken (im Textfeld)"
       this_help: "Diese Hilfe"
+    # #2278 Stufe 2: Gespräch umsortieren (gespraech_umbau_controller)
+    gespraech:
+      befoerdern_titel: "Titel der neuen Aufgabe (leer = erste Zeile des Nebenfadens):"
+      zurueckholen_frage: "Alle Antworten dieses Nebenfadens in den Hauptstrom holen?"
+      ziel_waehlen: "— Ziel wählen —"
+      nebenfaden_von: "Nebenfaden von"
+      fehlgeschlagen: "Umsortieren ist fehlgeschlagen."
     paragraph:
       highlight_paragraph: "Absatz %{color} hervorheben"
       highlight_remove: "Hervorhebung entfernen"
@@ -2960,6 +2967,18 @@ de:
       nebenfaden_verwerfen: "Leeren Nebenfaden verwerfen"
       stellen_faden: "Nebenfaden zu dieser Stelle"
       zur_stelle: "Zur markierten Stelle springen"
+      # #2278 Stufe 2/3
+      umsortieren: "Umsortieren: verschieben oder Abschnitt beginnen"
+      nebenfaden_befoerdern: "Diesen Nebenfaden als eigene Aufgabe auslagern"
+      nebenfaden_zurueckholen: "Diesen Nebenfaden in den Hauptstrom holen"
+      umbau:
+        ziel: "Verschieben nach"
+        hauptstrom: "Hauptstrom"
+        folgende: "mit allen folgenden"
+        verschieben: "Verschieben"
+        abschnitt: "Abschnitt ab hier"
+        abschnitt_platzhalter: "Überschrift (leer = kein Abschnitt)"
+        gliederung: "Abschnitte"
       nebenfaden_title:
         one: "%{count} Antwort im Nebenfaden"
         other: "%{count} Antworten im Nebenfaden"

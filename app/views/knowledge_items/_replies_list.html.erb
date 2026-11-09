@@ -46,6 +46,8 @@
           replies: replies, nummern: nummern, gesamt: gesamt,
           schluessel: "ki.#{item.uuid}.replies",
           knopf: :ki_aeltere_antworten_klappen,
-          url: ->(reply) { knowledge_item_reply_path(item.uuid, reply.uuid) } %>
+          url: ->(reply) { knowledge_item_reply_path(item.uuid, reply.uuid) },
+          # #2278 Stufe 2: im Nebenfaden einer Aufgaben-Antwort umsortierbar.
+          karten_locals: { umbau_task_id: (item.reply? ? item.faden_aufgabe&.id : nil) } %>
   <% end %>
 </turbo-frame>

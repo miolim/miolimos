@@ -53,6 +53,13 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Changed
 
+- Creating, editing and deleting a reply is one concern (`AntwortAktionen`)
+  for tasks and knowledge items instead of two near-identical controllers
+  (#2295); a reply must belong to the parent in the URL. The legacy
+  `TaskComment` web path (route, controller, views, read markers) is removed —
+  it had been replaced by replies since #384 but was still reachable and woke
+  nobody; the model and its archived rows stay. The paragraph menu's "refresh
+  card and keep scroll" block exists once instead of five times.
 - The reply row "Older replies (2) · collapse" gained "Show texts" (#2290):
   it expands the texts of all replies currently shown (and remembers that per
   reply). "collapse" now also folds those texts back, apart from the last
@@ -61,6 +68,43 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Test audit #2295 (the fourth pass, after #801, #1055 and #1675): findings
+  verified by probe before fixing.
+  - Invoice positions were loaded without looking at their invoice: a member
+    with no access to the invoice could delete a position (the booked hours
+    became billable again). Every position action now goes through the
+    visible, writable invoice.
+  - Replies carried their visibility as a snapshot of the topics their task
+    had when they were written. After the task moved to another topic, a
+    member of the old topic could still read a reply's side thread and post
+    into it; conversely, agent replies from the API carry no topics, so
+    members got 403 when answering under them. Reply visibility and write
+    permission now come from the conversation root only (including the
+    class-level scope, via a recursive query); the seven #2278 endpoints are
+    covered by the isolation tests.
+  - Deleting a reply orphaned its side thread (the children pointed at a uuid
+    that no longer existed) and left its file behind, so the next indexer run
+    recreated the deleted reply. Children now take the deleted reply's place,
+    the file is removed, the indexer never creates a reply from a file, and
+    destroying a task takes the whole conversation tree with it.
+  - Rearranging a conversation is atomic; the pointer left behind when a side
+    thread becomes a task is created inside the same transaction and carries
+    the task's topics; only published replies move (drafts stay with their
+    author and never provide the new task's title).
+  - The backup's offsite step reported success when rclone, the passphrase
+    file or the remote list was missing; it is an error now (self-test case 14).
+  - An agent mentioned in a reply to its own task was woken twice; the
+    heartbeat could drop a wake-up that arrived while it was clearing the
+    flag; the wake-up note for nested knowledge-item threads showed an empty
+    title. All three fixed, with unit tests for every wake-up case.
+  - Changing a letter's issuer kept the old signer and role; "remember IBAN"
+    on the transfer form overwrote an existing bank account (possibly the
+    issuer's or a mandate's) and ran without a visibility check; ZUGFeRD
+    classified "Privat-Steuernummer" as a VAT id (`vat` matched inside
+    `Privat`).
+  - The indexer re-applied a binary file's sidecar on every run, so tags or
+    titles changed only in the database fell back to the `.meta.yml`; it now
+    skips unchanged files as it does for Markdown.
 - A topic card's agent tab no longer says "no agent is responsible" when the
   card is opened from a link, the recent list or a reload (#2284). That path
   renders the card without the controller's loaders, so the agent bundle was

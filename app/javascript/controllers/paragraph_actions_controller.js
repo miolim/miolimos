@@ -750,23 +750,8 @@ export default class extends Controller {
     // Highlight erschien nie („keine Highlights machen", v.a. in Entwürfen).
     // Gleiche reply-bewusste Logik wie handleColor: Stack-Card refreshen,
     // sonst das umgebende Replies-turbo-frame neu laden.
-    const stackCard = document.querySelector(`.stack-card[data-uuid="${this.uuidValue}"]`)
-    if (stackCard) {
-      // #365 (Hans, 2026-05-28): Scroll-Position der Card retten + nach
-      // refreshCard wiederherstellen, damit Hans nicht nach oben springt.
-      const card = block.closest(".stack-card")
-      const scroller = card?.querySelector(".overflow-y-auto")
-      const savedTop = scroller?.scrollTop ?? null
-      const stackCtl = this.findBladeStackController()
-      if (stackCtl) await stackCtl.refreshCard(this.uuidValue)
-      if (savedTop != null) {
-        const newCard = document.querySelector(`.stack-card[data-uuid="${this.uuidValue}"]`)
-        const newScroller = newCard?.querySelector(".overflow-y-auto")
-        if (newScroller) newScroller.scrollTop = savedTop
-      }
-    } else {
-      block.closest("turbo-frame")?.reload?.()
-    }
+    // #2295 B2: EIN Weg zum Neuladen (Card mit Scrollstand oder Antwort-Frame).
+    await this._reloadAfterBodyChange(block)
   }
 
   // #655 (Hans): Auswahl als Personen-Wikilink ([[@Name]]) auszeichnen.
@@ -794,21 +779,8 @@ export default class extends Controller {
     this._removeSelectionBar()
     window.getSelection()?.removeAllRanges()
     this.toast(window.t("js.paragraph.person_linked", { name: cleanText }))
-    const stackCard = document.querySelector(`.stack-card[data-uuid="${this.uuidValue}"]`)
-    if (stackCard) {
-      const card = block.closest(".stack-card")
-      const scroller = card?.querySelector(".overflow-y-auto")
-      const savedTop = scroller?.scrollTop ?? null
-      const stackCtl = this.findBladeStackController()
-      if (stackCtl) await stackCtl.refreshCard(this.uuidValue)
-      if (savedTop != null) {
-        const newCard = document.querySelector(`.stack-card[data-uuid="${this.uuidValue}"]`)
-        const newScroller = newCard?.querySelector(".overflow-y-auto")
-        if (newScroller) newScroller.scrollTop = savedTop
-      }
-    } else {
-      block.closest("turbo-frame")?.reload?.()
-    }
+    // #2295 B2: EIN Weg zum Neuladen (Card mit Scrollstand oder Antwort-Frame).
+    await this._reloadAfterBodyChange(block)
   }
 
   // #469 (Hans, 2026-06-02): Selektion praezise ankern. Wrappt den
@@ -1207,26 +1179,8 @@ export default class extends Controller {
       this.toast(err.error || window.t("js.paragraph.highlight_failed"))
       return
     }
-    // #365 (Hans, 2026-05-28): Scroll-Position vor Card-Refresh sichern.
-    const card = block.closest(".stack-card")
-    const scroller = card?.querySelector(".overflow-y-auto")
-    const savedTop = scroller?.scrollTop ?? null
-    // #465/#466 (Hans, 2026-06-02): In Antworten gibt es KEINE Stack-Card
-    // mit dieser uuid — stattdessen das umgebende Replies-turbo-frame neu
-    // laden, damit der frische Highlight erscheint. Sonst (KI-Body) wie
-    // bisher die Stack-Card refreshen.
-    const stackCard = document.querySelector(`.stack-card[data-uuid="${this.uuidValue}"]`)
-    if (stackCard) {
-      const stackCtl = this.findBladeStackController()
-      if (stackCtl) await stackCtl.refreshCard(this.uuidValue)
-      if (savedTop != null) {
-        const newCard = document.querySelector(`.stack-card[data-uuid="${this.uuidValue}"]`)
-        const newScroller = newCard?.querySelector(".overflow-y-auto")
-        if (newScroller) newScroller.scrollTop = savedTop
-      }
-    } else {
-      block.closest("turbo-frame")?.reload?.()
-    }
+    // #2295 B2: EIN Weg zum Neuladen (Card mit Scrollstand oder Antwort-Frame).
+    await this._reloadAfterBodyChange(block)
   }
 
   // Lädt /edit für eine bereits offene Card und tauscht das Detail-

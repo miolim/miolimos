@@ -61,9 +61,17 @@ module Inbox
 
       private
 
+      # Sekunden, bis ffprobe aufgegeben wird (vorher: kein Limit — ein totes
+      # Ziel hielt den Job bis zum Aufräumer nach 3 h).
+      ZEITLIMIT = ENV.fetch("FFPROBE_TIMEOUT", "60").freeze
+
       def probe
         @probe ||= begin
-          out, err, status = Open3.capture3(self.class.bin, "-v", "quiet", "-print_format", "json",
+          # #2295: ffprobe folgt Weiterleitungen und liest file:// — darum
+          # dieselbe Zielprüfung wie jeder andere Abruf (SafeHttp).
+          SafeHttp.pruefe_url!(@url) if @url.to_s.match?(%r{\A[a-z][a-z0-9+.-]*://}i)
+          out, err, status = Open3.capture3("timeout", "--signal=KILL", ZEITLIMIT,
+                                            self.class.bin, "-v", "quiet", "-print_format", "json",
                                             "-show_format", @url)
           unless status.success?
             raise Error, "ffprobe konnte #{@url} nicht lesen: #{err.to_s.lines.first&.strip}"

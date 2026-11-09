@@ -16,6 +16,10 @@
 <% g = "grid grid-cols-[1rem_1.25rem_minmax(7rem,max-content)_1fr_auto] gap-x-2 gap-y-1 items-center" %>
 <% inp = "w-full border border-slate-200 rounded px-2 py-0.5 bg-white text-xs" %>
 <% ausgeblendete_pflicht = zeilen.select { |z| z.pflicht && !z.shown } %>
+<%# #2295 (Rest, Hans): Ein Aussteller ganz ohne Steuernummer/USt-IdNr bekam
+    keine Warnung — die Steuerzeilen entstehen nur aus vorhandenen Kennungen,
+    also fehlte die Pflichtangabe (§ 14 UStG) still. %>
+<% steuer_fehlt = printable.is_a?(Invoice) && printable.rechnung? && printable.issuer && zeilen.none?(&:steuer) %>
 <section id="<%= key %>_infofields_<%= printable.id %>" class="space-y-1.5 text-[13px] pt-3 mt-3 border-t border-slate-300"
          data-controller="rows-editor" data-rows-editor-autosave-value="true">
   <%= render "shared/section_header", title: t("documents.fields.infoblock_fields"), first: true,
@@ -80,6 +84,11 @@
   <% if ausgeblendete_pflicht.any? %>
     <p class="text-xs px-2 py-1 mt-1 rounded bg-amber-50 text-amber-800 border border-amber-200">
       <%= t("documents.fields.info_row_required_hidden", labels: ausgeblendete_pflicht.map(&:label).join(", ")) %>
+    </p>
+  <% end %>
+  <% if steuer_fehlt %>
+    <p class="text-[11px] text-rose-700 mt-1" data-steuer-fehlt>
+      <%= t("documents.fields.info_row_tax_missing") %>
     </p>
   <% end %>
 </section>

@@ -21,6 +21,7 @@ class InvoiceLinesController < ApplicationController
       attrs[:unit]     = params[:unit].to_s.strip if params.key?(:unit)
     end
     @line.update!(attrs) if attrs.any?
+    @line.invoice.reload.zahlungspflichten_nachziehen!   # #2295
     render_card
   end
 
@@ -35,7 +36,7 @@ class InvoiceLinesController < ApplicationController
 
     invoice = @line.invoice
     @line.destroy!
-    invoice.reload
+    invoice.reload.zahlungspflichten_nachziehen!   # #2295
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [

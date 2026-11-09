@@ -105,6 +105,13 @@ release is cut, this section is renamed to the new version and a fresh
   - The indexer re-applied a binary file's sidecar on every run, so tags or
     titles changed only in the database fell back to the `.meta.yml`; it now
     skips unchanged files as it does for Markdown.
+  - Follow-ups Hans asked for: payment obligations announced by an invoice
+    follow its gross total when a position is changed or deleted (the
+    difference goes into the last open obligation, never below what is already
+    settled); a Rechnung whose issuer has neither a tax number nor a VAT id
+    shows a "missing" warning in the info block; the service-period value is
+    covered by a test; ffprobe and yt-dlp run the same target check as every
+    other fetch (`SafeHttp.pruefe_url!`) and get hard timeouts.
 - A topic card's agent tab no longer says "no agent is responsible" when the
   card is opened from a link, the recent list or a reload (#2284). That path
   renders the card without the controller's loaders, so the agent bundle was

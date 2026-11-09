@@ -2393,6 +2393,7 @@ de:
       # #1706: feste Zeilen an/abwählbar; Pflichtangaben nach § 14 UStG.
       info_row_required_title: "Pflichtangabe auf einer Rechnung (§ 14 UStG)"
       info_row_required_hidden: "Achtung: Pflichtangabe nach § 14 UStG ausgeblendet — %{labels}."
+      info_row_tax_missing: "Fehlt: Pflichtangabe nach § 14 UStG — der Aussteller hat weder Steuernummer noch USt-IdNr (Kennung am Aussteller hinterlegen)."
       infofield_remove: "Infofeld entfernen"   # #1669
       label_placeholder: "Bezeichnung"
       value_placeholder: "Wert"

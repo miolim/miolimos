@@ -69,6 +69,14 @@ class SafeHttp
     # IPv6-Route, scheiterte der Abruf, obwohl die Seite über IPv4 erreichbar
     # ist. Ein gewöhnlicher Browser probiert der Reihe nach — das tun wir auch
     # (anfrage), IPv4 zuerst, weil hier genau daran gescheitert wurde.
+    # #2295: Zielprüfung für Werkzeuge, die die Adresse selbst abrufen
+    # (ffprobe, yt-dlp) — nur http(s), kein internes Netz, kein file://.
+    def pruefe_url!(url)
+      uri = parse(url)
+      pruefe_ziel!(uri.host)
+      uri
+    end
+
     def pruefe_ziel!(host)
       adressen = begin
         IPAddr.new(host) && [ host ]

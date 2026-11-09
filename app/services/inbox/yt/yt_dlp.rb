@@ -37,8 +37,17 @@ module Inbox
       # bisher — nachgeprueft mit einem erfundenen Laufzeit-Namen.
       JS_LAUFZEIT = ["--js-runtimes", "node"].freeze
 
+      # #2295: Sekunden, bis yt-dlp aufgegeben wird (vorher kein Limit).
+      ZEITLIMIT = ENV.fetch("YT_DLP_TIMEOUT", "1800").freeze
+
+      # #2295: Die Adresse kommt vom Nutzer; yt-dlp ruft sie selbst ab — darum
+      # vorher dieselbe Zielprüfung wie bei jedem Abruf (SafeHttp: kein internes
+      # Netz, kein file://). Ein Fehler hier ist ein SafeHttp::Error.
+      def self.pruefe!(url) = SafeHttp.pruefe_url!(url)
+
       def self.fetch_metadata(url)
-        out, err, status = Open3.capture3(BIN, *JS_LAUFZEIT, "--dump-single-json",
+        pruefe!(url)
+        out, err, status = Open3.capture3("timeout", "--signal=KILL", ZEITLIMIT, BIN, *JS_LAUFZEIT, "--dump-single-json",
                                            "--no-playlist", "--no-warnings", url)
         raise Error, "yt-dlp metadata failed: #{err.lines.first}" unless status.success?
         JSON.parse(out)
@@ -59,8 +68,10 @@ module Inbox
       # hat, das Format fehlt oder das Netz weg war. Ohne sie beginnt die
       # Suche jedes Mal von vorn.
       def self.download_audio(url, dir)
+        pruefe!(url)
         out_template = File.join(dir, "audio.%(ext)s")
         _out, err, status = Open3.capture3(
+          "timeout", "--signal=KILL", ZEITLIMIT,
           BIN, *JS_LAUFZEIT, "--no-warnings", "--no-playlist",
           "-f", "ba[ext=m4a]/ba[ext=webm]/bestaudio",
           "-o", out_template, url
@@ -79,8 +90,10 @@ module Inbox
       # Überblend-Duplikate liefert, mit denen die vtt-Fassung der
       # Auto-Untertitel jede Zeile zweimal enthält.
       def self.download_subtitles(url, dir, lang: "en")
+        pruefe!(url)
         out_template = File.join(dir, "sub.%(ext)s")
         _out, err, status = Open3.capture3(
+          "timeout", "--signal=KILL", ZEITLIMIT,
           BIN, *JS_LAUFZEIT, "--no-warnings", "--no-playlist", "--skip-download",
           "--write-auto-subs", "--write-subs",
           "--sub-langs", lang, "--sub-format", "json3",

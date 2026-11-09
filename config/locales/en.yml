@@ -2354,6 +2354,7 @@ en:
       # #1706: fixed rows can be switched off; mandatory invoice details (German § 14 UStG).
       info_row_required_title: "Mandatory on an invoice (§ 14 UStG)"
       info_row_required_hidden: "Warning: mandatory invoice detail hidden (§ 14 UStG) — %{labels}."
+      info_row_tax_missing: "Missing: mandatory detail under § 14 UStG — the issuer has neither a tax number nor a VAT id (add an identifier to the issuer)."
       infofield_remove: "Remove info field"   # #1669
       label_placeholder: "Label"
       value_placeholder: "Value"

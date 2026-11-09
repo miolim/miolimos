@@ -88,6 +88,32 @@ class Invoice < ApplicationRecord
 
   def open_amount = payment_obligations.sum { |o| o.open_amount }
 
+  # #2295 (Rest, Hans): Ändert sich der Bruttobetrag — Position gelöscht oder
+  # geändert —, folgen die vom Beleg selbst angekündigten Zahlungspflichten.
+  # Die Differenz geht in die letzte offene Pflicht, nie unter das schon
+  # Beglichene; wird sie dabei leer, fällt sie weg. Gibt es keine offene und
+  # ist mehr zu zahlen, entsteht eine neue. Fremd angekündigte Pflichten und
+  # Belege ohne Pflichten bleiben unberührt. Vorher war die Summe der
+  # Pflichten nach dem Löschen größer als der Beleg, open_amount stimmte nicht.
+  def zahlungspflichten_nachziehen!
+    pflichten = payment_obligations.reload.to_a
+    return if pflichten.empty?
+    soll = (gross_total * obligation_sign).round(2)
+    diff = (soll - pflichten.sum { |o| o.amount || 0 }).round(2)
+    return if diff.zero?
+    offen = pflichten.reverse.find { |o| !o.settled? && o.announced_by_id == id }
+    if offen
+      neu    = (offen.amount + diff).round(2)
+      grenze = offen.settled_amount || 0
+      neu    = obligation_sign.positive? ? [neu, grenze].max : [neu, grenze].min
+      if neu.zero? && grenze.zero? then offen.destroy! else offen.update!(amount: neu) end
+    elsif (diff * obligation_sign).positive?
+      payment_obligations.create!(amount: diff, announced_by: self,
+                                  position: pflichten.map(&:position).compact.max.to_i + 1)
+    end
+    payment_obligations.reload
+  end
+
   # Nachführen der Ableitungsspalte. Kein Zahlstatus ohne Zahlungspflicht —
   # damit verschwindet der Bescheid aus den offenen Posten, ohne dass jemand
   # eine Regel befolgen muss.

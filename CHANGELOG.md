@@ -15,6 +15,24 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+## [0.8.0] - 2026-11-10
+
+### ⚠️ Upgrade notes
+
+- The backup script (`ops/backup/miolimos-db-backup.sh`) now treats a
+  configured but non-functional offsite copy — rclone missing, passphrase
+  file missing, empty `RCLONE_REMOTES` — as an error and pings the failure
+  URL. Instances that keep an offsite config without using it must remove the
+  config (silent skip) or complete it; nothing else changes.
+- The legacy `TaskComment` web path (`/tasks/:id/comments`, the comment thread
+  views and the read markers) is gone; replies replaced it since #384. The
+  `task_comments` table and its rows stay and are not migrated — nothing to do
+  unless a customization rendered those views.
+- Reply visibility now follows the conversation root (task or knowledge item),
+  no longer the topics copied onto the reply when it was written. Members who
+  could read a reply only through such a stale topic snapshot lose that access;
+  members of the current topic gain it. No operator action.
+
 ### Added
 
 - Side threads in conversations (#2278). Any reply can have replies of its
@@ -42,6 +60,127 @@ release is cut, this section is renamed to the new version and a fresh
   `POST /api/v1/tasks/:id/comments` takes `in_reply_to` (a reply of the same
   task), and `GET /api/v1/tasks/:id` lists main stream and side threads in
   time order, each comment with `in_reply_to`.
+- The task list can be sorted by task number, and the numbers now stand in a
+  column of their own (#2111). The number used to sit inside the title link
+  right behind the title, so its position depended on the title's length and
+  the numbers never lined up; it now sits next to the commitment icons at the
+  right end of the row, 48px wide — the measured minimum for a `#` plus five
+  digits — right-aligned and in tabular figures. It is rendered for done rows
+  as well, outside the branch that drops the rest of the right-hand block
+  (blocked marker, due date, commitment scale) for them.
+  Known limit: in the main list with "show done" the numbers of completed rows
+  sit 94px further right, because those rows have no commitment icons to
+  measure against, and the sections group by commitment rather than status. A
+  placeholder that collapsed along with the icons was built and reverted: it
+  added one ResizeObserver per row (1,716 of them in that view) and a card
+  resize then blocked the main thread for 6.9s instead of 0.5s. An observer
+  per list rather than per row would fix it properly and is not done yet.
+  The new `Nummer` / `Number` sort dimension is offered both in the main list
+  and in a topic's task tab; it had to be registered in two places, because
+  the tab keeps its own list of sort keys and silently ignores an unknown one.
+- The task quick-add gets a context preselection (#2085). A bot icon appears
+  to the left of the four stored presets when a topic with an assigned agent
+  is open in the stack, and selecting it fills in that topic and its agent —
+  the same meaning the bot icon already carries on a topic card's task tab.
+  When no such topic is open the slot stays empty but keeps its width, so the
+  four animal icons never shift under the cursor. The icon is derived, not
+  stored: it is never written to the remembered presets, and changing either
+  select by hand simply releases it, which keeps a stray click from silently
+  overwriting a saved preset. A topic whose agent has been switched off
+  offers nothing — the agent is only attached server-side when it is active.
+  Which topic counts when several are open is one rule in one place
+  (`lib/quickadd_bot_preset`): the rightmost one with an agent.
+
+- Code blocks in rendered markdown carry a copy button (#2075). It sits in the
+  top-right corner of the block, faint but always visible rather than
+  hover-only: on a phone there is no hover, and a button waiting for one is
+  invisible where it is needed most. Its tap area is larger on small screens
+  than on the desktop — measured in the browser, the first version came out
+  22 px square, below every recommendation for a finger, and the phone was the
+  whole point of the request. The button points at the `<code>` element
+  through the existing clipboard controller instead of carrying the code in an
+  attribute, so quotes, angle brackets and newlines cannot tear it apart and
+  the text appears only once in the HTML. Rendering it server-side rather than
+  attaching it from JavaScript is deliberate: JS-added markup does not survive
+  a Turbo morph. Code spans inside a sentence deliberately get no button. The
+  render cache version is bumped in the same change, so replies that were
+  already rendered show the button straight away.
+
+- Replies now carry their position in the thread (#2066). The line under a
+  reply's author, which already showed the date and the word count, starts
+  with `(4/8)`. The number counts across the whole thread, not across what
+  happens to be on screen: both reply lists show only the last two expanded
+  and fold the older ones away, and the knowledge-item list also filters by
+  highlight. Counted per segment, the newest reply would read `(2/2)` and the
+  number would say the opposite of what it is for. One helper computes the
+  positions from the full list for both lists and the shared partial.
+
+- An agent's visibility can be restricted per agent (#2061). Until now every
+  agent was exempt from the visibility rules — measured before the change,
+  each of the eight agents could see all 1,821 tasks and all 43 topics, where
+  a human member without a membership sees none. That was right while agents
+  only worked for one person; it stops being right the moment two agents are
+  meant to work against each other, because one reads what the other is
+  supposed to test. A checkbox in Settings → Agents now puts a single agent
+  under the same rule as a member: its own objects, plus whatever hangs on
+  topics it belongs to. Default off, so existing agents and other
+  installations are unchanged; reading and writing follow the same switch,
+  because both ask the same question. An admin stays exempt even if the box is
+  ticked on a person — locking out the one who would have to untick it is not
+  a state worth reaching.
+
+- “Recently opened” became a kind you choose (#1974, fixed in the same release
+  so that saving actually keeps the list). The sidebar entry used to
+  be topics and nothing else; now you can create as many recent lists as you
+  like, each with its own kind and length, and place, move or hide them like
+  any other entry — the same mechanism as the free headings from #1612
+  (`recent:<token>` in the layout, the details in your preferences). Topics,
+  tasks, knowledge items and sources are on offer; the topic list keeps what
+  makes it special, namely that opening a task of a topic lifts the topic
+  itself. The existing entry keeps working exactly as before. A fork registers
+  its own kinds, but note the prerequisite that the measurement turned up:
+  a card only appears here if it reports its views at all — today that is five
+  card kinds, and real estate is not among them.
+- Task lists can be sorted by last reply (#1934). Sorting by “Updated” only
+  ever saw the task itself: measured on production, 59 of 1,555 tasks with
+  replies had a reply *newer* than the task's `updated_at`, so a reply does not
+  touch its task. “Last reply” is a new option in both task lists — the
+  topic's tasks tab and the main list — and defaults to newest first, with
+  tasks that have no reply at the end in either direction. Only published
+  replies count, as everywhere else; a draft is not yet part of the
+  conversation. The expression lives in one place (`Task.letzte_antwort_sql`)
+  because two code paths sort tasks, with a guard test holding them together,
+  and the subquery rides the existing index (5 ms for the whole list on
+  production data).
+- Input fields name themselves in label mode (#1926, taken from immoOS #1818).
+  Clicking a field used to copy nothing but the card's breadcrumb. The marker
+  now comes from the field's own key, its `<label>` or the `<dt>` of its row,
+  the label beside it in a two-column grid, the selected option of a dropdown,
+  or its placeholder — whichever names what you actually see. Two upstream
+  adjustments were needed and are measured, not assumed: the lookup now
+  ignores a trailing ellipsis or colon on both sides (our translations carry
+  the ellipsis, the browser strips it, so such fields could never match), and
+  an unkeyed grid label counts by its text — the fork annotates labels with
+  keys across 172 view files, we do across 16. A guard test walks every
+  visible field of the task, knowledge-item and invoice cards and fails on any
+  that stays nameless; it found eight, all now named. The task and
+  knowledge-item title fields gained an accessible name along the way — they
+  had none at all, which screen readers noticed too.
+- A topic can name the agent responsible for it (#1920). Pick one in the
+  topic's properties card and the topic card grows a tab of its own, leftmost,
+  showing where that agent stands: its open tasks in this topic, unread
+  replies, recent activity, and the button that asks it to check its inbox —
+  the same section the dashboard shows. The tab is filtered to the topic, with
+  a line naming how many tasks the agent has open elsewhere; without an agent
+  there is no tab.
+- Cards can be focused by a single key (#1916). Each card's spine shows the
+  key that focuses it — 1 to 9, then 0, then the row below. The mark sits on
+  the copy-link button and gives way to the copy symbol when you hover it, so
+  it costs no extra room; list cards got that button for the first time. The
+  keys are recognised by their physical position, not by the character printed
+  on them, so the row works on any keyboard layout; where the browser can name
+  the real labels, the marks show those. Off in Settings → Preferences for
+  anyone who does not want single-key shortcuts.
 
 ### Changed
 
@@ -50,9 +189,6 @@ release is cut, this section is renamed to the new version and a fresh
   side thread of a task now wakes the task's assignee — before, the
   knowledge-item reply path woke only mentioned agents, and publishing a draft
   reply on a knowledge item woke nobody.
-
-### Changed
-
 - Creating, editing and deleting a reply is one concern (`AntwortAktionen`)
   for tasks and knowledge items instead of two near-identical controllers
   (#2295); a reply must belong to the parent in the URL. The legacy
@@ -65,6 +201,14 @@ release is cut, this section is renamed to the new version and a fresh
   reply). "collapse" now also folds those texts back, apart from the last
   reply. The row appears from two replies on, so short conversations get the
   button too.
+- The markdown render cache key now carries a fingerprint of the files that
+  produce the HTML (#2075), instead of a version number maintained by hand.
+  The hand-maintained number had just failed twice in one task: bumped for the
+  first change, forgotten for the follow-up an hour later, after which the
+  browser kept serving the previous markup — and the first suspicion fell on
+  the CSS rather than the cache. Any edit to the renderer or its passes now
+  invalidates the old entries on its own; the leading number stays for changes
+  that live outside those files.
 
 ### Fixed
 
@@ -214,144 +358,6 @@ release is cut, this section is renamed to the new version and a fresh
   had been switched off — a session that no longer exists. Both reply sites
   now call `BuilderInboxPoke.poke_assignee`, so there is one condition
   instead of three copies of it.
-
-### Changed
-
-- The markdown render cache key now carries a fingerprint of the files that
-  produce the HTML (#2075), instead of a version number maintained by hand.
-  The hand-maintained number had just failed twice in one task: bumped for the
-  first change, forgotten for the follow-up an hour later, after which the
-  browser kept serving the previous markup — and the first suspicion fell on
-  the CSS rather than the cache. Any edit to the renderer or its passes now
-  invalidates the old entries on its own; the leading number stays for changes
-  that live outside those files.
-
-### Added
-
-- The task list can be sorted by task number, and the numbers now stand in a
-  column of their own (#2111). The number used to sit inside the title link
-  right behind the title, so its position depended on the title's length and
-  the numbers never lined up; it now sits next to the commitment icons at the
-  right end of the row, 48px wide — the measured minimum for a `#` plus five
-  digits — right-aligned and in tabular figures. It is rendered for done rows
-  as well, outside the branch that drops the rest of the right-hand block
-  (blocked marker, due date, commitment scale) for them.
-  Known limit: in the main list with "show done" the numbers of completed rows
-  sit 94px further right, because those rows have no commitment icons to
-  measure against, and the sections group by commitment rather than status. A
-  placeholder that collapsed along with the icons was built and reverted: it
-  added one ResizeObserver per row (1,716 of them in that view) and a card
-  resize then blocked the main thread for 6.9s instead of 0.5s. An observer
-  per list rather than per row would fix it properly and is not done yet.
-  The new `Nummer` / `Number` sort dimension is offered both in the main list
-  and in a topic's task tab; it had to be registered in two places, because
-  the tab keeps its own list of sort keys and silently ignores an unknown one.
-- The task quick-add gets a context preselection (#2085). A bot icon appears
-  to the left of the four stored presets when a topic with an assigned agent
-  is open in the stack, and selecting it fills in that topic and its agent —
-  the same meaning the bot icon already carries on a topic card's task tab.
-  When no such topic is open the slot stays empty but keeps its width, so the
-  four animal icons never shift under the cursor. The icon is derived, not
-  stored: it is never written to the remembered presets, and changing either
-  select by hand simply releases it, which keeps a stray click from silently
-  overwriting a saved preset. A topic whose agent has been switched off
-  offers nothing — the agent is only attached server-side when it is active.
-  Which topic counts when several are open is one rule in one place
-  (`lib/quickadd_bot_preset`): the rightmost one with an agent.
-
-- Code blocks in rendered markdown carry a copy button (#2075). It sits in the
-  top-right corner of the block, faint but always visible rather than
-  hover-only: on a phone there is no hover, and a button waiting for one is
-  invisible where it is needed most. Its tap area is larger on small screens
-  than on the desktop — measured in the browser, the first version came out
-  22 px square, below every recommendation for a finger, and the phone was the
-  whole point of the request. The button points at the `<code>` element
-  through the existing clipboard controller instead of carrying the code in an
-  attribute, so quotes, angle brackets and newlines cannot tear it apart and
-  the text appears only once in the HTML. Rendering it server-side rather than
-  attaching it from JavaScript is deliberate: JS-added markup does not survive
-  a Turbo morph. Code spans inside a sentence deliberately get no button. The
-  render cache version is bumped in the same change, so replies that were
-  already rendered show the button straight away.
-
-- Replies now carry their position in the thread (#2066). The line under a
-  reply's author, which already showed the date and the word count, starts
-  with `(4/8)`. The number counts across the whole thread, not across what
-  happens to be on screen: both reply lists show only the last two expanded
-  and fold the older ones away, and the knowledge-item list also filters by
-  highlight. Counted per segment, the newest reply would read `(2/2)` and the
-  number would say the opposite of what it is for. One helper computes the
-  positions from the full list for both lists and the shared partial.
-
-- An agent's visibility can be restricted per agent (#2061). Until now every
-  agent was exempt from the visibility rules — measured before the change,
-  each of the eight agents could see all 1,821 tasks and all 43 topics, where
-  a human member without a membership sees none. That was right while agents
-  only worked for one person; it stops being right the moment two agents are
-  meant to work against each other, because one reads what the other is
-  supposed to test. A checkbox in Settings → Agents now puts a single agent
-  under the same rule as a member: its own objects, plus whatever hangs on
-  topics it belongs to. Default off, so existing agents and other
-  installations are unchanged; reading and writing follow the same switch,
-  because both ask the same question. An admin stays exempt even if the box is
-  ticked on a person — locking out the one who would have to untick it is not
-  a state worth reaching.
-
-- “Recently opened” became a kind you choose (#1974, fixed in the same release
-  so that saving actually keeps the list). The sidebar entry used to
-  be topics and nothing else; now you can create as many recent lists as you
-  like, each with its own kind and length, and place, move or hide them like
-  any other entry — the same mechanism as the free headings from #1612
-  (`recent:<token>` in the layout, the details in your preferences). Topics,
-  tasks, knowledge items and sources are on offer; the topic list keeps what
-  makes it special, namely that opening a task of a topic lifts the topic
-  itself. The existing entry keeps working exactly as before. A fork registers
-  its own kinds, but note the prerequisite that the measurement turned up:
-  a card only appears here if it reports its views at all — today that is five
-  card kinds, and real estate is not among them.
-- Task lists can be sorted by last reply (#1934). Sorting by “Updated” only
-  ever saw the task itself: measured on production, 59 of 1,555 tasks with
-  replies had a reply *newer* than the task's `updated_at`, so a reply does not
-  touch its task. “Last reply” is a new option in both task lists — the
-  topic's tasks tab and the main list — and defaults to newest first, with
-  tasks that have no reply at the end in either direction. Only published
-  replies count, as everywhere else; a draft is not yet part of the
-  conversation. The expression lives in one place (`Task.letzte_antwort_sql`)
-  because two code paths sort tasks, with a guard test holding them together,
-  and the subquery rides the existing index (5 ms for the whole list on
-  production data).
-- Input fields name themselves in label mode (#1926, taken from immoOS #1818).
-  Clicking a field used to copy nothing but the card's breadcrumb. The marker
-  now comes from the field's own key, its `<label>` or the `<dt>` of its row,
-  the label beside it in a two-column grid, the selected option of a dropdown,
-  or its placeholder — whichever names what you actually see. Two upstream
-  adjustments were needed and are measured, not assumed: the lookup now
-  ignores a trailing ellipsis or colon on both sides (our translations carry
-  the ellipsis, the browser strips it, so such fields could never match), and
-  an unkeyed grid label counts by its text — the fork annotates labels with
-  keys across 172 view files, we do across 16. A guard test walks every
-  visible field of the task, knowledge-item and invoice cards and fails on any
-  that stays nameless; it found eight, all now named. The task and
-  knowledge-item title fields gained an accessible name along the way — they
-  had none at all, which screen readers noticed too.
-- A topic can name the agent responsible for it (#1920). Pick one in the
-  topic's properties card and the topic card grows a tab of its own, leftmost,
-  showing where that agent stands: its open tasks in this topic, unread
-  replies, recent activity, and the button that asks it to check its inbox —
-  the same section the dashboard shows. The tab is filtered to the topic, with
-  a line naming how many tasks the agent has open elsewhere; without an agent
-  there is no tab.
-- Cards can be focused by a single key (#1916). Each card's spine shows the
-  key that focuses it — 1 to 9, then 0, then the row below. The mark sits on
-  the copy-link button and gives way to the copy symbol when you hover it, so
-  it costs no extra room; list cards got that button for the first time. The
-  keys are recognised by their physical position, not by the character printed
-  on them, so the row works on any keyboard layout; where the browser can name
-  the real labels, the marks show those. Off in Settings → Preferences for
-  anyone who does not want single-key shortcuts.
-
-### Fixed
-
 - On a phone, a tap now opens a card alongside the others instead of replacing
   them (#2054). At a desk a plain click means „replace everything right of
   the calling card“ and shift opens the menu — but a phone has neither
@@ -2464,7 +2470,8 @@ this release (fresh-start history; prior development lived in a private repo).
   renderer and a `JSON.generate` encoding warning (binary Gmail bodies) that
   would raise with json 3.0 (#801).
 
-[Unreleased]: https://github.com/miolim/miolimos/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/miolim/miolimos/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/miolim/miolimos/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/miolim/miolimos/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/miolim/miolimos/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/miolim/miolimos/compare/v0.5.2...v0.6.0

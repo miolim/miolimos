@@ -17,6 +17,13 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Selecting text inside a table cell now brings up the selection menu, so a
+  part of a table can be highlighted and linked like any paragraph (#2277).
+  The table had no block number in the rendered page although the source
+  counted it as one block, which also shifted every block number after a
+  table by one. Highlights inside a table are written as `==rot:text==`
+  instead of `==rot|text==`, because a `|` would split the cell; both forms
+  are read everywhere. Highlighting a whole table is refused with a message.
 - A highlight or paragraph anchor that is referenced only from a task
   description now shows its backlink icon (#2272). The icon counted only
   knowledge items and replies as sources, while the backlinks popover already

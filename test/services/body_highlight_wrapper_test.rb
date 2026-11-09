@@ -378,4 +378,49 @@ class BodyHighlightWrapperTest < ActiveSupport::TestCase
       end
     end
   end
+
+  # #2277 (Hans): Markieren in einer Tabellenzelle. Die Tabelle ist im HTML
+  # jetzt block-2 (wie in der Quelle), die Markierung landet in der Zelle,
+  # und zwar mit `:` statt `|`, damit die Zeile ihre Spalten behält.
+  TABELLE = "Absatz eins.\n\n| A | B |\n|---|---|\n| x Zieltext z | w |\n\nAbsatz drei.\n".freeze
+
+  test "Tabelle: Block-Nummern im HTML stimmen mit der Quelle überein" do
+    html = KnowledgeMarkdown.render(TABELLE)
+    assert_match(/<table[^>]*id="block-2"/, html)
+    assert_match(/<p id="block-3">Absatz drei/, html)
+    assert_equal 3, KnowledgeBlockAnchor.new(nil, actor: nil).send(:block_line_indices, TABELLE).size
+  end
+
+  test "Tabelle: Auswahl in einer Zelle wird mit Doppelpunkt markiert, Zelle bleibt ganz" do
+    with_isolated_miolimos_base do
+      item = create_note(TABELLE)
+      w = BodyHighlightWrapper.new(item: item, actor: @hans,
+        anchor: "block-2", color: "rot", selected_text: "Zieltext").tap(&:call)
+      body = body_of(item)
+      assert_includes body, "| x ==rot:Zieltext==^#{w.result_anchor} z | w |"
+      html = KnowledgeMarkdown.render(body)
+      assert_match(%r{<td>x <mark class="hl-rot" id="#{w.result_anchor}">Zieltext</mark> z</td>\s*<td>w</td>}, html)
+
+      # Umfärben behält den Anker und die Form; Entfernen räumt auf.
+      w2 = BodyHighlightWrapper.new(item: item, actor: @hans,
+        anchor: "block-2", color: "blau", selected_text: "Zieltext").tap(&:call)
+      assert_equal w.result_anchor, w2.result_anchor
+      assert_includes body_of(item), "| x ==blau:Zieltext==^#{w.result_anchor} z | w |"
+      BodyHighlightWrapper.call(item: item, actor: @hans,
+        anchor: "block-2", color: "keine", selected_text: "Zieltext")
+      assert_includes body_of(item), "| x Zieltext z | w |"
+    end
+  end
+
+  test "Tabelle: ganze Tabelle markieren wird abgelehnt, Absätze behalten den senkrechten Strich" do
+    with_isolated_miolimos_base do
+      item = create_note(TABELLE)
+      assert_raises(BodyHighlightWrapper::Error) do
+        BodyHighlightWrapper.call(item: item, actor: @hans, anchor: "block-2", color: "gelb")
+      end
+      BodyHighlightWrapper.call(item: item, actor: @hans,
+        anchor: "block-3", color: "gelb", selected_text: "drei")
+      assert_match(/==gelb\|drei==/, body_of(item))
+    end
+  end
 end

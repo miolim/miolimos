@@ -31,6 +31,16 @@ class BodyHighlightWrapper
   # Wrap aus dem Text gezogen, sonst landet er SICHTBAR im Highlight.
   TRAILING_ANCHOR_RE = /\s+\^(#{ANCHOR_PAT})\s*\z/m.freeze
 
+  # #2277 (Hans): Trenner zwischen Farbe und Text. `==rot|Text==` ist die
+  # Regel; in einer Tabellenzeile zerschneidet der `|` aber die Zelle
+  # (Redcarpet kennt kein `\|`). Dort schreiben wir `==rot:Text==`, das der
+  # Renderer (HIGHLIGHT_PREFIX) und der Editor ebenso lesen. Gelesen werden
+  # hier IMMER beide Formen — sonst ließe sich eine Tabellen-Markierung
+  # nicht umfärben oder entfernen.
+  SEP_PAT = '[|:]'.freeze
+  # Trennzeile einer Markdown-Tabelle, z. B. `|---|:--:|` oder `--- | ---`.
+  TABLE_DELIMITER_RE = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$/.freeze
+
   class Error < StandardError; end
 
   # #469 (Hans, 2026-06-02): der beim Wrap gesetzte (oder wieder-
@@ -136,11 +146,23 @@ class BodyHighlightWrapper
     cleaned.include?(@selected_text) || !markup_tolerant_span(cleaned, @selected_text).nil?
   end
 
+  # #2277: `:` statt `|` in Tabellen (siehe SEP_PAT).
+  def color_separator(block_text)
+    table_block?(block_text) ? ":" : "|"
+  end
+
+  def table_block?(block_text)
+    block_text.match?(TABLE_DELIMITER_RE)
+  end
+
   def wrap_whole_block(body, block_lines)
     lines = body.lines
     first = block_lines.first
     last  = block_lines.last
     block_text = lines[first..last].join
+    # #2277: Eine ganze Tabelle lässt sich nicht in EIN `==…==` fassen —
+    # die Markierung gehört in eine Zelle.
+    raise Error, "Eine ganze Tabelle lässt sich nicht markieren — bitte Text in einer Zelle auswählen" if table_block?(block_text)
     # Trailing-Whitespace abtrennen, damit `==` direkt an die Inhalts-
     # Grenzen kommt (HIGHLIGHT_RE matched `==(?!\s)` — kein Leerzeichen
     # direkt nach den `==`).
@@ -190,7 +212,7 @@ class BodyHighlightWrapper
     if @color == UNWRAP_TOKEN
       # Unwrap-Mode: bestehende `==color|needle==(^id)?`-Wraps um
       # diesen needle abstreifen (mit oder ohne Anker).
-      stripped = block_text.gsub(/==(#{COLORS.join('|')})\|#{Regexp.escape(needle)}==(?:\^#{ANCHOR_PAT})?/, needle)
+      stripped = block_text.gsub(/==(#{COLORS.join('|')})#{SEP_PAT}#{Regexp.escape(needle)}==(?:\^#{ANCHOR_PAT})?/, needle)
       raise Error, "Selektion nicht eingewrapped" if stripped == block_text
       return [lines[0...first].join, stripped, lines[(last + 1)..]&.join.to_s].join
     end
@@ -214,7 +236,7 @@ class BodyHighlightWrapper
     existing_anchor = nil
     cleaned         = block_text.dup
     wraps           = []
-    scan_re         = /==(?:#{COLORS.join('|')})\|([^=]{1,4000}?)==(?:\^(#{ANCHOR_PAT}))?/m
+    scan_re         = /==(?:#{COLORS.join('|')})#{SEP_PAT}([^=]{1,4000}?)==(?:\^(#{ANCHOR_PAT}))?/m
     block_text.scan(scan_re) do
       md = Regexp.last_match
       wraps << { wrap_start: md.begin(0), wrap_end: md.end(0),
@@ -272,7 +294,7 @@ class BodyHighlightWrapper
     anchor    = existing_anchor || generate_anchor
     @result_anchor = anchor
     src_span  = cleaned[idx_clean, span_len]
-    wrapped   = "==#{@color}|#{src_span}==^#{anchor}"
+    wrapped   = "==#{@color}#{color_separator(block_text)}#{src_span}==^#{anchor}"
     new_block = cleaned.dup
     new_block[idx_clean, span_len] = wrapped
     [lines[0...first].join, new_block, lines[(last + 1)..]&.join.to_s].join
@@ -410,7 +432,7 @@ class BodyHighlightWrapper
   # alten Anker zurueck, damit der Re-Wrap die ID stabil halten kann.
   def strip_existing_wrap(text)
     anchor = nil
-    stripped = text.gsub(/==(#{COLORS.join('|')})\|(.+?)==(?:\^(#{ANCHOR_PAT}))?/m) do
+    stripped = text.gsub(/==(#{COLORS.join('|')})#{SEP_PAT}(.+?)==(?:\^(#{ANCHOR_PAT}))?/m) do
       anchor ||= Regexp.last_match(3)
       Regexp.last_match(2)
     end

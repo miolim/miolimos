@@ -531,7 +531,10 @@ export default class extends Controller {
     // Welcher anker-faehige Block enthaelt die Selection?
     let block = range.commonAncestorContainer
     if (block.nodeType === 3) block = block.parentElement
-    block = block.closest?.(".para-anchorable")
+    // #2277 (Hans): Auswahl in einer Tabellenzelle — die Tabelle ist kein
+    // Absatz (kein Block-Menü), trägt aber eine block-N-Nummer; der Server
+    // findet die Stelle per Inhalt und schreibt die Markierung in die Zelle.
+    block = block.closest?.(".para-anchorable") || block.closest?.("table[id]")
     if (!block || !this.element.contains(block)) {
       this._removeSelectionBar()
       return

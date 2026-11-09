@@ -134,4 +134,31 @@ class ParagraphActionsTest < ApplicationSystemTestCase
     assert page.has_css?(".backlink-popover", visible: :all)
     assert page.has_text?("Keine Backlinks")
   end
+  # #2277 (Hans): In einer Tabellenzelle erschien beim Markieren kein Menü.
+  # Ende-zu-Ende: Auswahl in der Zelle → Menü → Farbe → die Quelle trägt die
+  # Markierung in der Zelle (mit `:`), die Tabelle bleibt zweispaltig.
+  test "Auswahl in einer Tabellenzelle zeigt das Menue und markiert die Zelle" do
+    tabelle = "Davor.\n\n| A | B |\n|---|---|\n| x Zieltext z | w |\n"
+    @item.update_columns(body: tabelle)
+    visit knowledge_item_path(@item.uuid)
+    assert page.has_css?(".markdown-body table#block-2")
+    page.execute_script(<<~JS)
+      const td = [...document.querySelectorAll(".markdown-body td")].find(c => c.textContent.includes("Zieltext"))
+      const node = td.firstChild
+      const i = node.textContent.indexOf("Zieltext")
+      const r = document.createRange()
+      r.setStart(node, i); r.setEnd(node, i + "Zieltext".length)
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r)
+      document.dispatchEvent(new Event("selectionchange"))
+    JS
+    assert page.has_css?(".selection-highlight-bar"), "Menü muss auch in Tabellen erscheinen"
+    find(".selection-highlight-bar button.bg-rose-200").click
+    # Die Detailseite ohne Stack lädt nicht von selbst neu (gilt für Absätze
+    # genauso) — auf das Speichern warten und neu öffnen.
+    Timeout.timeout(Capybara.default_max_wait_time) { sleep 0.1 until @item.reload.body.include?("==rot:") }
+    assert_match(/\| x ==rot:Zieltext==\^[a-f0-9]{8} z \| w \|/, @item.body)
+    visit knowledge_item_path(@item.uuid)
+    assert page.has_css?(".markdown-body td mark.hl-rot", text: "Zieltext")
+    assert_equal 2, page.all(".markdown-body tbody td").size
+  end
 end

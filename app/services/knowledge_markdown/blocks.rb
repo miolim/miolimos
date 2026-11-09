@@ -8,6 +8,13 @@ class KnowledgeMarkdown
     # Indexierung muss mit KnowledgeBlockAnchor#block_line_indices
     # uebereinstimmen — beide zaehlen Headings inkl.
     BLOCK_TAGS = %w[p li blockquote h1 h2 h3 h4 h5 h6].freeze
+    # #2277: Eine Tabelle ist in der Quelle EIN Block (block_line_indices
+    # zählt ihre Zeilen als einen Absatz) und bekommt darum auch im HTML eine
+    # block-N-Nummer — vorher fehlte sie, und alle Nummern dahinter waren um
+    # eins versetzt. Die Tabelle trägt keinen Backlink-Indikator und kein
+    # Block-Menü (ein `^anker` hinter der letzten Zeile zerbräche sie); sie
+    # dient nur als Bezug für Markierungen INNERHALB einer Zelle.
+    NUMBERED_TAGS = (BLOCK_TAGS + %w[table]).freeze
 
     BACKLINK_ICON =
       %(<svg xmlns="http://www.w3.org/2000/svg" class="inline-block w-3 h-3 align-middle" ) +
@@ -22,7 +29,7 @@ class KnowledgeMarkdown
       def assign_block_ids(html)
         doc = Nokogiri::HTML::DocumentFragment.parse(html.to_s)
         block_index = 0
-        doc.css(BLOCK_TAGS.join(", ")).each do |node|
+        doc.css(NUMBERED_TAGS.join(", ")).each do |node|
           next if node["id"]
           next if node.css(BLOCK_TAGS.join(", ")).any?  # nur Leaf-Bloecke
           block_index += 1
@@ -115,7 +122,7 @@ class KnowledgeMarkdown
       # (direkte <p>-Kinder) ueberspringen — nicht Listen-Eltern mit
       # verschachtelter <ul>/<ol>.
       block_index = 0
-      doc.css(BLOCK_TAGS.join(", ")).each do |node|
+      doc.css(NUMBERED_TAGS.join(", ")).each do |node|
         next if node["id"]
         next if node.element_children.any? { |c| c.name == "p" }
         block_index += 1

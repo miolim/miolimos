@@ -162,6 +162,20 @@ class DocumentsController < ApplicationController
   # #1692: nur Personen, die der Nutzer sehen darf.
   def signer_scope = KnowledgeItem.persons.visible_to(current_actor)
 
+  # #2295 (Testaudit): Wechselt der Aussteller, passt der Unterzeichner nicht
+  # mehr dazu — vorher stand „Firma B" mit „X, Geschäftsführer" von Firma A auf
+  # dem Brief. Gehört die Person auch zur neuen Firma, wird nur die Funktion
+  # nachgezogen; sonst wird der Unterzeichner gelöscht und muss neu gewählt werden.
+  def after_link(field)
+    return unless field == "issuer" && @document.signer_uuid.present?
+    rolle = @document.affiliation_role_for(@document.signer)
+    if rolle
+      @document.update!(signer_role: rolle.to_s)
+    else
+      @document.update!(signer_uuid: nil, signer_role: "")
+    end
+  end
+
   # #1692: Vorschläge für den Unterzeichner — zuerst die aktiven Affiliations
   # der Aussteller-Organisation (Person mit Funktion), dann alle Personen zur
   # getippten Eingabe. Ist der Aussteller selbst eine Person, steht sie vorn.

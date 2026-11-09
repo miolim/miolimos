@@ -32,7 +32,8 @@ class ZugferdGenerator
   def self.payload(doc)
     vat = tax_no = nil
     doc.issuer_tax_ids.each do |label, value|
-      if label.to_s =~ /ust.?-?id|umsatzsteuer|vat/i then vat ||= value else tax_no ||= value end
+      # #2295: dieselbe Regel wie Printable (vorher traf `vat` auch „Privat-Steuernummer").
+      if label.to_s.match?(Printable::USTID_RE) then vat ||= value else tax_no ||= value end
     end
     {
       number:        doc.number.presence || "ENTWURF",

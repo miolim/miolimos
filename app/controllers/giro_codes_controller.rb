@@ -64,16 +64,23 @@ class GiroCodesController < ApplicationController
   # #1850 (aus immoOS #1491): als Bankverbindung, nicht mehr als Kennungen
   # „IBAN"/„BIC". Diese Stelle war genau der Weg, über den IBANs trotz zweier
   # Aufräumrunden immer wieder unter den Kennungen landeten.
+  # #2295 (Testaudit): (1) nur an sichtbaren, schreibbaren Kontakten (vorher
+  # `find_by` ohne Prüfung); (2) eine BESTEHENDE Bankverbindung wird nicht mehr
+  # überschrieben — sie kann Ausstellerkonto oder Mandatskonto sein, und der
+  # alte BIC blieb an der neuen IBAN hängen. Gleiche IBAN: BIC ergänzen; neue
+  # IBAN: neue Verbindung dazu.
   def save_iban
-    contact = KnowledgeItem.find_by(uuid: params[:contact_uuid])
+    contact = find_visible!(KnowledgeItem, params[:contact_uuid], write: true)
     iban    = norm_iban(params[:iban])
-    if contact && iban.present?
-      konto = contact.bank_accounts.ordered.find { |b| b.iban.present? } ||
-              contact.bank_accounts.build(position: (contact.bank_accounts.map(&:position).compact.max || 0) + 1)
-      konto.iban = iban
-      bic = norm_iban(params[:bic])
-      konto.bic = bic if bic.present?
-      konto.save!
+    if iban.present?
+      bic   = norm_iban(params[:bic]).presence
+      konto = contact.bank_accounts.find { |b| b.iban == iban }
+      if konto
+        konto.update!(bic: bic) if bic
+      else
+        contact.bank_accounts.create!(iban: iban, bic: bic,
+                                      position: (contact.bank_accounts.map(&:position).compact.max || 0) + 1)
+      end
     end
     redirect_to giro_code_path(contact_uuid: params[:contact_uuid],
                                amount: params[:amount], purpose: params[:purpose])

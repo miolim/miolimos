@@ -685,4 +685,32 @@ class KnowledgeIndexerTest < ActiveSupport::TestCase
       assert_equal target.uuid, ref.target_uuid
     end
   end
+
+  # #2295 (Testaudit): Begleitdatei (.meta.yml) — unveränderte Datei schreibt
+  # nichts zurück, wie bei Markdown seit #1675. Vorher fielen Schlagwörter, die
+  # nur in der Datenbank geändert waren, beim nächsten Lauf auf die Datei zurück.
+  test "sidecar: unveraenderte Datei ueberschreibt DB-Aenderungen nicht, geaenderte Datei gewinnt" do
+    with_isolated_miolimos_base do |base|
+      uuid = SecureRandom.uuid
+      pfad, sidecar = write_binary_with_sidecar(
+        base, "knowledge/documents/vertrag.pdf", content_bytes: "%PDF-1.4 v1",
+        frontmatter: { "id" => uuid, "type" => "document", "title" => "Vertrag", "tags" => ["alt"] })
+      KnowledgeIndexer.run
+      item = KnowledgeItem.find_by!(uuid: uuid)
+      assert_equal ["alt"], item.tags
+
+      item.update!(tags: ["alt", "wichtig"], title: "Vertrag (geprüft)")   # nur in der DB
+      KnowledgeIndexer.run
+      item.reload
+      assert_equal ["alt", "wichtig"], item.tags, "DB-Schlagwörter bleiben bei unveränderter Datei"
+      assert_equal "Vertrag (geprüft)", item.title
+
+      File.binwrite(pfad, "%PDF-1.4 v2")                                   # Datei geändert → Import-Fall
+      sidecar.write({ "id" => uuid, "type" => "document", "title" => "Vertrag v2", "tags" => ["neu"] }.to_yaml)
+      KnowledgeIndexer.run
+      item.reload
+      assert_equal "Vertrag v2", item.title
+      assert_equal ["neu"], item.tags
+    end
+  end
 end

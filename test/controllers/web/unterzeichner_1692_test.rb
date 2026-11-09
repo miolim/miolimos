@@ -169,4 +169,30 @@ class Unterzeichner1692Test < ActionDispatch::IntegrationTest
     assert_response :success
     refute_includes @response.body, "document_signer_chip_#{mandat.id}"
   end
+
+  # #2295 (Testaudit): Ausstellerwechsel. Vorher blieb der Unterzeichner samt
+  # Funktion stehen — „Firma B" mit „X, Geschäftsführer" von Firma A.
+  test "Ausstellerwechsel: Unterzeichner ohne Zugehoerigkeit zur neuen Firma wird geloescht" do
+    org2 = FileProxy.create(actor: @hans, title: "Zweite GmbH", item_type: :organization, content: "")
+    FileProxy.update(actor: @hans, knowledge_item: org2, issuer: true)
+    @doc.update!(signer_uuid: @hsg.uuid, signer_role: "Geschäftsführer")
+
+    post link_document_path(@doc), params: { field: "issuer", value: org2.uuid }
+    @doc.reload
+    assert_equal org2.uuid, @doc.issuer_uuid
+    assert_nil @doc.signer_uuid, "X gehört nicht zur Zweiten GmbH"
+    assert_equal "", @doc.signer_role.to_s
+  end
+
+  test "Ausstellerwechsel: gehoert die Person auch zur neuen Firma, wird nur die Funktion nachgezogen" do
+    org2 = FileProxy.create(actor: @hans, title: "Zweite GmbH", item_type: :organization, content: "")
+    FileProxy.update(actor: @hans, knowledge_item: org2, issuer: true)
+    Affiliation.create!(person: @hsg, organization: org2, role: "Prokurist", primary: false)
+    @doc.update!(signer_uuid: @hsg.uuid, signer_role: "Geschäftsführer")
+
+    post link_document_path(@doc), params: { field: "issuer", value: org2.uuid }
+    @doc.reload
+    assert_equal @hsg.uuid, @doc.signer_uuid
+    assert_equal "Prokurist", @doc.signer_role
+  end
 end

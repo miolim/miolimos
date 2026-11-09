@@ -166,6 +166,14 @@ class KnowledgeIndexer
         :updated
       end
 
+    # #2295: dieselbe Abkürzung wie bei Markdown (#1675) — die Begleitdatei hatte
+    # sie nicht, und Schlagwörter, die nur in der Datenbank geändert waren,
+    # fielen beim nächsten Lauf auf die .meta.yml zurück.
+    if outcome == :unchanged
+      item.update_columns(file_path: relative_path, indexed_at: Time.current)
+      return { uuid: uuid, outcome: outcome }
+    end
+
     apply_attributes(item, frontmatter: frontmatter, title: title, relative_path: relative_path, hash: hash, default_type: "document")
     item.save!
 

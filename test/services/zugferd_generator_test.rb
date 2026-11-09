@@ -82,6 +82,16 @@ class ZugferdGeneratorTest < ActiveSupport::TestCase
     assert_equal "12/345/67890", p[:seller][:tax_number]
   end
 
+  # #2295: „Privat-Steuernummer" enthält „vat" — die alte Regex machte daraus
+  # eine USt-IdNr. Jetzt gilt Printable::USTID_RE mit Wortgrenze.
+  test "payload: Privat-Steuernummer ist eine Steuernummer, keine USt-IdNr" do
+    @issuer.identifiers.where(label: "USt-IdNr").delete_all
+    @issuer.identifiers.create!(label: "Privat-Steuernummer", value: "99/888/77777", position: 2)
+    p = ZugferdGenerator.payload(@doc.reload)
+    assert_nil p[:seller][:vat_id]
+    assert_equal "99/888/77777", p[:seller][:tax_number]
+  end
+
   test "BR-CO-26: ohne USt-IdNr UND Steuernummer klare Fehlermeldung" do
     @issuer.identifiers.delete_all
     err = assert_raises(ZugferdGenerator::Error) { ZugferdGenerator.xml(@doc.reload) }

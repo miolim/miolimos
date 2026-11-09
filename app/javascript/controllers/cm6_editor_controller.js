@@ -340,7 +340,13 @@ export default class extends Controller {
             indentWithTab,
             ...defaultKeymap, ...historyKeymap,
             ...completionKeymap, ...closeBracketsKeymap]),
-          markdown(),
+          // #2279 (Hans): keine Setext-Überschriften („Text" + Zeile aus
+          // `-`/`=` darunter). Beim Tippen eines Aufzählungspunkts unter einem
+          // Absatz („- ") machte der Editor sonst den Absatz samt Strich zur
+          // Überschrift — Redcarpet rendert daraus aber eine Liste (und aus
+          // `---` eine Linie). Ohne Setext zeigt der Editor dasselbe wie die
+          // Anzeige; in den Daten nutzt niemand Setext-Überschriften.
+          markdown({ extensions: { remove: ["SetextHeading"] } }),
           syntaxHighlighting(defaultHighlightStyle),
           syntaxHighlighting(MIOLIM_HIGHLIGHT_STYLE),
           bracketMatching(),

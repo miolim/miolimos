@@ -17,6 +17,11 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Typing a bullet (`- `) directly below a paragraph no longer turns the
+  paragraph into a heading in the editor (#2279). The editor's parser treated
+  the dash as a setext underline, while the rendered page shows a list (and
+  shows `---` under text as a rule). Setext headings are now switched off in
+  the editor, so it shows what the page will show; no stored text used them.
 - Selecting text inside a table cell now brings up the selection menu, so a
   part of a table can be highlighted and linked like any paragraph (#2277).
   The table had no block number in the rendered page although the source

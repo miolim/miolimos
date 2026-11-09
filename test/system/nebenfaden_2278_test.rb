@@ -76,4 +76,30 @@ class Nebenfaden2278Test < ApplicationSystemTestCase
     assert_equal 2, versteckt.call, "der Stapel blieb, wie er war"
     assert vierte
   end
+
+  # #2278 R2 (Hans): „Ich möchte begonnene leere Nebenfäden wieder löschen
+  # können." Verwerfen blendet die Zeile aus und löscht den ungesendeten Text;
+  # gespeichert wird nichts.
+  test "leeren Nebenfaden verwerfen" do
+    visit "/tasks?stack=task:#{@task.id}"
+    erste = karte(@erste)
+    erste.find("[data-ui-icon='nebenfrage_stellen']", match: :first).click
+    within(erste) do
+      find("#nebenfaden_inhalt_#{@erste.uuid} .cm-content", wait: 10).send_keys("doch nicht")
+      sleep 0.6 # Entwurfs-Speicher (draft-persist) schreibt verzögert
+      assert_equal "doch nicht", page.evaluate_script("localStorage.getItem('draft:reply.ki.#{@erste.uuid}.body')"),
+                   "Vorbedingung: der ungesendete Text liegt im Entwurfs-Speicher"
+      find("[data-ui-icon='nebenfaden_verwerfen']").click
+      assert_no_selector "[data-ui-icon='nebenfaden_klappen']", visible: true
+    end
+    assert_nil page.evaluate_script("localStorage.getItem('draft:reply.ki.#{@erste.uuid}.body')")
+    assert_equal 0, KnowledgeItem.replies.where(parent_type: "KnowledgeItem", parent_uuid: @erste.uuid).count
+
+    # Wieder öffnen: frisches, leeres Feld.
+    erste.find("[data-ui-icon='nebenfrage_stellen']", match: :first).click
+    within(erste) do
+      feld = find("#nebenfaden_inhalt_#{@erste.uuid} .cm-content", wait: 10)
+      assert_equal "", feld.text.strip
+    end
+  end
 end

@@ -663,6 +663,9 @@ nebenfrage_stellen:
   label: shared.reply.nebenfrage_stellen
 nebenfaden_klappen:
   label: shared.reply.nebenfaden_klappen
+nebenfaden_verwerfen:
+  icon: x
+  label: shared.reply.nebenfaden_verwerfen
 
 # ── Schnellanlage, Stapel-Auswahl, Kartenrücken (#1672 Etappe 8) ─────────
 # Fünf Anlege-Knöpfe, fünf Kennungen: Sie heißen alle „Anlegen", legen aber

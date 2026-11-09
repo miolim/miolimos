@@ -2955,6 +2955,7 @@ de:
       nebenfaden_klappen: "Nebenfaden ein- oder ausklappen"
       nebenfrage_stellen: "Nebenfrage hier stellen"
       nebenfaden_platzhalter: "Nebenfrage oder Antwort im Nebenfaden …"
+      nebenfaden_verwerfen: "Leeren Nebenfaden verwerfen"
       nebenfaden_title:
         one: "%{count} Antwort im Nebenfaden"
         other: "%{count} Antworten im Nebenfaden"

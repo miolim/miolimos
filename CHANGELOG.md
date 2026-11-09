@@ -20,7 +20,7 @@ release is cut, this section is renamed to the new version and a fresh
 - Side threads in conversations (#2278). Any reply can have replies of its
   own; in the conversation they show as one line ("↳ Side thread · 3") that
   expands in place, and "Ask a side question here" in a reply's header opens
-  one. The content loads only when expanded, so long tasks do not carry an
+  one; a side thread opened but left empty can be discarded again. The content loads only when expanded, so long tasks do not carry an
   editor per reply. The data model allowed this before, but nothing showed it:
   92 replies written by agents to other replies were invisible in their tasks.
   `POST /api/v1/tasks/:id/comments` takes `in_reply_to` (a reply of the same

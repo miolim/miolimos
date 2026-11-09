@@ -2913,6 +2913,7 @@ en:
       nebenfaden_klappen: "Show or hide side thread"
       nebenfrage_stellen: "Ask a side question here"
       nebenfaden_platzhalter: "Side question or answer in this side thread …"
+      nebenfaden_verwerfen: "Discard empty side thread"
       nebenfaden_title:
         one: "%{count} reply in the side thread"
         other: "%{count} replies in the side thread"

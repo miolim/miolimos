@@ -128,4 +128,3 @@ class ThemaAgentReiter1920Test < ActionDispatch::IntegrationTest
     assert_match(/request_inbox_run/, @response.body)
   end
 end
-

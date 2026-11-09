@@ -65,10 +65,12 @@ class GiroCodesController < ApplicationController
   # „IBAN"/„BIC". Diese Stelle war genau der Weg, über den IBANs trotz zweier
   # Aufräumrunden immer wieder unter den Kennungen landeten.
   # #2295 (Testaudit): (1) nur an sichtbaren, schreibbaren Kontakten (vorher
-  # `find_by` ohne Prüfung); (2) eine BESTEHENDE Bankverbindung wird nicht mehr
-  # überschrieben — sie kann Ausstellerkonto oder Mandatskonto sein, und der
-  # alte BIC blieb an der neuen IBAN hängen. Gleiche IBAN: BIC ergänzen; neue
-  # IBAN: neue Verbindung dazu.
+  # `find_by` ohne Prüfung). (2) #1850 wollte keine Dubletten: Die EINE
+  # Verbindung eines Kontakts wird weiter aktualisiert — aber ohne den alten
+  # BIC an der neuen IBAN zu lassen. Geschützt ist, was woanders gebraucht
+  # wird: das Konto eines Ausstellers (Zahlungsblock, GiroCode, ZUGFeRD) und
+  # ein Mandatskonto (Document#debtor_bank_account) — dort kommt eine neue
+  # IBAN als neue Verbindung dazu.
   def save_iban
     contact = find_visible!(KnowledgeItem, params[:contact_uuid], write: true)
     iban    = norm_iban(params[:iban])
@@ -77,6 +79,8 @@ class GiroCodesController < ApplicationController
       konto = contact.bank_accounts.find { |b| b.iban == iban }
       if konto
         konto.update!(bic: bic) if bic
+      elsif (frei = contact.bank_accounts.ordered.find { |b| iban_aenderbar?(contact, b) })
+        frei.update!(iban: iban, bic: bic)
       else
         contact.bank_accounts.create!(iban: iban, bic: bic,
                                       position: (contact.bank_accounts.map(&:position).compact.max || 0) + 1)
@@ -95,5 +99,11 @@ class GiroCodesController < ApplicationController
   # Tool arbeitet nur auf Kontakt-KIs — auf die KnowledgeItem-Capability
   # mappen (read fürs Anzeigen, update fürs save_iban) statt eine eigene
   # Ressource zu registrieren (sonst fail-closed 403, #564).
+  # #2295: Eine Verbindung darf nur dann auf eine andere IBAN umgeschrieben
+  # werden, wenn nichts an ihr hängt.
+  def iban_aenderbar?(contact, konto)
+    !contact.issuer? && !Document.exists?(debtor_bank_account_id: konto.id)
+  end
+
   def controller_resource_type = "KnowledgeItem"
 end

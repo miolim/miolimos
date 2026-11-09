@@ -1,7 +1,7 @@
 <%# #2278: Inhalt eines Nebenfadens — die Antworten auf `item` (eine Antwort)
     als gewohnte Liste (live aktualisiert über knowledge_replies_list_frame_<uuid>)
     und darunter das Eingabefeld. Nach dem Absenden ersetzt
-    KnowledgeRepliesController#antworten_neu_zeichnen genau diesen Block.
+    KnowledgeRepliesController#antwort_streams genau diesen Block.
     Locals: item, focus_compose %>
 <div id="nebenfaden_inhalt_<%= item.uuid %>" class="space-y-1">
   <%= render "knowledge_items/replies_list", item: item %>

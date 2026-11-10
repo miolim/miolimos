@@ -111,4 +111,34 @@ class Nebenfaden2278Test < ApplicationSystemTestCase
       assert_equal "", feld.text.strip
     end
   end
+
+  # #2278 (Hans, 10.11.): „STRG+UMSCHALT+ENTER funktioniert nicht mehr." Mit
+  # einem offenen Nebenfaden stehen mehrere Antwortfelder in der Card; der
+  # Shortcut griff blind das erste (das leere im Nebenfaden) und tat nichts.
+  def warte_bis
+    Timeout.timeout(10) { sleep 0.1 until yield }
+    true
+  rescue Timeout::Error
+    false
+  end
+
+  test "Strg+Umschalt+Enter sendet aus dem Hauptfeld, auch wenn ein Nebenfaden offen ist" do
+    visit "/tasks?stack=task:#{@task.id}"
+    karte(@erste).find("[data-ui-icon='nebenfrage_stellen']", match: :first).click
+    assert_selector "#nebenfaden_inhalt_#{@erste.uuid} .cm-content", wait: 10
+    haupt = find("form[data-reply-compose][data-controller~='reply-timer'] .cm-content", wait: 10)
+    haupt.send_keys("Hauptstrom per Tastatur")
+    haupt.send_keys([:control, :shift, :enter])
+    assert warte_bis { @task.replies.count == 3 }, "Antwort im Hauptstrom gesendet"
+  end
+
+  test "Strg+Umschalt+Enter sendet aus dem Feld im Nebenfaden" do
+    visit "/tasks?stack=task:#{@task.id}"
+    karte(@erste).find("[data-ui-icon='nebenfrage_stellen']", match: :first).click
+    feld = find("#nebenfaden_inhalt_#{@erste.uuid} .cm-content", wait: 10)
+    feld.send_keys("Nebenfrage per Tastatur")
+    feld.send_keys([:control, :shift, :enter])
+    assert warte_bis { KnowledgeItem.replies.where(parent_type: "KnowledgeItem", parent_uuid: @erste.uuid).where.not(published_at: nil).exists? },
+           "Antwort im Nebenfaden gesendet"
+  end
 end

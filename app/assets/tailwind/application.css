@@ -321,6 +321,25 @@
     background: transparent;
     border-left-color: transparent;
   }
+  /* #2278 (Hans, 10.11.): Ein Stellen-Faden an einem Listenpunkt steht IM
+     <li> (ein <div> zwischen <li> wäre kein gültiges HTML). Ohne diese Regeln
+     leuchtete der ganze Punkt samt Faden, sobald die Maus irgendwo im Faden
+     stand (Kopfzeile, Feld, Zwischenraum). Maus im Faden: Punkt neutral.
+     Maus auf dem Punkt selbst: der Faden deckt die Färbung ab (auch den
+     Rand), damit nur der Text des Punkts markiert ist. */
+  .para-anchorable:not(.para-active):has(.stellen-faden:hover) {
+    background: transparent;
+    border-left-color: transparent;
+  }
+  .para-anchorable > .stellen-faden {
+    position: relative;
+    margin-left: calc(-0.5rem - 2px);
+    padding-left: calc(0.5rem + 2px);
+    background: #fff;
+  }
+  .dark .para-anchorable > .stellen-faden {
+    background: #1e293b;          /* wie .dark .bg-white (#772) */
+  }
 
   /* Wenn mindestens eine Backlink-Quelle dieses Blocks im Stack offen
      ist: Block dezent unterlegen, Counter-Icon kräftiger einfärben. */

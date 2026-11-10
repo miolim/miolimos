@@ -37,6 +37,16 @@ function clickCompose(form, draft) {
   else submitForm(form)
 }
 
+// #2278 (Hans, 10.11.): Seit den Nebenfäden stehen mehrere Antwortfelder in
+// einer Card (Hauptstrom, Nebenfaden an einer Antwort, Stellen-Faden). Das
+// Feld mit dem Fokus gilt; ohne Fokus das erste, in dem Text steht — nicht
+// blind das erste im DOM (das war oft ein leeres im Nebenfaden).
+function composeMitText(card, contextEl) {
+  const fokus = contextEl?.closest?.("form[data-reply-compose]")
+  if (fokus) return composeText(fokus) ? fokus : null
+  return Array.from(card.querySelectorAll("form[data-reply-compose]")).find(composeText) || null
+}
+
 // Sichtbares (= im Edit-Mode geoeffnetes) Task-Beschreibungs-Form am Blade.
 function visibleDescriptionForm(card) {
   return card.querySelector(
@@ -62,8 +72,8 @@ export function dispatchBladeShortcut({ shiftKey, contextEl }) {
     const replyPub = Array.from(card.querySelectorAll("[data-reply-publish]")).pop()
     if (replyPub) { replyPub.click(); return true }
 
-    const compose = card.querySelector("form[data-reply-compose]")
-    if (compose && composeText(compose)) { clickCompose(compose, false); return true }
+    const compose = composeMitText(card, contextEl)
+    if (compose) { clickCompose(compose, false); return true }
     return false
   }
 

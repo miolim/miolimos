@@ -49,7 +49,16 @@ class Nebenfaden2278Test < ApplicationSystemTestCase
       find("#nebenfaden_inhalt_#{@erste.uuid} button[type=submit][value='']").click
       assert_text "Wie war das gemeint?", wait: 10
     end
-    neu = KnowledgeItem.replies.find_by(parent_type: "KnowledgeItem", parent_uuid: @erste.uuid)
+    # #2296/#2301 (Fund von immoos_builder beim Upstream-Merge): `assert_text`
+    # oben trifft schon den Text IM Editor — er steht da, bevor das Absenden
+    # beim Server ankam. Unter Last fragte die Zeile hier deshalb zu früh.
+    # Auf den Datensatz selbst warten, nicht auf ein sichtbares Wort.
+    neu = nil
+    Timeout.timeout(10) do
+      sleep 0.1 until (neu = KnowledgeItem.replies.find_by(parent_type: "KnowledgeItem", parent_uuid: @erste.uuid))
+    rescue Timeout::Error
+      nil
+    end
     assert neu, "Antwort hängt an der ersten Antwort"
     assert_equal @task, neu.faden_aufgabe
     assert neu.published_at

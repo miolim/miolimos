@@ -63,4 +63,28 @@ class FileProxy::PathsTest < ActiveSupport::TestCase
       assert_match %r{\.pdf\z}, p
     end
   end
+
+  # #2304: Ein 300 Zeichen langer Titel gab Errno::ENAMETOOLONG (HTTP 500).
+  test "unique_relative_path kuerzt lange Slugs an einer Wortgrenze" do
+    with_isolated_miolimos_base do
+      slug = ("ergebnis-voller-plan-" * 20).delete_suffix("-")
+      p = FileProxy::Paths.unique_relative_path(subdir: "notes", slug: slug)
+      name = File.basename(p)
+      assert_operator name.bytesize, :<=, 11 + FileProxy::Paths::SLUG_MAX + 5 + 5
+      assert_match(/\A\d{4}-\d{2}-\d{2}-ergebnis-voller-plan-.*[a-z]\.md\z/, name)
+      refute_match(/--|-\.md/, name)
+    end
+  end
+
+  test "FileProxy.create legt eine KI mit sehr langem Titel an" do
+    with_isolated_miolimos_base do
+      actor = create_human
+      grant(actor, "KnowledgeItem", %w[create read])
+      titel = "R26.12 Ergebnis: " + ("Z schlaegt L7 allein 16:2 in 8 von 8 Faellen, " * 8)
+      item = FileProxy.create(actor: actor, title: titel, item_type: :note, content: "x",
+                              topics: [], contacts: [], tags: [])
+      assert_equal titel, item.title
+      assert_operator File.basename(item.file_path).bytesize, :<, 255
+    end
+  end
 end

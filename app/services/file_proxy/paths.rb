@@ -30,8 +30,24 @@ class FileProxy
     # ein Item mit identischem Slug angelegt wurde. Hängt im Kollisionsfall
     # einen 4-Zeichen-Suffix an (`-a1b2`). Prüft sowohl Disk als auch DB,
     # damit Re-Imports und parallele Comments nicht kollidieren.
+    # #2304: Dateinamen dürfen höchstens 255 Byte haben. Der Slug kam
+    # ungekürzt aus dem Titel; lange Agenten-Titel (Messergebnisse mit
+    # Befund im Titel) scheiterten mit Errno::ENAMETOOLONG → HTTP 500.
+    # Datum (11) + Slug + Suffix (5) + Endung bleiben damit weit darunter.
+    SLUG_MAX = 120
+
+    def kurzer_slug(slug)
+      slug = slug.to_s
+      return slug if slug.bytesize <= SLUG_MAX
+      gekuerzt = slug.byteslice(0, SLUG_MAX).scrub("")
+      # An einer Wortgrenze enden, wenn sie nicht zu weit vorne liegt.
+      grenze = gekuerzt.rindex("-")
+      gekuerzt = gekuerzt[0, grenze] if grenze && grenze > SLUG_MAX / 2
+      gekuerzt.delete_suffix("-")
+    end
+
     def unique_relative_path(subdir:, slug:, extension: ".md")
-      base = "#{Date.today}-#{slug}"
+      base = "#{Date.today}-#{kurzer_slug(slug)}"
       candidate = File.join("knowledge", subdir, "#{base}#{extension}")
       return candidate unless path_taken?(candidate)
 

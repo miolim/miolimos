@@ -21,12 +21,12 @@ class GiroCodeSaveIban2295Test < ActionDispatch::IntegrationTest
   test "Ausstellerin: neue IBAN kommt dazu, das Zahlungskonto bleibt samt BIC unberuehrt" do
     with_isolated_miolimos_base do
       login!(@hans)
-      post "/ueberweisung/iban", params: { contact_uuid: @org.uuid, iban: "DE02 5001 0517 5407 3249 31", amount: "10", purpose: "x" }
+      post "/ueberweisung/iban", params: { contact_uuid: @org.uuid, iban: "DE44 5001 0517 5407 3249 31", amount: "10", purpose: "x" }
       assert_response :redirect
       konten = @org.bank_accounts.reload.order(:position).to_a
       assert_equal 2, konten.size
       assert_equal ["DE02120300000000202051", "BYLADEM1001"], [konten.first.iban, konten.first.bic], "alte Verbindung unverändert"
-      assert_equal "DE02500105175407324931", konten.last.iban
+      assert_equal "DE44500105175407324931", konten.last.iban
       assert_nil konten.last.bic, "kein geerbter BIC"
     end
   end
@@ -37,16 +37,16 @@ class GiroCodeSaveIban2295Test < ActionDispatch::IntegrationTest
       person = FileProxy.create(actor: @hans, title: "Schuldnerin", item_type: :person, content: "")
       konto  = person.bank_accounts.create!(iban: "DE02120300000000202051", bic: "BYLADEM1001", position: 1)
       mandat = Document.create!(kind: :brief, creator_id: @hans.id, debtor_bank_account_id: konto.id)
-      post "/ueberweisung/iban", params: { contact_uuid: person.uuid, iban: "DE02500105175407324931" }
+      post "/ueberweisung/iban", params: { contact_uuid: person.uuid, iban: "DE44500105175407324931" }
       assert_equal 2, person.bank_accounts.reload.count, "Mandatskonto bleibt, neue IBAN kommt dazu"
       assert_equal "DE02120300000000202051", konto.reload.iban
       assert mandat
 
       einfach = FileProxy.create(actor: @hans, title: "Einfacher Kontakt", item_type: :person, content: "")
       alt = einfach.bank_accounts.create!(iban: "DE02120300000000202051", bic: "BYLADEM1001", position: 1)
-      post "/ueberweisung/iban", params: { contact_uuid: einfach.uuid, iban: "DE02500105175407324931" }
+      post "/ueberweisung/iban", params: { contact_uuid: einfach.uuid, iban: "DE44500105175407324931" }
       assert_equal 1, einfach.bank_accounts.reload.count, "#1850: keine Dublette"
-      assert_equal ["DE02500105175407324931", nil], [alt.reload.iban, alt.bic], "umgeschrieben, BIC nicht geerbt"
+      assert_equal ["DE44500105175407324931", nil], [alt.reload.iban, alt.bic], "umgeschrieben, BIC nicht geerbt"
     end
   end
 
@@ -63,7 +63,7 @@ class GiroCodeSaveIban2295Test < ActionDispatch::IntegrationTest
     with_isolated_miolimos_base do
       login!(@mia)
       assert_no_difference -> { BankAccount.count } do
-        post "/ueberweisung/iban", params: { contact_uuid: @org.uuid, iban: "DE02500105175407324931" }
+        post "/ueberweisung/iban", params: { contact_uuid: @org.uuid, iban: "DE44500105175407324931" }
       end
       assert_response :not_found
       assert_equal "DE02120300000000202051", @alt.reload.iban

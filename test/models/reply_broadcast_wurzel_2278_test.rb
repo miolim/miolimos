@@ -31,8 +31,10 @@ class ReplyBroadcastWurzel2278Test < ActiveSupport::TestCase
       haupt.update!(published_at: Time.current)
       neben = antwort!("Neben", parent_type: "KnowledgeItem", parent_uuid: haupt.uuid)
       assert_equal @task, neben.faden_wurzel
-      assert_broadcasts(strom(@task), 2) do
-        assert_broadcasts(strom(haupt), 2) { neben.update!(published_at: Time.current) }
+      # #2321: 3 statt 2 — die erste Antwort eröffnet einen Faden, dann lädt
+      # zusätzlich die Liste einer offenen Nebenfäden-Card nach.
+      assert_broadcasts(strom(@task), 3) do
+        assert_broadcasts(strom(haupt), 3) { neben.update!(published_at: Time.current) }
       end
     end
   end
@@ -40,11 +42,24 @@ class ReplyBroadcastWurzel2278Test < ActiveSupport::TestCase
   test "Antwort an einer Stelle zielt auf deren eigenen Faden" do
     with_isolated_miolimos_base do
       stelle = antwort!("Frage", parent_type: "Task", parent_id_int: @task.id, bezug_anker: "ab12cd34")
-      assert_broadcasts(strom(@task), 2) { stelle.update!(published_at: Time.current) }
+      assert_broadcasts(strom(@task), 3) { stelle.update!(published_at: Time.current) }   # #2321: +Feed
       nachrichten = broadcasts(strom(@task)).join
+      assert_includes nachrichten, "nebenfaeden_feed_task-#{@task.id}"
       assert_includes nachrichten, "stelle_liste_task-#{@task.id}_ab12cd34"
       assert_includes nachrichten, "stelle_zahl_task-#{@task.id}_ab12cd34"
       assert_not_includes nachrichten, "task_replies_list_frame_#{@task.id}"
+    end
+  end
+
+  # #2321: Eine weitere Antwort in einem BESTEHENDEN Faden lädt nur dessen
+  # Liste nach — die Feed-Liste bleibt stehen (sonst sprängen dort bei jeder
+  # Antwort Scrollstand und offene Eingaben).
+  test "#2321: zweite Antwort im selben Faden stößt die Nebenfäden-Card nicht an" do
+    with_isolated_miolimos_base do
+      erste = antwort!("Frage", parent_type: "Task", parent_id_int: @task.id, bezug_anker: "ab12cd34")
+      erste.update!(published_at: Time.current)
+      zweite = antwort!("Nachfrage", parent_type: "Task", parent_id_int: @task.id, bezug_anker: "ab12cd34")
+      assert_broadcasts(strom(@task), 2) { zweite.update!(published_at: Time.current) }
     end
   end
 end

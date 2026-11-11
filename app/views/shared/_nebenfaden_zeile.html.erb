@@ -18,7 +18,8 @@
      data-disclosure-storage-key-value="<%= 'feed.' if im_feed %>nebenfaden.<%= reply.uuid %>"
      data-nebenfaden-target="zeile"
      class="mt-1 <%= 'nebenfaden-zeile' unless im_feed %> <%= 'hidden' if zahl.zero? %>">
-  <div class="flex items-center gap-1 min-w-0">
+  <%# #2325: Kopf klebt bis zum Ende des Nebenfadens (siehe .sticky-stapel). %>
+  <div data-sticky-stapel="nebenfaden" class="flex items-center gap-1 min-w-0 bg-white">
   <%= ui_button :nebenfaden_klappen,
         data: { action: "click->disclosure#toggle" },
         class: "min-w-0 flex items-center gap-1 px-1 py-0.5 -ml-1 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>

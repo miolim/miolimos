@@ -25,7 +25,8 @@
          die Nebenfäden-Card offen ist (die blendet die übrigen aus). %>
      <%= "data-frisch" if offen %>
      class="stellen-faden not-prose my-1 text-[13px]">
-  <div class="flex items-center gap-1 min-w-0">
+  <%# #2325: Kopf klebt bis zum Ende des Fadens (siehe .sticky-stapel). %>
+  <div data-sticky-stapel="nebenfaden" class="flex items-center gap-1 min-w-0 bg-white">
     <%# #2321 R1 (Hans: „Das Icon wird auch nur bei einem Nebenfaden
         angezeigt."): In der Nebenfäden-Card trägt JEDER Faden dasselbe
         Ortungs-Icon — Stellen-Fäden hatten dort nur das „↳", Antwort-Fäden

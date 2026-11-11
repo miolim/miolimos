@@ -1225,3 +1225,20 @@ html.dark .theme-icon-sun  { display: flex; }
   75%  { opacity: 1; }
   100% { opacity: 0; transform: scale(0.9); }
 }
+
+/* #2325 (Hans): Sticky-Stapel in der Aufgaben-Card. Titel, Antworten-Kopf und
+   die Zeile „ältere Antworten" kleben schon (eigene Klassen); hier kommen der
+   Kopf einer Antwort (bis zu deren Ende) und der Kopf eines Nebenfadens (bis
+   zu dessen Ende) dazu. Die top-Werte setzt sticky_stapel_controller.
+   - Nur auf dem Desktop (Hans: „Auf dem Desktop").
+   - Nicht in Fäden IN einem Faden: Dort stapelte es sich ohne Ende. Das
+     Gegenstück ist static, nicht nur „ohne top" — ein sticky ohne top wäre
+     relativ positioniert und malte mit seinem z-index über den Kopf des
+     klebenden Fadens.
+   - z-index fällt mit der Tiefe: Was endet, schiebt sich UNTER die Zeile
+     darüber, nicht drüber. */
+@media (min-width: 768px) {
+  .sticky-stapel [data-sticky-stapel="antwort"]    { position: sticky; z-index: 8; }
+  .sticky-stapel [data-sticky-stapel="nebenfaden"] { position: sticky; z-index: 7; }
+  .sticky-stapel [data-sticky-stapel="nebenfaden"] ~ * [data-sticky-stapel] { position: static; }
+}

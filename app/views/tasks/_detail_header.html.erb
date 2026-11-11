@@ -11,7 +11,7 @@
 <%# #232 (Hans, 2026-06-03): id am Header, damit ein Status-Broadcast
     GENAU diese Zeile (Checkbox/Done-Zustand + Titel) live ersetzen kann —
     ohne die editierbare Beschreibung anzufassen (kein Edit-Verlust). %>
-<div id="task_header_<%= task.id %>"
+<div id="task_header_<%= task.id %>" data-sticky-stapel="titel"
      class="flex flex-wrap items-start gap-x-3 gap-y-1
             sticky top-[-1rem] z-10 -mx-4 px-4 pt-2 pb-2
             bg-white border-b border-slate-100">

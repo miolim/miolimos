@@ -25,6 +25,11 @@ release is cut, this section is renamed to the new version and a fresh
   the source card while scrolling and highlights the threads whose passage is
   in view. While it is open, the inline thread rows in the source shrink to
   small `↳N` markers that jump to the thread (#2321).
+- Sticky stack in task cards: besides the title, the replies header and the
+  "older replies" row, the header of an expanded reply now sticks until the
+  end of that reply, and the header of an expanded side thread until the end
+  of the thread (desktop). Collapsing something keeps the clicked row in place
+  and leaves free space at the bottom instead of making the page jump (#2325).
 
 ### Changed
 
@@ -35,6 +40,9 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Sticky rows in task cards stack by their real height: a multi-line task
+  title no longer covers the replies header, and no text shows through gaps
+  between sticky rows (#2325).
 - Jumping from a side thread to its reply or passage now reveals the target
   first: it expands a collapsed replies section, brings the reply out of the
   stack of older replies and opens the reply itself (#2321).

@@ -57,6 +57,7 @@
         Klebend nur in der Hauptliste einer Aufgabe (kopf_klebt): direkt unter
         der Titelzeile, die bei top-9 (36 px) klebt und 39 px hoch ist. %>
     <li data-antworten-nachruecken-target="kopf"
+        <%= 'data-sticky-stapel=stapel' if local_assigns[:kopf_klebt] %>
         class="border-b border-slate-100 flex items-center gap-2 pr-1 -mt-3 py-1 bg-white
                <%= 'sticky top-[calc(2.25rem+39px)] z-[9]' if local_assigns[:kopf_klebt] %>">
       <%= ui_button knopf,

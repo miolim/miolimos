@@ -75,7 +75,10 @@
         § <%= reply.abschnitt_titel %>
       </div>
     <% end %>
-    <div class="flex items-center gap-2 text-xs text-slate-500">
+    <%# #2325: Kopf klebt (in der Aufgaben-Card, Desktop) bis zum Ende der
+        Antwort — der Klebe-Bereich ist diese Spalte. Ob er klebt, sagt das
+        CSS unter .sticky-stapel; bg-white, damit kein Text durchscheint. %>
+    <div data-sticky-stapel="antwort" class="flex items-center gap-2 text-xs text-slate-500 bg-white">
       <%= ui_button :antwort_klappen,
             data: { action: "click->disclosure#toggle" },
             class: "flex items-center gap-1 -ml-1 px-1 py-0.5 rounded hover:bg-slate-100 cursor-pointer" do %>

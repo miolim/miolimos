@@ -26,7 +26,8 @@ release is cut, this section is renamed to the new version and a fresh
   in view. While it is open, the inline thread rows in the source shrink to
   small `↳N` markers that jump to the thread (#2321).
 - Sticky stack in task cards: besides the title, the replies header and the
-  "older replies" row, the header of an expanded reply now sticks until the
+  "older replies" row, the header of an expanded reply (with its status line:
+  position, date, word count) now sticks until the
   end of that reply, and the header of an expanded side thread until the end
   of the thread (desktop). Collapsing something keeps the clicked row in place
   and leaves free space at the bottom instead of making the page jump (#2325).

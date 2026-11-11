@@ -58,6 +58,8 @@ class StickyStapel2325Test < ApplicationSystemTestCase
     assert_in_delta unten(titel), oben(bereich), 1.0, "Antworten-Kopf direkt unter dem Titel"
     assert_in_delta unten(bereich), oben(stapel), 1.0, "Stapel-Zeile direkt darunter"
     assert_in_delta unten(stapel), oben(kopf_b), 1.0, "Kopf der Antwort klebt direkt darunter"
+    # R1 (Hans): Die Statuszeile „(x/y) Datum Wörter" klebt mit.
+    assert_selector kopf_b, text: %r{\(3/3\)\s+\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}\s+· \d+ }
 
     # Den Nebenfaden der Antwort aufklappen und hineinscrollen.
     find("#{card} #reply_#{@b.uuid} [data-sticky-stapel='nebenfaden'] button[data-action*='disclosure#toggle']").click

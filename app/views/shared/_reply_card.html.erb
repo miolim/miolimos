@@ -77,8 +77,11 @@
     <% end %>
     <%# #2325: Kopf klebt (in der Aufgaben-Card, Desktop) bis zum Ende der
         Antwort — der Klebe-Bereich ist diese Spalte. Ob er klebt, sagt das
-        CSS unter .sticky-stapel; bg-white, damit kein Text durchscheint. %>
-    <div data-sticky-stapel="antwort" class="flex items-center gap-2 text-xs text-slate-500 bg-white">
+        CSS unter .sticky-stapel; bg-white, damit kein Text durchscheint.
+        #2325 R1 (Hans): „auch die Statuszeile mit sticky machen, also
+        (x/y) Datum Wörter" — Kopf und Statuszeile kleben als EIN Block. %>
+    <div data-sticky-stapel="antwort" class="bg-white">
+    <div class="flex items-center gap-2 text-xs text-slate-500">
       <%= ui_button :antwort_klappen,
             data: { action: "click->disclosure#toggle" },
             class: "flex items-center gap-1 -ml-1 px-1 py-0.5 rounded hover:bg-slate-100 cursor-pointer" do %>
@@ -157,6 +160,7 @@
         <%# #2321: data-faden-ziel — bei offener Nebenfäden-Card scrollt ein Klick sie zu diesem Faden. %>
         <span title="<%= t("shared.reply.nebenfaden_title", count: nebenfaden_zahl) %>" data-faden-ziel="nf_<%= reply.uuid %>">· ↳ <%= nebenfaden_zahl %></span>
       <% end %>
+    </div>
     </div>
     <% if umbau_an %>
       <%= render "shared/antwort_umbau", reply: reply, task_id: umbau_task_id, im_haupt: im_haupt %>

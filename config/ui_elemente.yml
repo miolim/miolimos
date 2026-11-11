@@ -683,6 +683,9 @@ nebenfaeden_ordnung:
 nebenfaden_zur_antwort:
   icon: locate
   label: shared.nebenfaeden.zur_antwort
+nebenfaden_zur_stelle:
+  icon: locate
+  label: shared.reply.zur_stelle
 antwort_verschieben:
   label: shared.reply.umbau.verschieben
 abschnitt_speichern:

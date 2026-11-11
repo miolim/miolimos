@@ -34,6 +34,10 @@ class NebenfaedenCard2321Test < ActionDispatch::IntegrationTest
       assert_includes body, %(data-feed-ziel="nf_#{a.uuid}")
       assert_includes body, %(data-feed-dom="#reply_#{a.uuid}")
       assert_includes body, I18n.t("shared.reply.stellen_faden_zu", zitat: "der Stelle")
+      # #2321 R1: Jeder Faden trägt das Ortungs-Icon — Stelle wie Antwort.
+      assert_match %r{data-ui-icon="nebenfaden_zur_stelle" data-action="click->nebenfaden#zurStelle"}, body
+      assert_includes body, "click->nebenfaden-feed#zurQuelle"
+      assert_not_includes body, ">↳</a>", "im Feed kein loses ↳ mehr"
     end
   end
 

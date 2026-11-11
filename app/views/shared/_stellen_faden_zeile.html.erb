@@ -26,10 +26,20 @@
      <%= "data-frisch" if offen %>
      class="stellen-faden not-prose my-1 text-[13px]">
   <div class="flex items-center gap-1 min-w-0">
-    <a href="#<%= anker %>"
-       data-action="click->nebenfaden#zurStelle"
-       title="<%= t("shared.reply.zur_stelle") %>"
-       class="text-xs text-amber-700 no-underline hover:underline">↳</a>
+    <%# #2321 R1 (Hans: „Das Icon wird auch nur bei einem Nebenfaden
+        angezeigt."): In der Nebenfäden-Card trägt JEDER Faden dasselbe
+        Ortungs-Icon — Stellen-Fäden hatten dort nur das „↳", Antwort-Fäden
+        das Icon. Inline bleibt das „↳". %>
+    <% if im_feed %>
+      <%= ui_button :nebenfaden_zur_stelle,
+            data: { action: "click->nebenfaden#zurStelle" }, size: "w-3 h-3",
+            class: "p-0.5 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-100 bg-transparent border-0 cursor-pointer shrink-0" %>
+    <% else %>
+      <a href="#<%= anker %>"
+         data-action="click->nebenfaden#zurStelle"
+         title="<%= t("shared.reply.zur_stelle") %>"
+         class="text-xs text-amber-700 no-underline hover:underline">↳</a>
+    <% end %>
     <%= ui_button :nebenfaden_klappen,
           data: { action: "click->disclosure#toggle" },
           class: "min-w-0 flex items-center gap-1 px-1 py-0.5 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>

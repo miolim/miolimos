@@ -38,6 +38,8 @@ release is cut, this section is renamed to the new version and a fresh
 - Jumping from a side thread to its reply or passage now reveals the target
   first: it expands a collapsed replies section, brings the reply out of the
   stack of older replies and opens the reply itself (#2321).
+- In the side-thread card every thread carries the same locate icon, threads
+  at a highlighted passage included (#2321).
 
 ## [0.8.0] - 2026-11-10
 

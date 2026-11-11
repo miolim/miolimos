@@ -130,7 +130,7 @@ class KnowledgeMarkdownTest < ActiveSupport::TestCase
     # #2075: Der Test prüfte `<pre><code>` wortwörtlich; seit dem Kopier-Knopf
     # tragen beide Tags Attribute. Sein Zweck ist aber der INHALT — dass das
     # `---` kein `<hr>` wird. Darum jetzt auf den Inhalt des Blocks geprüft.
-    assert_match(/<pre[^>]*><button.*?<code[^>]*>foo\s*---\s*bar/m, html)
+    assert_match(/<pre[^>]*>.*?<code[^>]*>foo\s*---\s*bar/m, html)  # #2320: Knopfleiste davor
     assert_no_match(/<hr/, html)
   end
 

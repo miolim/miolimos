@@ -69,6 +69,34 @@ class NebenfaedenCard2321Test < ApplicationSystemTestCase
     assert_equal "task-#{@task.id}_bbbb0002", erster
   end
 
+  # #2321 R1 (Hans): „zur Antwort" bei zugeklapptem Antworten-Bereich — die
+  # Antwort liegt zusätzlich im Stapel älterer Antworten und ist selbst zu.
+  test "zur Antwort legt die Antwort frei: Bereich, Stapel, Karte" do
+    alt = nil
+    [5, 4, 3].each_with_index do |min, i|
+      r = FileProxy.create(actor: @hans, title: "R", item_type: :reply, content: "Hauptantwort #{i + 1}",
+                           topics: [], contacts: [], tags: [])
+      r.update_columns(title: nil, parent_type: "Task", parent_id_int: @task.id,
+                       published_at: min.minutes.ago, created_at: min.minutes.ago)
+      alt ||= r
+    end
+    nf = FileProxy.create(actor: @hans, title: "R", item_type: :reply, content: "Rückfrage", topics: [], contacts: [], tags: [])
+    nf.update_columns(title: nil, parent_type: "KnowledgeItem", parent_uuid: alt.uuid, published_at: 1.minute.ago)
+
+    visit "/tasks?stack=task:#{@task.id}"
+    assert_selector "#task_replies_#{@task.id}", wait: 10
+    page.execute_script(%{localStorage.setItem("task.#{@task.id}.replies", "true")})
+    feed_oeffnen
+    quelle = "[data-uuid='task:#{@task.id}']"
+    assert_selector "#{quelle} #reply_#{alt.uuid}", visible: :hidden
+    assert_selector "#{quelle} #task_replies_#{@task.id}[data-collapsed='true']"
+
+    find("[data-uuid='faeden:task-#{@task.id}'] [data-feed-ziel='nf_#{alt.uuid}'] [data-action*='nebenfaden-feed#zurQuelle']").click
+    assert_selector "#{quelle} #task_replies_#{@task.id}[data-collapsed='false']", wait: 5
+    assert_selector "#{quelle} #reply_#{alt.uuid}[data-collapsed='false']", visible: true, wait: 5
+    within("#{quelle} #reply_#{alt.uuid}") { assert_text "Hauptantwort 1" }
+  end
+
   test "im Feed antworten: die Antwort hängt am Faden" do
     feed_oeffnen
     eintrag = find("[data-uuid='faeden:task-#{@task.id}'] [data-feed-ziel='task-#{@task.id}_aaaa0001']")

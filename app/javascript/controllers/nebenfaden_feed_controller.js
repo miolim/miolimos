@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { freilegenUndZeigen } from "lib/freilegen"
 
 // #2321 (Hans): Nebenfäden-Card. „Wenn man durch die Card scrollt, werden die
 // Nebenfäden, die eben an der entsprechenden Stelle auftauchen, dann rechts
@@ -57,8 +58,9 @@ export default class extends Controller {
     const ziel = eintrag && this.#quellKarte()?.querySelector(eintrag.dataset.feedDom)
     if (!ziel) return
     event.preventDefault()
-    ziel.scrollIntoView({ block: "center", behavior: "smooth" })
-    this.#aufleuchten(ziel, "section-flash")
+    // #2321 R1: Die Antwort kann zugeklappt, im Stapel älterer Antworten
+    // oder in einem zugeklappten Antworten-Bereich liegen — erst freilegen.
+    freilegenUndZeigen(ziel, (el, name) => this.application.getControllerForElementAndIdentifier(el, name))
   }
 
   // ── intern ────────────────────────────────────────────────────────────

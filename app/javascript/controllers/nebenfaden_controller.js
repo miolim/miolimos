@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { freilegenUndZeigen } from "lib/freilegen"
 
 // #2278 (Hans): „Nebenfrage hier stellen" an einer Antwort. Blendet die
 // Nebenfaden-Zeile ein (ohne Nebenfaden ist sie versteckt), klappt sie auf und
@@ -99,10 +100,8 @@ export default class extends Controller {
     const ziel = this.#stelle()
     if (!ziel) return
     event.preventDefault()
-    ziel.scrollIntoView({ block: "center", behavior: "smooth" })
-    ziel.classList.remove("section-flash")
-    void ziel.offsetWidth
-    ziel.classList.add("section-flash")
+    // #2321 R1: Die Stelle kann im Text einer zugeklappten Antwort liegen.
+    freilegenUndZeigen(ziel, (el, name) => this.application.getControllerForElementAndIdentifier(el, name))
   }
 
   // Die Markierung zu diesem Faden — zuerst im selben gerenderten Text (zwei

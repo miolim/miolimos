@@ -33,6 +33,12 @@ release is cut, this section is renamed to the new version and a fresh
   time and the start of the reply. Hovering a thread header outlines its
   highlight and vice versa (#2278).
 
+### Fixed
+
+- Jumping from a side thread to its reply or passage now reveals the target
+  first: it expands a collapsed replies section, brings the reply out of the
+  stack of older replies and opens the reply itself (#2321).
+
 ## [0.8.0] - 2026-11-10
 
 ### ⚠️ Upgrade notes

@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { freilegenUndZeigen } from "lib/freilegen"
 
 // #2278 Stufe 3: Gliederung eines Gesprächs. Ein Klick springt zum Abschnitt;
 // liegt die Antwort noch im eingeklappten Stapel älterer Antworten (#2153),
@@ -8,17 +9,7 @@ export default class extends Controller {
     const ziel = document.getElementById(event.params.ziel)
     if (!ziel) return
     event.preventDefault()
-    if (ziel.hidden) {
-      ziel.closest("[data-controller~='antworten-nachruecken']")
-        ?.querySelector("[data-antworten-nachruecken-target='zaehler']")?.click()
-    }
-    const klapp = this.application.getControllerForElementAndIdentifier(ziel, "disclosure")
-    klapp?.expand?.()
-    requestAnimationFrame(() => {
-      ziel.scrollIntoView({ block: "start", behavior: "smooth" })
-      ziel.classList.remove("section-flash")
-      void ziel.offsetWidth
-      ziel.classList.add("section-flash")
-    })
+    // #2321 R1: Freilegen (Stapel, Bereich, Karte) steht jetzt in lib/freilegen.
+    freilegenUndZeigen(ziel, (el, name) => this.application.getControllerForElementAndIdentifier(el, name), { block: "start" })
   }
 }

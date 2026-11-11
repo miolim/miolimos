@@ -1,4 +1,14 @@
 module ApplicationHelper
+  # Klassen auf <html>, die der Server aus Cookies rendert — eine Stelle für
+  # alle Layouts. Cookie statt localStorage, damit die Wahl Turbo-Morphs
+  # übersteht und beim ersten Bild schon gilt (kein Flackern).
+  #  - `dark` (#772): Topbar-Schalter, Cookie `theme`.
+  #  - `code-umbruch` (#2320): Umbruch-Knopf an Codeblöcken, Cookie `code_wrap`.
+  def html_klassen
+    [ ("dark" if cookies[:theme] == "dark"),
+      ("code-umbruch" if cookies[:code_wrap] == "1") ].compact.join(" ")
+  end
+
   # #2066 (Hans): „für die vierte von acht Antworten: (4/8). So kann man sich
   # besser orientieren, wo im Thread man sich gerade befindet."
   #

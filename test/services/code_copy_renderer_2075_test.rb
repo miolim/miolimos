@@ -43,7 +43,7 @@ class CodeCopyRenderer2075Test < ActiveSupport::TestCase
     assert inhalt, "kein <code> gefunden"
     assert inhalt.start_with?("erste Zeile"),
            "der Code-Inhalt beginnt mit Leerraum: #{inhalt[0, 20].inspect}"
-    assert_match(/<\/button><code/, html, "Knopf und <code> muessen direkt aneinander stehen")
+    assert_match(/<\/button><\/span><code/, html, "Knopfleiste und <code> muessen direkt aneinander stehen")
   end
 
   # Entscheidung: Code IM SATZ bleibt ohne Knopf.
@@ -105,5 +105,19 @@ class CodeCopyRenderer2075Test < ActiveSupport::TestCase
                                  .render.scan(/data-block-id="(\d+)"/).flatten
     assert_equal ohne_code, nummern,
                  "ein Code-Block darf die Nummerierung der Absaetze nicht verschieben"
+  end
+
+  # #2320 (Hans): Umbruch-Knopf neben dem Kopier-Knopf; die Wahl gilt global
+  # (Cookie -> Klasse auf <html>), der Knopf traegt also keinen eigenen Zustand.
+  test "#2320: ein Codeblock bekommt den Umbruch-Knopf" do
+    html = render("```\nsehr lange Zeile\n```")
+    assert_includes html, 'data-controller="code-wrap"'
+    assert_includes html, "code-wrap#toggle"
+    assert_includes html, "code-leiste"
+    assert_equal 1, html.scan("sehr lange Zeile").size
+  end
+
+  test "#2320: Code im Satz bekommt auch keinen Umbruch-Knopf" do
+    assert_not_includes render("Ein `inline` Wort."), "code-wrap"
   end
 end

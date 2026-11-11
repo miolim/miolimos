@@ -2952,6 +2952,7 @@ de:
     code_copy:
       copy: "Code kopieren"
       copied: "Code kopiert."
+      wrap: "Zeilen umbrechen an/aus"
     reply:
       draft: "Entwurf"
       toggle: "Beitrag ein-/ausklappen"   # #1672

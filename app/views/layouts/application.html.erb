@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <%# #772 (Hans): Dark-Mode — der Server rendert die `dark`-Klasse aus dem
     theme-Cookie (morph-/FOUC-sicher; der Topbar-Schalter setzt das Cookie). %>
-<html lang="<%= I18n.locale %>" class="<%= "dark" if cookies[:theme] == "dark" %>">
+<html lang="<%= I18n.locale %>" class="<%= html_klassen %>">
   <head>
     <title><%= [content_for(:title).presence, "miolimOS"].compact.join(" – ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">

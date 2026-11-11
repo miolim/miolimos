@@ -108,4 +108,15 @@ class SmokeTest < ActionDispatch::IntegrationTest
     assert_match %r{<html[^>]*\sclass="\s*dark\s*"}, @response.body
     assert_includes @response.body, %(aria-pressed="true")
   end
+
+  # #2320: Umbruch-Wahl fuer Codebloecke kommt wie das Theme aus einem Cookie.
+  test "code_wrap-Cookie=1 rendert <html class=code-umbruch>, zusammen mit dark" do
+    get "/tasks"
+    assert_no_match %r{<html[^>]*code-umbruch}, @response.body
+
+    cookies[:code_wrap] = "1"
+    cookies[:theme] = "dark"
+    get "/tasks"
+    assert_match %r{<html[^>]*\sclass="dark code-umbruch"}, @response.body
+  end
 end

@@ -47,25 +47,45 @@ class KnowledgeMarkdown
       %(<rect x="9" y="9" width="11" height="11" rx="2"></rect>) +
       %(<path d="M5 15V5a2 2 0 0 1 2-2h8"></path></svg>)
 
+    # #2320 (Hans): Lange Zeilen liefen nach rechts aus dem Blick (Scrollen
+    # in der Card, auf dem Handy kaum zu sehen). Daneben darum ein zweiter
+    # Knopf: Umbruch an/aus. Die Wahl gilt für ALLE Codeblöcke und bleibt
+    # (Cookie `code_wrap` → Klasse `code-umbruch` auf <html>, wie beim
+    # Dark-Mode). Pro Block ginge sie beim nächsten Morph verloren (#2002),
+    # und wer einmal umbrechen will, will es meist überall.
+    #
     # `p-2 sm:p-1`: Im Browser gemessen war der Knopf mit `p-1` genau
     # 22 x 22 px — unter jeder Empfehlung für eine Fingerfläche (32–44 px),
     # und das Handy war der ganze Anlass dieser Aufgabe. Auf kleinen Schirmen
     # also mehr Polsterung (30 px) bei gleich kleinem Symbol, ab `sm` wieder
     # knapp. „Dezent" heißt klein aussehen, nicht schwer zu treffen sein.
-    BUTTON_CLASS = "absolute top-1 right-1 p-2 sm:top-1.5 sm:right-1.5 sm:p-1 " \
-                   "rounded border-0 bg-transparent " \
+    LEISTE_CLASS = "absolute top-1 right-1 sm:top-1.5 sm:right-1.5 flex gap-0.5"
+    BUTTON_CLASS = "p-2 sm:p-1 rounded border-0 bg-transparent " \
                    "cursor-pointer text-slate-400 opacity-60 group-hover:opacity-100 " \
                    "hover:text-slate-700 hover:bg-slate-200"
 
+    # Symbol „Text umbrechen": Zeile, Zeile mit Rücklauf-Pfeil, kurze Zeile.
+    WRAP_ICON =
+      %(<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" ) +
+      %(fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" ) +
+      %(stroke-linejoin="round" aria-hidden="true">) +
+      %(<path d="M3 6h18"></path><path d="M3 12h15a3 3 0 1 1 0 6h-4"></path>) +
+      %(<path d="m16 16-2 2 2 2"></path><path d="M3 18h7"></path></svg>)
+
     def block_code(code, language)
       beschriftung = esc(I18n.t("shared.code_copy.copy"))
+      umbruch      = esc(I18n.t("shared.code_copy.wrap"))
       code_klasse  = language.present? ? %( class="language-#{esc(language)}") : ""
 
       %(<pre class="relative group" data-controller="copy-clipboard") +
         %( data-copy-clipboard-toast-value="#{esc(I18n.t('shared.code_copy.copied'))}">) +
+        %(<span class="code-leiste #{LEISTE_CLASS}">) +
+        %(<button type="button" class="code-umbruch-knopf #{BUTTON_CLASS}") +
+        %( aria-label="#{umbruch}" title="#{umbruch}") +
+        %( data-controller="code-wrap" data-action="click->code-wrap#toggle">#{WRAP_ICON}</button>) +
         %(<button type="button" class="#{BUTTON_CLASS}") +
         %( aria-label="#{beschriftung}" title="#{beschriftung}") +
-        %( data-action="click->copy-clipboard#copy">#{COPY_ICON}</button>) +
+        %( data-action="click->copy-clipboard#copy">#{COPY_ICON}</button></span>) +
         %(<code#{code_klasse} data-copy-clipboard-target="content">#{esc(code)}</code></pre>\n)
     end
 

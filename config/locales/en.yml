@@ -2910,6 +2910,7 @@ en:
     code_copy:
       copy: "Copy code"
       copied: "Code copied."
+      wrap: "Toggle line wrapping"
     reply:
       draft: "Draft"
       toggle: "Toggle post"   # #1672

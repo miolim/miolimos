@@ -15,6 +15,24 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+### Added
+
+- Code blocks get a second button next to "Copy code" that toggles line
+  wrapping for all code blocks; the choice is kept in a cookie (#2320).
+- Side-thread card: a button in the header of task and knowledge cards opens
+  all side threads of that card as a separate card next to it. Threads are
+  listed in the order they appear (or by recent activity); the card follows
+  the source card while scrolling and highlights the threads whose passage is
+  in view. While it is open, the inline thread rows in the source shrink to
+  small `↳N` markers that jump to the thread (#2321).
+
+### Changed
+
+- Side-thread headers name their starting point: a thread at a highlighted
+  passage quotes the highlighted words, a thread under a reply shows author,
+  time and the start of the reply. Hovering a thread header outlines its
+  highlight and vice versa (#2278).
+
 ## [0.8.0] - 2026-11-10
 
 ### ⚠️ Upgrade notes

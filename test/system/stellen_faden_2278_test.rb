@@ -40,7 +40,9 @@ class StellenFaden2278Test < ApplicationSystemTestCase
       find(".cm-content", wait: 10).send_keys("Was ist mit dem Zielwort gemeint?")
       find("button[type=submit][value='']").click
     end
-    assert_text "Was ist mit dem Zielwort gemeint?", wait: 10
+    # #2278: Nicht auf den Satz warten — der steht schon im Editor, bevor die
+    # Antwort gespeichert ist (Flattern). Gewartet wird auf die gezeichnete Antwort.
+    assert_selector "[data-stelle-faden='#{anker}'] [id^='reply_']", text: "Was ist mit dem Zielwort gemeint?", wait: 10
 
     antwort = KnowledgeItem.replies.find_by(parent_type: "Task", parent_id_int: @task.id, bezug_anker: anker)
     assert antwort, "Antwort hängt an der Stelle"
@@ -80,7 +82,9 @@ class StellenFaden2278Test < ApplicationSystemTestCase
       find(".cm-content", wait: 10).send_keys("Und der Kernsatz?")
       find("button[type=submit][value='']").click
     end
-    assert_text "Und der Kernsatz?", wait: 10
+    # #2278: Nicht auf den Satz warten — der steht schon im Editor, bevor die
+    # Antwort gespeichert ist (Flattern). Gewartet wird auf die gezeichnete Antwort.
+    assert_selector "[data-stelle-faden='#{anker}'] [id^='reply_']", text: "Und der Kernsatz?", wait: 10
     neu = KnowledgeItem.replies.find_by(parent_type: "KnowledgeItem", parent_uuid: antwort.uuid, bezug_anker: anker)
     assert neu, "Antwort hängt an der Stelle in der Antwort"
     assert_equal @task, neu.faden_aufgabe

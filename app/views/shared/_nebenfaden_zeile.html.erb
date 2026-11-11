@@ -14,14 +14,24 @@
      data-disclosure-storage-key-value="nebenfaden.<%= reply.uuid %>"
      data-nebenfaden-target="zeile"
      class="mt-1 <%= 'hidden' if zahl.zero? %>">
-  <div class="flex items-center gap-1">
+  <div class="flex items-center gap-1 min-w-0">
   <%= ui_button :nebenfaden_klappen,
         data: { action: "click->disclosure#toggle" },
-        class: "flex items-center gap-1 px-1 py-0.5 -ml-1 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>
+        class: "min-w-0 flex items-center gap-1 px-1 py-0.5 -ml-1 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>
     <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400">
       <%= icon "chevron_right", size: "w-3 h-3" %>
     </span>
-    <span>↳ <%= t("shared.reply.nebenfaden") %></span>
+    <%# #2278: Startpunkt nennen — Autor, Zeit, Anfang der Antwort; bei einem
+        langen, aufgeklappten Faden ist die Antwort selbst weggescrollt. %>
+    <% anriss = reply.anriss %>
+    <% if anriss.present? %>
+      <span class="min-w-0 truncate text-left">↳ <%= t("shared.reply.nebenfaden_zu",
+            wer: reply.creator&.name || "—",
+            zeit: l(reply.published_at || reply.created_at, format: "%d.%m., %H:%M"),
+            anriss: anriss) %></span>
+    <% else %>
+      <span>↳ <%= t("shared.reply.nebenfaden") %></span>
+    <% end %>
     <span id="knowledge_replies_count_<%= reply.uuid %>" class="text-slate-400"><%= "· #{zahl}" if zahl.positive? %></span>
   <% end %>
   <%# #2278 R2 (Hans): „Ich möchte begonnene leere Nebenfäden wieder löschen

@@ -51,6 +51,16 @@ class StellenFaden2278Test < ApplicationSystemTestCase
     visit "/tasks?stack=task:#{@task.id}"
     assert_selector "[data-stelle-faden='#{anker}'] #stelle_zahl_task-#{@task.id}_#{anker}", text: "· 1", wait: 10
     assert page.evaluate_script(%{document.querySelector("[data-stelle-faden='#{anker}']").previousElementSibling.textContent.includes("Zweiter Absatz")})
+
+    # #2278 (Startpunkt klarer): Der Fadenkopf zitiert die markierte Stelle,
+    # und Kopf und Markierung leuchten gegenseitig auf.
+    zeile = find("[data-stelle-faden='#{anker}']")
+    assert_includes zeile.text, I18n.t("shared.reply.stellen_faden_zu", zitat: "Zielwort")
+    zeile.hover
+    assert_selector "mark[id='#{anker}'].stelle-leuchtet", wait: 5
+    find("mark[id='#{anker}']").hover
+    assert_selector "[data-stelle-faden='#{anker}'].faden-leuchtet", wait: 5
+    assert_no_selector "mark[id='#{anker}'].stelle-leuchtet"
   end
 
   test "Nebenfrage zu einer Stelle in einer Antwort" do

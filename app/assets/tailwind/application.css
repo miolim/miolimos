@@ -69,6 +69,11 @@
   html.code-umbruch .markdown-body pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   html.code-umbruch .markdown-body pre > .code-leiste { position: static; float: right; margin: -0.5rem -0.5rem 0 0.25rem; }
   html.code-umbruch .markdown-body .code-umbruch-knopf { @apply text-slate-700 opacity-100; }
+  /* #2278: Markierung und Kopf eines Stellen-Fadens leuchten gegenseitig auf
+     (nebenfaden_controller). Rahmen statt Farbe — die Markierungsfarbe bleibt. */
+  .markdown-body mark.stelle-leuchtet { outline: 2px solid #f59e0b; outline-offset: 1px; border-radius: 2px; }
+  .stellen-faden.faden-leuchtet > div:first-child { @apply bg-amber-50 rounded; }
+  .dark .stellen-faden.faden-leuchtet > div:first-child { background-color: rgb(120 53 15 / 0.35); }
 
   .markdown-body blockquote { @apply border-l-4 border-slate-300 pl-3 my-2 text-slate-600 italic; }
 

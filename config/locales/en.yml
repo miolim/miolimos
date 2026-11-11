@@ -2930,6 +2930,8 @@ en:
       nebenfaden_platzhalter: "Side question or answer in this side thread …"
       nebenfaden_verwerfen: "Discard empty side thread"
       stellen_faden: "Side thread on this passage"
+      stellen_faden_zu: "on “%{zitat}”"   # #2278
+      nebenfaden_zu: "Side thread on %{wer}, %{zeit}: “%{anriss}”"
       zur_stelle: "Jump to the highlighted passage"
       # #2278 stage 2/3
       umsortieren: "Rearrange: move or start a section"

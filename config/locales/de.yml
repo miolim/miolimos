@@ -2972,6 +2972,8 @@ de:
       nebenfaden_platzhalter: "Nebenfrage oder Antwort im Nebenfaden …"
       nebenfaden_verwerfen: "Leeren Nebenfaden verwerfen"
       stellen_faden: "Nebenfaden zu dieser Stelle"
+      stellen_faden_zu: "zu „%{zitat}“"   # #2278: Startpunkt im Fadenkopf
+      nebenfaden_zu: "Nebenfaden zu %{wer}, %{zeit}: „%{anriss}“"
       zur_stelle: "Zur markierten Stelle springen"
       # #2278 Stufe 2/3
       umsortieren: "Umsortieren: verschieben oder Abschnitt beginnen"

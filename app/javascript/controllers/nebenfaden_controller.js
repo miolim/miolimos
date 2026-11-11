@@ -11,6 +11,35 @@ export default class extends Controller {
   // Nebenfaden einer ganzen Antwort leitet sie aus der Karten-id ab).
   static values  = { entwurf: String, merk: String }
 
+  // #2278 (Hans: Startpunkt eines Nebenfadens klarer): Markierung und
+  // Fadenkopf leuchten gegenseitig auf — Maus auf der Zeile hebt die Stelle
+  // hervor, Maus auf der Stelle die Zeile. Nur für Stellen-Fäden. Die
+  // Markierung hört über einen Listener am document mit, nicht an ihr selbst:
+  // Ein Morph kann das <mark> ersetzen, ein dort angehängter Listener wäre
+  // dann still weg (#2002). Hervorhebung = Klassen, kein angebautes Markup.
+  connect() {
+    if (!this.element.dataset.stelleFaden) return
+    this.ueberZeile = () => this.#stelle()?.classList.add("stelle-leuchtet")
+    this.ausZeile   = () => this.#stelle()?.classList.remove("stelle-leuchtet")
+    this.ueberStelle = (e) => { if (this.#istStelle(e.target)) this.element.classList.add("faden-leuchtet") }
+    this.ausStelle   = (e) => {
+      if (this.#istStelle(e.target) && !this.#istStelle(e.relatedTarget)) this.element.classList.remove("faden-leuchtet")
+    }
+    this.element.addEventListener("mouseenter", this.ueberZeile)
+    this.element.addEventListener("mouseleave", this.ausZeile)
+    document.addEventListener("mouseover", this.ueberStelle)
+    document.addEventListener("mouseout", this.ausStelle)
+  }
+
+  disconnect() {
+    if (!this.ueberZeile) return
+    this.ausZeile()
+    this.element.removeEventListener("mouseenter", this.ueberZeile)
+    this.element.removeEventListener("mouseleave", this.ausZeile)
+    document.removeEventListener("mouseover", this.ueberStelle)
+    document.removeEventListener("mouseout", this.ausStelle)
+  }
+
   oeffnen() {
     if (!this.hasZeileTarget) return
     this.zeileTarget.classList.remove("hidden")
@@ -64,14 +93,27 @@ export default class extends Controller {
   // kurz aufleuchten lassen (die Zeile steht unter dem Absatz, die Stelle
   // selbst kann weiter oben im Absatz liegen).
   zurStelle(event) {
-    const anker = this.element.dataset.stelleFaden
-    const ziel = anker && document.getElementById(anker)
+    const ziel = this.#stelle()
     if (!ziel) return
     event.preventDefault()
     ziel.scrollIntoView({ block: "center", behavior: "smooth" })
     ziel.classList.remove("section-flash")
     void ziel.offsetWidth
     ziel.classList.add("section-flash")
+  }
+
+  // Die Markierung zu diesem Faden — zuerst im selben gerenderten Text (zwei
+  // offene Cards derselben Aufgabe tragen dieselben ids), sonst seitenweit.
+  #stelle() {
+    const anker = this.element.dataset.stelleFaden
+    if (!anker) return null
+    const sel = `[id="${CSS.escape(anker)}"]`
+    return this.element.closest(".markdown-body")?.querySelector(sel) || document.getElementById(anker)
+  }
+
+  #istStelle(knoten) {
+    const ziel = knoten?.closest?.(`[id="${CSS.escape(this.element.dataset.stelleFaden)}"]`)
+    return !!ziel && ziel === this.#stelle()
   }
 
   #fokus(frame) {

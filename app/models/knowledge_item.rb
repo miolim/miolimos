@@ -269,6 +269,27 @@ class KnowledgeItem < ApplicationRecord
     parent.is_a?(Task) ? "task-#{parent.id}" : parent.uuid
   end
 
+  # #2278 (Hans: „Bei Nebenfäden ist nicht immer ganz klar, was der
+  # Startpunkt war."): Der markierte Wortlaut einer Stelle, aus dem QUELLTEXT
+  # des Elternteils (`==Text==^anker`, optional mit Farbe `==gelb|Text==`).
+  # Eine Regel für Fadenkopf und Auslagern (GespraechUmbau) — nicht aus dem
+  # gerenderten HTML, weil die frisch angelegte Zeile (`zeile=1`) ohne es
+  # gezeichnet wird. nil, wenn die Markierung nicht (mehr) im Text steht.
+  def self.stellen_zitat(parent, anker)
+    return nil if anker.blank?
+    text = parent.is_a?(Task) ? parent.description.to_s : parent.body.to_s
+    m = text.match(/==(?:\w+[|:])?((?:[^=]|=(?!=))+?)==\^#{Regexp.escape(anker)}/)
+    m && m[1].squish.presence
+  end
+
+  # #2278: Kurzer Klartext-Anfang einer Antwort für den Kopf ihres
+  # Nebenfadens (Markdown-Zeichen und Markierungen entfernt).
+  def anriss(laenge = 50)
+    zeile = body.to_s.lines.map(&:strip).find(&:present?).to_s
+    zeile.gsub(/==(?:\w+[|:])?(.*?)==(\^[\w-]+)?/, '\1').gsub(/[*_`#>\[\]]/, "").squish
+         .truncate(laenge, separator: " ")
+  end
+
   # #2278: Die Aufgabe, zu deren Gespräch eine Antwort gehört — auch wenn sie
   # in einem Nebenfaden steht (Antwort auf Antwort auf … eine Aufgabe).
   # nil, wenn der Faden an einem Wissenseintrag hängt.

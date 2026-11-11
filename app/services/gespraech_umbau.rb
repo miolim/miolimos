@@ -143,9 +143,8 @@ class GespraechUmbau
   def beschreibung_fuer(eltern, anker)
     teile = ["Ausgelagert aus [[##{@task.id}]]."]
     if anker.present?
-      text = eltern.is_a?(Task) ? eltern.description.to_s : eltern.body.to_s
-      if (m = text.match(/==(?:\w+[|:])?((?:[^=]|=(?!=))+?)==\^#{Regexp.escape(anker)}/))
-        teile << "> #{m[1].squish}"
+      if (zitat = KnowledgeItem.stellen_zitat(eltern, anker))
+        teile << "> #{zitat}"
       end
     elsif eltern.is_a?(KnowledgeItem)
       teile << "> #{titel_aus(eltern.body)}"

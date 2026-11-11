@@ -52,6 +52,13 @@ const ROUTES = [
   { kind: "tree_focus", prefix: "treefocus:",
     stackId: id => `treefocus:${id}`,
     url: rest => `/tree_focus/${encodeURIComponent(rest)}/card` },
+  // #2321: Nebenfäden-Card einer Aufgabe (`faeden:task-42`) oder eines
+  // Eintrags (`faeden:<uuid>`) — der Schlüssel ist KnowledgeItem.faden_schluessel.
+  { kind: "nebenfaeden", prefix: "faeden:",
+    stackId: id => `faeden:${id}`,
+    url: rest => rest.startsWith("task-")
+      ? `/tasks/${encodeURIComponent(rest.slice(5))}/replies/feed`
+      : `/knowledge_items/${encodeURIComponent(rest)}/replies/feed` },
   // #567: Topic-Eigenschaften-Blade (Pencil im Topic-Blade).
   { kind: "topic_props", prefix: "topicprops:",
     stackId: id => `topicprops:${id}`,

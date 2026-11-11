@@ -38,6 +38,13 @@ class KnowledgeRepliesController < ApplicationController
     head :not_found
   end
 
+  # #2321: Nebenfäden-Card — alle Fäden dieser Card als eigene Card im Stapel.
+  # Als Frame-Anfrage (Live-Nachladen nach einem neuen Faden) nur die Liste.
+  def feed
+    teil = turbo_frame_request? ? "shared/nebenfaden_feed_liste" : "shared/nebenfaden_feed_card"
+    render partial: teil, layout: false, locals: { wurzel: @parent_ki }
+  end
+
   # create / update / destroy: AntwortAktionen (#2295 B1).
 
   private
@@ -61,7 +68,9 @@ class KnowledgeRepliesController < ApplicationController
                            locals: { item: @parent_ki, focus_compose: focus_compose })
     ]
     if @parent_ki.reply?
-      streams << turbo_stream.replace("nebenfaden_inhalt_#{@parent_ki.uuid}",
+      # #2321: replace_all — der Nebenfaden kann inline UND in der
+      # Nebenfäden-Card stehen.
+      streams << turbo_stream.replace_all("#nebenfaden_inhalt_#{@parent_ki.uuid}",
                                       partial: "knowledge_items/nebenfaden_inhalt",
                                       locals: { item: @parent_ki, focus_compose: focus_compose })
     end
@@ -74,5 +83,5 @@ class KnowledgeRepliesController < ApplicationController
 
   def controller_resource_type        = "KnowledgeItem"
   # #232: index ist reiner Lese-Zugriff (Listen-Fragment), Rest braucht update.
-  def controller_action_to_capability = %w[index faden].include?(action_name) ? "read" : "update"
+  def controller_action_to_capability = %w[index faden feed].include?(action_name) ? "read" : "update"
 end

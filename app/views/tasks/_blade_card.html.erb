@@ -37,6 +37,8 @@
         Partial Duplizieren/Reload/Fokus/Schließen. %>
     <%= render "shared/blade_toolbar", uuid: task_id, entity_actions: capture { %>
       <span class="text-xs text-slate-400 tabular-nums" title="<%= t("tasks.task_number") %>">#<%= task.id %></span>
+      <%# #2321: Nebenfäden-Card öffnen (nur wenn es Fäden gibt). %>
+      <%= render "shared/nebenfaeden_knopf", wurzel: task %>
       <%# #572: Meilenstein-Toggle (Portal-Roadmap) — rot = aktiv. %>
       <%= render "tasks/milestone_button", task: task %>
       <%# #533 1c: Zeit für diese Aufgabe erfassen (Header-Timer übernimmt). %>

@@ -2953,6 +2953,19 @@ de:
       copy: "Code kopieren"
       copied: "Code kopiert."
       wrap: "Zeilen umbrechen an/aus"
+    # #2321: Nebenfäden-Card
+    nebenfaeden:
+      titel: "Nebenfäden · %{wo}"
+      oeffnen: "Nebenfäden dieser Card rechts daneben öffnen"
+      ordnung: "Reihenfolge umschalten: nach Auftreten oder zeitlich (neueste zuerst)"
+      zur_antwort: "Zur Antwort springen"
+      beschreibung: "Beschreibung"
+      eintrag: "Eintrag"
+      antwort: "Antwort %{nummer}/%{gesamt} · %{wer}, %{zeit}"
+      leer: "Diese Card hat noch keine Nebenfäden."
+      marke_title:
+        one: "%{count} Antwort im Faden – Klick zeigt ihn in der Nebenfäden-Card"
+        other: "%{count} Antworten im Faden – Klick zeigt ihn in der Nebenfäden-Card"
     reply:
       draft: "Entwurf"
       toggle: "Beitrag ein-/ausklappen"   # #1672

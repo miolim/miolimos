@@ -1,0 +1,14 @@
+<%# #2321: Knopf im Card-Kopf einer Aufgabe oder eines Eintrags — öffnet rechts
+    daneben die Nebenfäden-Card. Nur, wenn es Fäden gibt; die Zahl steht
+    daneben. Gezählt wird wie in der Card selbst (NebenfadenUebersicht).
+    Locals: wurzel %>
+<% zahl = NebenfadenUebersicht.anzahl(wurzel, viewer: current_actor) %>
+<% if zahl.positive? %>
+  <%= ui_button :nebenfaeden_oeffnen,
+        data: { controller: "blade-link", action: "click->blade-link#append",
+                blade_link_kind_value: "nebenfaeden",
+                blade_link_id_value: KnowledgeItem.faden_schluessel(wurzel) },
+        class: "flex items-center gap-0.5 p-1 rounded hover:bg-slate-100 hover:text-slate-900 bg-transparent border-0 cursor-pointer shrink-0" do %>
+    <%= icon "corner_down_right", size: "w-4 h-4" %><span class="text-xs tabular-nums"><%= zahl %></span>
+  <% end %>
+<% end %>

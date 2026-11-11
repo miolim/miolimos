@@ -673,6 +673,16 @@ nebenfaden_befoerdern:
 nebenfaden_zurueckholen:
   icon: arrow_left
   label: shared.reply.nebenfaden_zurueckholen
+# #2321: Nebenfäden-Card
+nebenfaeden_oeffnen:
+  icon: corner_down_right
+  label: shared.nebenfaeden.oeffnen
+nebenfaeden_ordnung:
+  icon: arrow_up_down
+  label: shared.nebenfaeden.ordnung
+nebenfaden_zur_antwort:
+  icon: locate
+  label: shared.nebenfaeden.zur_antwort
 antwort_verschieben:
   label: shared.reply.umbau.verschieben
 abschnitt_speichern:

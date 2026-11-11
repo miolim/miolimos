@@ -25,8 +25,11 @@ module StellenFaden
   # Turbo-Stream, der den Inhalt eines Stellen-Fadens (Liste + Eingabe) neu
   # zeichnet — nach Absenden, Bearbeiten, Löschen einer Antwort darin.
   def stellen_faden_stream(eltern, anker, focus_compose: false)
-    turbo_stream.replace(
-      "stelle_inhalt_#{KnowledgeItem.faden_schluessel(eltern)}_#{anker}",
+    # #2321: replace_all (CSS) statt replace (erste id) — derselbe Faden kann
+    # inline UND in der Nebenfäden-Card stehen; beide sollen den neuen Stand
+    # zeigen.
+    turbo_stream.replace_all(
+      "#stelle_inhalt_#{KnowledgeItem.faden_schluessel(eltern)}_#{anker}",
       partial: "shared/stellen_faden_inhalt",
       locals:  { eltern: eltern, anker: anker, focus_compose: focus_compose }
     )

@@ -2911,6 +2911,19 @@ en:
       copy: "Copy code"
       copied: "Code copied."
       wrap: "Toggle line wrapping"
+    # #2321: side-thread card
+    nebenfaeden:
+      titel: "Side threads · %{wo}"
+      oeffnen: "Open this card's side threads next to it"
+      ordnung: "Toggle order: by position or by time (newest first)"
+      zur_antwort: "Jump to the reply"
+      beschreibung: "Description"
+      eintrag: "Entry"
+      antwort: "Reply %{nummer}/%{gesamt} · %{wer}, %{zeit}"
+      leer: "This card has no side threads yet."
+      marke_title:
+        one: "%{count} reply in this thread – click to show it in the side-thread card"
+        other: "%{count} replies in this thread – click to show it in the side-thread card"
     reply:
       draft: "Draft"
       toggle: "Toggle post"   # #1672

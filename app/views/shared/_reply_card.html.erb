@@ -151,7 +151,8 @@
       <%# #2278: auch bei eingeklappter Antwort sichtbar, dass es einen
           Nebenfaden gibt. %>
       <% if nebenfaden_an && nebenfaden_zahl.positive? %>
-        <span title="<%= t("shared.reply.nebenfaden_title", count: nebenfaden_zahl) %>">· ↳ <%= nebenfaden_zahl %></span>
+        <%# #2321: data-faden-ziel — bei offener Nebenfäden-Card scrollt ein Klick sie zu diesem Faden. %>
+        <span title="<%= t("shared.reply.nebenfaden_title", count: nebenfaden_zahl) %>" data-faden-ziel="nf_<%= reply.uuid %>">· ↳ <%= nebenfaden_zahl %></span>
       <% end %>
     </div>
     <% if umbau_an %>

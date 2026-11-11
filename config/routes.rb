@@ -319,6 +319,7 @@ Rails.application.routes.draw do
       # #2278 Stufe 2/3: Gespräch umsortieren, Abschnitte.
       collection do
         get  :faden
+        get  :feed   # #2321: Nebenfäden-Card
         post :faden_zurueckholen
         post :faden_befoerdern
       end
@@ -462,7 +463,10 @@ Rails.application.routes.draw do
     # fuer gezielte Live-Reloads (turbo-frame src).
     resources :replies, only: [:index, :create, :update, :destroy], controller: "knowledge_replies", param: :id do
       # #2278: Nebenfaden einer Antwort (Liste + Eingabe), lazy nachgeladen.
-      collection { get :faden }
+      collection do
+        get :faden
+        get :feed   # #2321: Nebenfäden-Card
+      end
     end
 
     # Versionshistorie (eigener Controller, #127). URL-Pfade bleiben

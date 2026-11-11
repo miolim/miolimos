@@ -44,6 +44,8 @@
       close: (in_stack && mode == :preview),
       entity_actions: capture { %>
   <% if in_stack %>
+    <%# #2321: Nebenfäden-Card öffnen (nur wenn es Fäden gibt). %>
+    <%= render "shared/nebenfaeden_knopf", wurzel: item %>
     <%# #533 1c: Zeit für diese KI erfassen (Header-Timer übernimmt). %>
     <%= ui_button :zeit_fuer_ki,
           "aria-label": t("knowledge.detail.track_time"),

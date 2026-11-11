@@ -32,6 +32,13 @@ class TaskRepliesController < ApplicationController
     head :not_found
   end
 
+  # #2321: Nebenfäden-Card — alle Fäden dieser Card als eigene Card im Stapel.
+  # Als Frame-Anfrage (Live-Nachladen nach einem neuen Faden) nur die Liste.
+  def feed
+    teil = turbo_frame_request? ? "shared/nebenfaden_feed_liste" : "shared/nebenfaden_feed_card"
+    render partial: teil, layout: false, locals: { wurzel: @parent_task }
+  end
+
   # create / update / destroy: AntwortAktionen (#2295 B1).
 
   # ── #2278 Stufe 2: Gespräch umsortieren ───────────────────────────────────
@@ -122,5 +129,5 @@ class TaskRepliesController < ApplicationController
 
   def controller_resource_type        = "Task"
   # #232: index ist ein reiner Lese-Zugriff (Listen-Fragment), Rest braucht update.
-  def controller_action_to_capability = %w[index faden].include?(action_name) ? "read" : "update"
+  def controller_action_to_capability = %w[index faden feed].include?(action_name) ? "read" : "update"
 end

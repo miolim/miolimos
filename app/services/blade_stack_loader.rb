@@ -51,6 +51,7 @@ class BladeStackLoader
       # (ggf. noch ungespeichert) — ohne diesen Zweig verschwände die Card bei
       # jedem Neuladen.
       when :help          then { help: record }
+      when :nebenfaeden   then { wurzel: record }   # #2321
       end
     end
 
@@ -101,6 +102,7 @@ class BladeStackLoader
       when :inbox_item    then "inboxitem"   # #618
       when :time_entry    then "time"        # #1838
       when :bank_ledger   then "bankledger"  # #1838
+      when :nebenfaeden   then "faeden"      # #2321
       else                    kind.to_s
       end
     end
@@ -136,7 +138,8 @@ class BladeStackLoader
     # trugen also ein data-uuid, das beim Neuladen hier still durchfiel — die
     # Card war weg. Siehe blade_stack_routes.js.
     time_entry:    "time_entries/blade_card",             # #533 #2b
-    bank_ledger:   "bank_ledgers/blade_card"              # #1337 Schnitt 4
+    bank_ledger:   "bank_ledgers/blade_card",             # #1337 Schnitt 4
+    nebenfaeden:   "shared/nebenfaden_feed_card"          # #2321
   }.freeze
 
   Item::LIST_PARTIALS = {
@@ -195,6 +198,7 @@ class BladeStackLoader
     "inboxitem"     => :inbox_item,      # #618: Inbox-Detail-Blade
     "time"          => :time_entry,      # #1838: Zeitbuchungs-Card
     "bankledger"    => :bank_ledger,     # #1838: Konto-Card
+    "faeden"        => :nebenfaeden,     # #2321: Nebenfäden-Card
     "list"          => :list
   }.freeze
 
@@ -205,7 +209,7 @@ class BladeStackLoader
     tokens = stack_param.to_s.split(",").map(&:strip).reject(&:blank?)
     return [] if tokens.empty?
 
-    by_kind = { ki: [], ki_refs: [], task: [], topic: [], topic_list: [], tag_list: [], search_list: [], topic_render: [], topic_refs: [], source: [], awaiting: [], communication: [], document: [], invoice: [], invoice_line: [], tree_focus: [], settings_page: [], settings_sub: [], inbox_item: [], help: [], time_entry: [], bank_ledger: [], list: [] }
+    by_kind = { ki: [], ki_refs: [], task: [], topic: [], topic_list: [], tag_list: [], search_list: [], topic_render: [], topic_refs: [], source: [], awaiting: [], communication: [], document: [], invoice: [], invoice_line: [], tree_focus: [], settings_page: [], settings_sub: [], inbox_item: [], help: [], time_entry: [], bank_ledger: [], nebenfaeden: [], list: [] }
     classified = tokens.map do |t|
       kind, id, meta =
         if t.start_with?("list:topic:")
@@ -332,6 +336,15 @@ class BladeStackLoader
         Settings::BladesController::PAGES.key?(page) &&
           Settings::BladesController.sub_visible?(page, sub, actor) &&
           Item.new(kind: :settings_sub, id: id, record: id, meta: meta)
+      elsif kind == :nebenfaeden
+        # #2321: Schlüssel ist KnowledgeItem.faden_schluessel — `task-42` oder
+        # die uuid eines Eintrags. Sichtbarkeit wie bei der Card selbst.
+        wurzel = if id.start_with?("task-")
+                   Task.visible_to(actor).find_by(id: id.delete_prefix("task-"))
+                 else
+                   KnowledgeItem.visible_to(actor).find_by(uuid: id)
+                 end
+        wurzel && Item.new(kind: :nebenfaeden, id: id, record: wurzel, meta: meta)
       else
         rec = records[kind][id]
         rec && Item.new(kind: kind, id: id, record: rec, meta: meta)

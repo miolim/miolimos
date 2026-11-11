@@ -81,6 +81,29 @@ class KnowledgeItem < ApplicationRecord
         # 2) Count gezielt aktualisieren (veroeffentlichte Anzahl, viewer-agnostisch).
         broadcast_update_to an, targets: "##{count_id}", html: (count.positive? ? "· #{count}" : "")
       end
+
+      broadcast_nebenfaeden_feed(empfaenger, helpers) if count <= 1 && faden_antwort?
     end
+
+    # #2321: Ein Faden ist neu entstanden (erste Antwort) oder verschwunden
+    # (letzte gelöscht) — dann fehlt er in einer offenen Nebenfäden-Card bzw.
+    # steht dort zu viel. Deren Liste lädt sich nach (viewer-eigen, wie die
+    # Antwortlisten). Antworten in einem bestehenden Faden brauchen das nicht:
+    # die lädt die Liste des Fadens selbst nach.
+    def broadcast_nebenfaeden_feed(empfaenger, helpers)
+      wurzel = faden_wurzel
+      return unless wurzel.is_a?(Task) || wurzel.is_a?(KnowledgeItem)
+      frame_id = "nebenfaeden_feed_#{KnowledgeItem.faden_schluessel(wurzel)}"
+      src = wurzel.is_a?(Task) ? helpers.feed_task_replies_path(wurzel)
+                               : helpers.feed_knowledge_item_replies_path(wurzel.uuid)
+      empfaenger.each do |an|
+        broadcast_replace_to an, targets: "##{frame_id}",
+          partial: "shared/replies_lazy_frame", locals: { frame_id: frame_id, src: src }
+      end
+    end
+
+    # Steht diese Antwort in einem Faden (an einer Stelle oder unter einer
+    # Antwort) statt im Hauptstrom?
+    def faden_antwort? = bezug_anker.present? || parent_type == "KnowledgeItem" && parent&.reply?
   end
 end

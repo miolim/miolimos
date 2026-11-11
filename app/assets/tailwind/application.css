@@ -898,6 +898,23 @@ html[data-tastenmodus="verschieben"].dark .stack-card[data-active="true"] .stack
   animation: section-focus-flash 1.6s ease-out forwards;
 }
 
+/* #2321: Nebenfäden-Card.
+   - .faden-marke: `↳N` hinter einer Markierung mit Faden; versteckt, bis die
+     Nebenfäden-Card offen ist (deren <style> schaltet sie für ihre Quelle ein).
+   - Ordnung „zeitlich" per `order` — die Einträge bleiben im DOM, wie sie sind.
+   - .feed-im-blick: Faden, dessen Stelle in der Quelle gerade sichtbar ist. */
+.faden-marke { display: none; user-select: none; cursor: pointer; font-size: 10px;
+               line-height: 1; color: #b45309; margin-left: 1px; }
+.faden-marke:hover { text-decoration: underline; }
+[data-faden-ziel] { scroll-margin-top: 1rem; }
+.feed-eintrag { padding-left: 6px; box-shadow: inset 2px 0 0 transparent; transition: box-shadow .2s; }
+.feed-eintrag.feed-im-blick { box-shadow: inset 2px 0 0 #f59e0b; }
+.feed-eintrag.feed-angesprungen { animation: section-focus-flash 1.6s ease-out forwards; }
+.feed-kontext { display: none; }
+.feed-zeitlich .feed-eintrag { order: var(--zeit-rang); }
+.feed-zeitlich .feed-gruppenkopf { display: none; }
+.feed-zeitlich .feed-kontext { display: block; }
+
 /* #589 Runde 4 (Hans): Section-Titel mit leichtem grauem Hintergrund —
    gilt zentral für alle Chevron-Sections (disclosure + tri-disclosure),
    Hover wird eine Stufe dunkler als bisher. */

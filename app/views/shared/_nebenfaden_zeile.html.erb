@@ -7,18 +7,22 @@
     Der Zähler trägt die id, die der Live-Broadcast einer Antwort an dieser
     Antwort aktualisiert (knowledge_replies_count_<uuid>, ReplyBroadcasts).
     Locals: reply, zahl %>
+<%# #2321: im_feed — in der Nebenfäden-Card aufgeklappt, eigener Klapp-
+    Merker, ohne die Klasse, über die die offene Card die Inline-Zeile
+    ausblendet. %>
 <% task_id = local_assigns[:task_id] %>
+<% im_feed = local_assigns.fetch(:im_feed, false) %>
 <div data-controller="disclosure<%= ' gespraech-umbau' if task_id %>"
      data-gespraech-umbau-task-value="<%= task_id %>"
      data-gespraech-umbau-eltern-value="<%= reply.uuid %>"
-     data-disclosure-storage-key-value="nebenfaden.<%= reply.uuid %>"
+     data-disclosure-storage-key-value="<%= 'feed.' if im_feed %>nebenfaden.<%= reply.uuid %>"
      data-nebenfaden-target="zeile"
-     class="mt-1 <%= 'hidden' if zahl.zero? %>">
+     class="mt-1 <%= 'nebenfaden-zeile' unless im_feed %> <%= 'hidden' if zahl.zero? %>">
   <div class="flex items-center gap-1 min-w-0">
   <%= ui_button :nebenfaden_klappen,
         data: { action: "click->disclosure#toggle" },
         class: "min-w-0 flex items-center gap-1 px-1 py-0.5 -ml-1 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>
-    <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400">
+    <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400 <%= 'rotate-90' if im_feed %>">
       <%= icon "chevron_right", size: "w-3 h-3" %>
     </span>
     <%# #2278: Startpunkt nennen — Autor, Zeit, Anfang der Antwort; bei einem
@@ -55,7 +59,7 @@
           class: "p-0.5 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer [&_svg]:w-3 [&_svg]:h-3" %>
   <% end %>
   </div>
-  <div data-disclosure-target="content" class="hidden mt-1 pl-3 border-l-2 border-slate-200">
+  <div data-disclosure-target="content" class="<%= 'hidden' unless im_feed %> mt-1 pl-3 border-l-2 border-slate-200">
     <turbo-frame id="nebenfaden_<%= reply.uuid %>"
                  src="<%= faden_knowledge_item_replies_path(reply.uuid) %>"
                  loading="lazy"

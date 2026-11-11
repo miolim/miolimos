@@ -43,6 +43,9 @@ export default class extends Controller {
   oeffnen() {
     if (!this.hasZeileTarget) return
     this.zeileTarget.classList.remove("hidden")
+    // #2321: Bei offener Nebenfäden-Card sind Inline-Zeilen ausgeblendet —
+    // eine gerade geöffnete bleibt sichtbar (Ausnahme im <style> der Card).
+    this.zeileTarget.setAttribute("data-frisch", "")
     const klapp = this.application.getControllerForElementAndIdentifier(this.zeileTarget, "disclosure")
     klapp?.expand()
     if (!this.hasFrameTarget) return
@@ -108,7 +111,11 @@ export default class extends Controller {
     const anker = this.element.dataset.stelleFaden
     if (!anker) return null
     const sel = `[id="${CSS.escape(anker)}"]`
-    return this.element.closest(".markdown-body")?.querySelector(sel) || document.getElementById(anker)
+    // #2321: In der Nebenfäden-Card liegt die Stelle in deren Quell-Card.
+    const quelle = this.element.closest("[data-nebenfaden-feed-quelle-value]")?.dataset.nebenfadenFeedQuelleValue
+    const bereich = this.element.closest(".markdown-body") ||
+      (quelle && document.querySelector(`.stack-card[data-uuid="${CSS.escape(quelle)}"]`))
+    return bereich?.querySelector(sel) || document.getElementById(anker)
   }
 
   #istStelle(knoten) {

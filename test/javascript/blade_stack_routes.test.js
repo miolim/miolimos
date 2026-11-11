@@ -34,6 +34,8 @@ const KIND_CASES = [
   // `/knowledge_items/time:<id>/card` daraus (404) und beim Neuladen warf der
   // Server das Token weg. Der Vollständigkeits-Test unten hält das fest.
   ["time_entry",    "42",          "time:42",            "/time_entries/42/card"],
+  // #2321: Nebenfäden-Card — Aufgabe (`task-<id>`) oder Eintrag (uuid).
+  ["nebenfaeden",   "task-42",     "faeden:task-42",     "/tasks/42/replies/feed"],
 ]
 
 // #1838: Der Wächter, der gefehlt hat. Jede Zeile der Tabelle, die ein `kind`
@@ -138,4 +140,8 @@ test("forKind covers the kinds whose prefix is not `${kind}:` (#1067)", () => {
 
 test("forKind returns null for an unknown kind, so highlight simply skips it", () => {
   assert.equal(BladeStackRoutes.forKind("gibtsnicht", "1"), null)
+})
+
+test("#2321: Nebenfäden-Card eines Eintrags geht an die Antworten des Eintrags", () => {
+  assert.equal(BladeStackRoutes.urlFor("faeden:ab12-cd34"), "/knowledge_items/ab12-cd34/replies/feed")
 })

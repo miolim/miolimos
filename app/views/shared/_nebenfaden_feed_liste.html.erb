@@ -1,0 +1,67 @@
+<%# #2321: Liste der Nebenfäden-Card. Eigener Frame, damit ein NEUER Faden
+    (oder ein verschwundener) live nachgeladen wird — ReplyBroadcasts stößt
+    ihn an, wenn ein Faden auf 0 oder 1 Antwort springt. Antworten innerhalb
+    eines bestehenden Fadens laden nur dessen Liste nach (wie inline).
+
+    Ordnung: Die Einträge stehen nach Auftreten im DOM. „Zeitlich" ordnet
+    per CSS `order` um (Rang in --zeit-rang) — kein Umbau des Markups,
+    nichts, was ein Morph zurückdreht. Die Wahl kommt wie beim Code-Umbruch
+    aus einem Cookie (faeden_ordnung), der Knopf spiegelt sie sofort.
+
+    Je Eintrag:
+      data-feed-ziel — Schlüssel des Fadens; dieselbe Kennung trägt die
+                       Marke `↳N` in der Quelle (Klick → hierher scrollen)
+      data-feed-dom  — Selektor des Ankers in der Quelle (Folgen beim
+                       Scrollen, Sprung zur Stelle)
+    Locals: wurzel %>
+<%
+  schluessel = KnowledgeItem.faden_schluessel(wurzel)
+  uebersicht = NebenfadenUebersicht.new(wurzel, viewer: current_actor)
+  zeitlich   = cookies[:faeden_ordnung] == "zeit"
+  rang       = uebersicht.zeitlich.each_with_index.to_h { |f, i| [f.object_id, i] }
+  task_id    = wurzel.is_a?(Task) ? wurzel.id : nil
+  src        = wurzel.is_a?(Task) ? feed_task_replies_path(wurzel) : feed_knowledge_item_replies_path(wurzel.uuid)
+  gruppen_titel = lambda do |g|
+    if g.wurzel?
+      t(wurzel.is_a?(Task) ? "shared.nebenfaeden.beschreibung" : "shared.nebenfaeden.eintrag")
+    else
+      t("shared.nebenfaeden.antwort", nummer: g.nummer, gesamt: g.gesamt,
+        wer: g.antwort.creator&.name || "—",
+        zeit: l(g.antwort.published_at || g.antwort.created_at, format: "%d.%m., %H:%M"))
+    end
+  end
+%>
+<turbo-frame id="nebenfaeden_feed_<%= schluessel %>" data-live-resync-src="<%= src %>">
+  <% if uebersicht.leer? %>
+    <p class="text-sm text-slate-500"><%= t("shared.nebenfaeden.leer") %></p>
+  <% else %>
+    <div data-nebenfaden-feed-target="liste"
+         class="nebenfaden-feed-liste flex flex-col gap-2 <%= 'feed-zeitlich' if zeitlich %>">
+      <% uebersicht.gruppen.each do |g| %>
+        <div class="feed-gruppenkopf mt-2 first:mt-0 text-[11px] font-medium text-slate-400"><%= gruppen_titel.call(g) %></div>
+        <% g.faeden.each do |f| %>
+          <%
+            ziel = f.stelle? ? stellen_faden_schluessel(f.eltern, f.anker) : "nf_#{f.eltern.uuid}"
+            dom  = f.stelle? ? %([id="#{f.anker}"]) : "#reply_#{f.eltern.uuid}"
+          %>
+          <div class="feed-eintrag rounded" style="--zeit-rang: <%= rang[f.object_id] %>"
+               data-feed-ziel="<%= ziel %>" data-feed-dom="<%= dom %>">
+            <div class="feed-kontext text-[11px] text-slate-400"><%= gruppen_titel.call(g) %></div>
+            <% if f.stelle? %>
+              <%= render "shared/stellen_faden_zeile", eltern: f.eltern, anker: f.anker, zahl: f.zahl, im_feed: true %>
+            <% else %>
+              <div class="flex items-start gap-1">
+                <%= ui_button :nebenfaden_zur_antwort,
+                      data: { action: "click->nebenfaden-feed#zurQuelle" }, size: "w-3 h-3",
+                      class: "mt-1.5 p-0.5 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-100 bg-transparent border-0 cursor-pointer shrink-0" %>
+                <div class="flex-1 min-w-0">
+                  <%= render "shared/nebenfaden_zeile", reply: f.eltern, zahl: f.zahl, task_id: task_id, im_feed: true %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</turbo-frame>

@@ -3,9 +3,11 @@
     StellenFadenHelper#mit_stellen_faeden) und klappt den Faden auf. Ein Klick
     auf „↳" springt zur Markierung. Inhalt per lazy turbo-frame.
     Locals: eltern (Task oder Antwort-KI), anker, zahl, offen (frisch angelegt:
-    gleich aufgeklappt, Feld fokussiert, Inhalt sofort laden) %>
+    gleich aufgeklappt, Feld fokussiert, Inhalt sofort laden), im_feed (#2321:
+    in der Nebenfäden-Card — aufgeklappt, eigener Klapp-Merker) %>
 <%
   offen      = local_assigns.fetch(:offen, false)
+  im_feed    = local_assigns.fetch(:im_feed, false)
   schluessel = stellen_faden_schluessel(eltern, anker)
   task_id    = eltern.is_a?(Task) ? eltern.id : eltern.faden_aufgabe&.id
 %>
@@ -13,12 +15,15 @@
      data-gespraech-umbau-task-value="<%= task_id %>"
      data-gespraech-umbau-eltern-value="<%= eltern.is_a?(Task) ? 'task' : eltern.uuid %>"
      data-gespraech-umbau-anker-value="<%= anker %>"
-     data-disclosure-storage-key-value="stelle.<%= schluessel %>"
+     data-disclosure-storage-key-value="<%= 'feed.' if im_feed %>stelle.<%= schluessel %>"
      <%= "data-disclosure-expanded-value=true" if offen %>
      data-nebenfaden-target="zeile"
      data-nebenfaden-entwurf-value="draft:reply.stelle.<%= schluessel %>.body"
      data-nebenfaden-merk-value="stelle.<%= schluessel %>"
      data-stelle-faden="<%= anker %>"
+     <%# #2321: Eine frisch angelegte Zeile bleibt inline sichtbar, auch wenn
+         die Nebenfäden-Card offen ist (die blendet die übrigen aus). %>
+     <%= "data-frisch" if offen %>
      class="stellen-faden not-prose my-1 text-[13px]">
   <div class="flex items-center gap-1 min-w-0">
     <a href="#<%= anker %>"
@@ -28,7 +33,7 @@
     <%= ui_button :nebenfaden_klappen,
           data: { action: "click->disclosure#toggle" },
           class: "min-w-0 flex items-center gap-1 px-1 py-0.5 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>
-      <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400 <%= 'rotate-90' if offen %>">
+      <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400 <%= 'rotate-90' if offen || im_feed %>">
         <%= icon "chevron_right", size: "w-3 h-3" %>
       </span>
       <%# #2278: Startpunkt als Zitat statt „zu dieser Stelle" — bei mehreren
@@ -58,7 +63,7 @@
             class: "p-0.5 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer [&_svg]:w-3 [&_svg]:h-3" %>
     <% end %>
   </div>
-  <div data-disclosure-target="content" class="<%= 'hidden' unless offen %> mt-1 pl-3 border-l-2 border-amber-200">
+  <div data-disclosure-target="content" class="<%= 'hidden' unless offen || im_feed %> mt-1 pl-3 border-l-2 border-amber-200">
     <turbo-frame id="stelle_<%= schluessel %>"
                  src="<%= stellen_faden_pfad(eltern, anker, **(offen ? { fokus: 1 } : {})) %>"
                  loading="<%= offen ? 'eager' : 'lazy' %>"

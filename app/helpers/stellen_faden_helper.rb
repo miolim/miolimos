@@ -32,6 +32,13 @@ module StellenFadenHelper
     end
   end
 
+  # #2321: Marke einer Stelle mit Faden (siehe mit_stellen_faeden).
+  # `user-select: none` (CSS): kein Teil einer Textauswahl.
+  def faden_marke(ziel, zahl)
+    tag.sup("↳#{zahl}", class: "faden-marke", title: t("shared.nebenfaeden.marke_title", count: zahl),
+            data: { faden_ziel: ziel }).to_s
+  end
+
   # Setzt unter jeden Absatz, in dem eine Stelle mit Faden steht, die Faden-
   # Zeile. Läuft NACH dem (gecachten, betrachter-neutralen) Markdown-Render, je
   # Betrachter — die Zahl hängt an dessen Entwürfen. Fäden, deren Markierung
@@ -50,6 +57,10 @@ module StellenFadenHelper
         verwaist << zeile
         next
       end
+      # #2321: Marke `↳N` direkt hinter der Markierung — versteckt; sichtbar
+      # nur, solange die Nebenfäden-Card offen ist (deren <style> blendet
+      # dann die Zeile aus). Klick scrollt die Card zu diesem Faden.
+      ziel.add_next_sibling(faden_marke(stellen_faden_schluessel(eltern, anker), zahl))
       block = ([ziel] + ziel.ancestors.to_a).find { |n| n.element? && STELLEN_BLOECKE.include?(n.name) } || ziel
       # In einer Liste gehört die Zeile IN den Punkt (ein <div> zwischen <li>
       # wäre kein gültiges HTML), sonst direkt hinter den Absatz.

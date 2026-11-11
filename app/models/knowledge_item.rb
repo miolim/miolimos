@@ -277,9 +277,20 @@ class KnowledgeItem < ApplicationRecord
   # gezeichnet wird. nil, wenn die Markierung nicht (mehr) im Text steht.
   def self.stellen_zitat(parent, anker)
     return nil if anker.blank?
-    text = parent.is_a?(Task) ? parent.description.to_s : parent.body.to_s
-    m = text.match(/==(?:\w+[|:])?((?:[^=]|=(?!=))+?)==\^#{Regexp.escape(anker)}/)
+    m = faden_text(parent).match(/==(?:\w+[|:])?((?:[^=]|=(?!=))+?)==\^#{Regexp.escape(anker)}/)
     m && m[1].squish.presence
+  end
+
+  # #2278/#2321: Der Quelltext, in dem die Stellen-Markierungen eines
+  # Elternteils stehen — Beschreibung einer Aufgabe, Text eines Eintrags.
+  def self.faden_text(parent)
+    parent.is_a?(Task) ? parent.description.to_s : parent.body.to_s
+  end
+
+  # #2321: Position einer Stelle im Quelltext (für „nach Auftreten"); nil,
+  # wenn die Markierung nicht (mehr) im Text steht.
+  def self.stellen_position(parent, anker)
+    faden_text(parent).index(/==\^#{Regexp.escape(anker.to_s)}(?![\w-])/)
   end
 
   # #2278: Kurzer Klartext-Anfang einer Antwort für den Kopf ihres

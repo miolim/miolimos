@@ -38,3 +38,40 @@ export function luftNachScroll({ scrollTop, clientHeight, scrollHeight, luft }) 
   const gebraucht = scrollTop + clientHeight - (scrollHeight - luft)
   return Math.max(0, Math.min(luft, Math.ceil(gebraucht)))
 }
+
+// #2325 R2 (Hans: „Ab der dritten Fadenebene kleben nur noch die innersten
+// zwei" — „Guter Vorschlag!"). Jede Zeile hat eine Fadenebene: -1 für Titel
+// und Antworten-Zeilen (kleben immer), 0 für das Hauptgespräch, 1 für einen
+// Nebenfaden usw. Steckt man in Ebene D ≥ 2, fallen alle Zeilen mit Ebene
+// < D-1 aus dem Stapel.
+//
+// „Steckt in D" heißt: Eine Zeile der Ebene D klebt in DER Anordnung, in der
+// die äußeren schon weg sind. So gemessen kippt der Stapel nicht hin und her:
+// Ist D gewählt, klebt die Zeile dort auch; scrollt man zurück, bis sie
+// nicht mehr klebt, gilt die nächstflachere Ebene, und dort klebt die Zeile
+// (weiter unten) ebenfalls.
+//
+// zeilen: [{ ebene, hoehe, natuerlich, ende }] in Dokument-Reihenfolge;
+// natuerlich = wo die Zeile ohne Kleben stünde, ende = Unterkante ihres
+// Klebe-Bereichs, beides im selben Maß wie die top-Werte. Liefert
+// { tiefe, drin: [bool], oben: [px | null] }.
+export function stapelWaehlen(zeilen, umfasst, basis = 0) {
+  const n = zeilen.length
+  const tiefste = zeilen.reduce((m, z) => Math.max(m, z.ebene), -1)
+  const anordnung = (tiefe) => {
+    const drin = zeilen.map(z => z.ebene < 0 || tiefe < 2 || z.ebene >= tiefe - 1)
+    const idx = []
+    drin.forEach((d, i) => { if (d) idx.push(i) })
+    const teil = stapelOben(idx.length, k => zeilen[idx[k]].hoehe, (a, b) => umfasst(idx[a], idx[b]), basis)
+    const oben = new Array(n).fill(null)
+    idx.forEach((i, k) => { oben[i] = teil[k] })
+    return { tiefe, drin, oben }
+  }
+  for (let d = tiefste; d >= 2; d--) {
+    const a = anordnung(d)
+    const steckt = zeilen.some((z, i) =>
+      z.ebene === d && z.natuerlich <= a.oben[i] + 0.5 && z.ende > a.oben[i] + z.hoehe)
+    if (steckt) return a
+  }
+  return anordnung(0)
+}

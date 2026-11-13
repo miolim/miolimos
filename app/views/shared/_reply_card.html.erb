@@ -59,28 +59,31 @@
         Antwort nicht wieder einklappt. %>
     data-disclosure-storage-key-value="reply.<%= reply.uuid %>.body"
     data-description-toggle-mode-value="preview"
-    class="group flex gap-3 py-2 border-b border-slate-100 last:border-0 <%= 'opacity-80' if is_draft %>">
-  <div class="shrink-0 mt-0.5 text-slate-400 w-5 flex justify-center">
-    <% if reply.creator.is_a?(AgentActor) %>
-      <%= icon "bot" %>
-    <% else %>
-      <%= icon "user" %>
-    <% end %>
-  </div>
-  <div class="flex-1 min-w-0">
+    class="group border-b border-slate-100 last:border-0 <%= 'opacity-80' if is_draft %>">
     <%# #2278 Stufe 3: Hier beginnt ein neuer Abschnitt des Gesprächs. %>
     <% if reply.abschnitt_titel.present? %>
       <div data-abschnitt="<%= reply.abschnitt_titel %>"
-           class="-mt-1 mb-1 text-[11px] uppercase tracking-wider font-semibold text-amber-800 border-b border-amber-200 pb-0.5">
+           class="ml-8 mt-2 text-[11px] uppercase tracking-wider font-semibold text-amber-800 border-b border-amber-200 pb-0.5">
         § <%= reply.abschnitt_titel %>
       </div>
     <% end %>
     <%# #2325: Kopf klebt (in der Aufgaben-Card, Desktop) bis zum Ende der
-        Antwort — der Klebe-Bereich ist diese Spalte. Ob er klebt, sagt das
-        CSS unter .sticky-stapel; bg-white, damit kein Text durchscheint.
+        Antwort — der Klebe-Bereich ist die ganze Antwort (li). Ob er klebt,
+        sagt das CSS unter .sticky-stapel.
+        #2325 R2 (Hans): Kopf über die volle Breite samt Personen-Icon und von
+        Trennlinie zu Trennlinie (py-2 sitzt am Kopf, nicht am li); grau
+        hinterlegt, abgestuft nach Fadenebene (.antwort-kopf im CSS).
         #2325 R1 (Hans): „auch die Statuszeile mit sticky machen, also
         (x/y) Datum Wörter" — Kopf und Statuszeile kleben als EIN Block. %>
-    <div data-sticky-stapel="antwort" class="bg-white">
+    <div data-sticky-stapel="antwort" class="antwort-kopf flex gap-3 py-2">
+      <div class="shrink-0 mt-0.5 text-slate-400 w-5 flex justify-center">
+        <% if reply.creator.is_a?(AgentActor) %>
+          <%= icon "bot" %>
+        <% else %>
+          <%= icon "user" %>
+        <% end %>
+      </div>
+      <div class="flex-1 min-w-0">
     <div class="flex items-center gap-2 text-xs text-slate-500">
       <%= ui_button :antwort_klappen,
             data: { action: "click->disclosure#toggle" },
@@ -141,7 +144,7 @@
         <% end %>
       </span>
     </div>
-    <div class="flex items-center gap-2 pl-[18px] text-[11px] text-slate-400">
+    <div class="flex items-center gap-2 pl-[18px] text-[11px] text-slate-500">
       <%# #2066 (Hans): Position im Verlauf, „(4/8)", vor Datum und Wortzahl.
           Nur wenn die Liste beides mitgibt — andere Aufrufer des Partials
           bleiben unverändert. Die Nummer kommt aus der VOLLSTÄNDIGEN Liste
@@ -161,11 +164,13 @@
         <span title="<%= t("shared.reply.nebenfaden_title", count: nebenfaden_zahl) %>" data-faden-ziel="nf_<%= reply.uuid %>">· ↳ <%= nebenfaden_zahl %></span>
       <% end %>
     </div>
+      </div>
     </div>
+    <div class="pl-8">
     <% if umbau_an %>
       <%= render "shared/antwort_umbau", reply: reply, task_id: umbau_task_id, im_haupt: im_haupt %>
     <% end %>
-    <div data-disclosure-target="content" class="<%= 'hidden' if collapsed_default %>">
+    <div data-disclosure-target="content" class="pb-2 <%= 'hidden' if collapsed_default %>">
       <%# Preview-Mode: gerenderter Body.
           #465/#466 (Hans, 2026-06-02): paragraph-actions auch in Antworten —
           Hover-Markierung + Rechtsklick-Kontextmenue (Highlight, Kommentar,

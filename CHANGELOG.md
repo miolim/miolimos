@@ -31,6 +31,11 @@ release is cut, this section is renamed to the new version and a fresh
   end of that reply, and the header of an expanded side thread until the end
   of the thread (desktop). Collapsing something keeps the clicked row in place
   and leaves free space at the bottom instead of making the page jump (#2325).
+  Replies and threads inside a thread stick as well; from the third thread
+  level on, only the two innermost levels stay in the stack (#2325).
+- Reply and thread headers have a grey background, lighter with each thread
+  level; a reply header spans the full width from separator to separator
+  (#2325).
 
 ### Changed
 

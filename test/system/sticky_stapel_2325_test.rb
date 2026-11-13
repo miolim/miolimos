@@ -15,13 +15,16 @@ class StickyStapel2325Test < ApplicationSystemTestCase
     antwort!("Erste Antwort", 3.minutes.ago)
     @a = antwort!("Mitte\n\n#{lang}", 2.minutes.ago)
     @b = antwort!("Letzte\n\n#{lang}", 1.minute.ago)
-    nf = antwort!("Rückfrage\n\n#{lang}", 30.seconds.ago, eltern: @b)
-    @nf = nf
+    # R2: In der Rückfrage eine markierte Stelle mit eigenem Faden — Faden im
+    # Faden, die innerste Antwort liegt auf Ebene 2.
+    @nf = antwort!("Rückfrage ==gelb|hier genauer==^cccc0003.\n\n#{lang}", 30.seconds.ago, eltern: @b)
+    @tief = antwort!("Ganz innen\n\n#{lang}", 20.seconds.ago, eltern: @nf, anker: "cccc0003")
   end
 
-  def antwort!(text, zeit, eltern: nil)
+  def antwort!(text, zeit, eltern: nil, anker: nil)
     r = FileProxy.create(actor: @hans, title: "R", item_type: :reply, content: text, topics: [], contacts: [], tags: [])
     sp = eltern ? { parent_type: "KnowledgeItem", parent_uuid: eltern.uuid } : { parent_type: "Task", parent_id_int: @task.id }
+    sp[:bezug_anker] = anker if anker
     r.update_columns(title: nil, published_at: zeit, created_at: zeit, **sp)
     r
   end
@@ -30,6 +33,10 @@ class StickyStapel2325Test < ApplicationSystemTestCase
 
   def oben(sel)
     page.evaluate_script(%{document.querySelector("#{sel}").getBoundingClientRect().top})
+  end
+
+  def grau(sel)
+    page.evaluate_script(%{getComputedStyle(document.querySelector("#{sel}")).backgroundColor})
   end
 
   def unten(sel)
@@ -49,7 +56,7 @@ class StickyStapel2325Test < ApplicationSystemTestCase
     titel   = "#{card} [data-sticky-stapel='titel']"
     bereich = "#{card} [data-sticky-stapel='antworten']"
     stapel  = "#{card} [data-sticky-stapel='stapel']"
-    kopf_b  = "#{card} #reply_#{@b.uuid} > div > [data-sticky-stapel='antwort']"
+    kopf_b  = "#{card} #reply_#{@b.uuid} > [data-sticky-stapel='antwort']"
     assert_selector kopf_b, wait: 10
     assert_operator page.evaluate_script(%{document.querySelector("#{titel}").offsetHeight}), :>, 50, "Vorbedingung: Titel zweizeilig"
 
@@ -64,9 +71,38 @@ class StickyStapel2325Test < ApplicationSystemTestCase
     # Den Nebenfaden der Antwort aufklappen und hineinscrollen.
     find("#{card} #reply_#{@b.uuid} [data-sticky-stapel='nebenfaden'] button[data-action*='disclosure#toggle']").click
     within("#{card} #reply_#{@b.uuid}") { assert_text "Rückfrage", wait: 10 }
+    assert_selector "#{card} #reply_#{@nf.uuid} .markdown-body", text: "Absatz 60", wait: 10
     nf_kopf = "#{card} #reply_#{@b.uuid} [data-sticky-stapel='nebenfaden']"
     scrolle_zu("#{card} #nebenfaden_#{@b.uuid}", 500)
     assert_in_delta unten(kopf_b), oben(nf_kopf), 1.0, "Nebenfaden-Kopf klebt unter dem Antwort-Kopf"
+
+    # R2: Die Antwort IM Nebenfaden klebt auch, darunter.
+    kopf_nf = "#{card} #reply_#{@nf.uuid} > [data-sticky-stapel='antwort']"
+    scrolle_zu("#{card} #reply_#{@nf.uuid}", 600)
+    assert_in_delta unten(nf_kopf), oben(kopf_nf), 1.0, "Antwort im Nebenfaden klebt unter dessen Kopf"
+    # R2: grau, innen heller (Ebene 0 / Faden-Kopf und Antwort der Ebene 1).
+    assert_equal "rgb(230, 235, 241)", grau(kopf_b)
+    assert_equal "rgb(238, 242, 246)", grau(nf_kopf)
+    assert_equal "rgb(238, 242, 246)", grau(kopf_nf)
+
+    # R2: Faden im Faden. Ab Ebene 2 kleben nur die innersten zwei Ebenen.
+    stelle = "#{card} #reply_#{@nf.uuid} [data-stelle-faden='cccc0003']"
+    find("#{stelle} [data-sticky-stapel='nebenfaden'] button[data-action*='disclosure#toggle']").click
+    within(stelle) { assert_text "Ganz innen", wait: 10 }
+    kopf_tief = "#{card} #reply_#{@tief.uuid} > [data-sticky-stapel='antwort']"
+    scrolle_zu("#{card} #reply_#{@tief.uuid}", 400)
+    assert_selector "#{kopf_b}[data-stapel-weg]", visible: :all, wait: 5
+    assert_selector "#{nf_kopf}[data-stapel-weg]", visible: :all
+    assert_in_delta unten(stapel), oben(kopf_nf), 1.0, "Ebene 1 rückt unter die Antworten-Zeilen"
+    assert_in_delta unten(kopf_nf), oben("#{stelle} > [data-sticky-stapel='nebenfaden']"), 1.0
+    assert_in_delta unten("#{stelle} > [data-sticky-stapel='nebenfaden']"), oben(kopf_tief), 1.0, "Ebene 2 klebt innen"
+    assert_equal "rgb(245, 247, 250)", grau(kopf_tief)
+
+    # Zurück in die Antwort der Ebene 1, hinter den inneren Faden: Ebene 0
+    # klebt wieder.
+    scrolle_zu("#{card} #reply_#{@nf.uuid} > div > div > div > .markdown-body > p:last-of-type", -200)
+    assert_no_selector "#{kopf_b}[data-stapel-weg]", visible: :all, wait: 5
+    assert_in_delta unten(nf_kopf), oben(kopf_nf), 1.0
 
     # Antwort einklappen, während ihr Kopf klebt: Er bleibt, wo er war.
     vorher = oben(kopf_b)

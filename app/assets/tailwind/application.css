@@ -1227,18 +1227,38 @@ html.dark .theme-icon-sun  { display: flex; }
 }
 
 /* #2325 (Hans): Sticky-Stapel in der Aufgaben-Card. Titel, Antworten-Kopf und
-   die Zeile „ältere Antworten" kleben schon (eigene Klassen); hier kommen der
-   Kopf einer Antwort (bis zu deren Ende) und der Kopf eines Nebenfadens (bis
-   zu dessen Ende) dazu. Die top-Werte setzt sticky_stapel_controller.
-   - Nur auf dem Desktop (Hans: „Auf dem Desktop").
-   - Nicht in Fäden IN einem Faden: Dort stapelte es sich ohne Ende. Das
-     Gegenstück ist static, nicht nur „ohne top" — ein sticky ohne top wäre
-     relativ positioniert und malte mit seinem z-index über den Kopf des
-     klebenden Fadens.
-   - z-index fällt mit der Tiefe: Was endet, schiebt sich UNTER die Zeile
-     darüber, nicht drüber. */
+   die Zeile "ältere Antworten" kleben schon (eigene Klassen); hier kommen der
+   Kopf einer Antwort (bis zu deren Ende) und der Kopf eines Fadens (bis zu
+   dessen Ende) dazu. Die top-Werte und den z-index setzt
+   sticky_stapel_controller.
+   - Nur auf dem Desktop (Hans: "Auf dem Desktop").
+   - R2 (Hans): auch hierarchisch in Fäden. Ab der dritten Fadenebene kleben
+     nur die innersten zwei; das entscheidet der Controller
+     (data-stapel-weg = gerade aus dem Stapel genommen).
+   - z-index fällt mit der Tiefe (Controller): Was endet, schiebt sich UNTER
+     die Zeile darüber, nicht drüber. */
 @media (min-width: 768px) {
   .sticky-stapel [data-sticky-stapel="antwort"]    { position: sticky; z-index: 8; }
   .sticky-stapel [data-sticky-stapel="nebenfaden"] { position: sticky; z-index: 7; }
-  .sticky-stapel [data-sticky-stapel="nebenfaden"] ~ * [data-sticky-stapel] { position: static; }
+  .sticky-stapel [data-sticky-stapel][data-stapel-weg] { position: static; }
 }
+
+/* #2325 R2 (Hans): Köpfe von Antworten und Fäden grau hinterlegt, auch ohne
+   Kleben, abgestuft nach Fadenebene (innen heller, ab Ebene 2 gleich). Ein
+   Faden-Kopf trägt den Ton der Ebene, die er öffnet. Eigene Töne statt
+   slate-Ramp, weil die im Dunkelmodus auf die Kartenfarbe fällt. */
+:root {
+  --faden-grau-0: #e6ebf1;
+  --faden-grau-1: #eef2f6;
+  --faden-grau-2: #f5f7fa;
+}
+html.dark {
+  --faden-grau-0: #314056;
+  --faden-grau-1: #2a374b;
+  --faden-grau-2: #243042;
+}
+.antwort-kopf                                  { background-color: var(--faden-grau-0); }
+[data-faden] .antwort-kopf                     { background-color: var(--faden-grau-1); }
+[data-faden] [data-faden] .antwort-kopf        { background-color: var(--faden-grau-2); }
+.faden-kopf                                    { background-color: var(--faden-grau-1); }
+[data-faden] [data-faden] > .faden-kopf        { background-color: var(--faden-grau-2); }

@@ -80,10 +80,10 @@ class StickyStapel2325Test < ApplicationSystemTestCase
     kopf_nf = "#{card} #reply_#{@nf.uuid} > [data-sticky-stapel='antwort']"
     scrolle_zu("#{card} #reply_#{@nf.uuid}", 600)
     assert_in_delta unten(nf_kopf), oben(kopf_nf), 1.0, "Antwort im Nebenfaden klebt unter dessen Kopf"
-    # R2: grau, innen heller (Ebene 0 / Faden-Kopf und Antwort der Ebene 1).
-    assert_equal "rgb(230, 235, 241)", grau(kopf_b)
-    assert_equal "rgb(238, 242, 246)", grau(nf_kopf)
-    assert_equal "rgb(238, 242, 246)", grau(kopf_nf)
+    # R3 (Hans): überall dasselbe Grau wie die Antworten-Zeile (slate-50).
+    assert_equal grau(bereich), grau(kopf_b)
+    assert_equal grau(bereich), grau(nf_kopf)
+    assert_equal grau(bereich), grau(kopf_nf)
 
     # R2: Faden im Faden. Ab Ebene 2 kleben nur die innersten zwei Ebenen.
     stelle = "#{card} #reply_#{@nf.uuid} [data-stelle-faden='cccc0003']"
@@ -96,7 +96,7 @@ class StickyStapel2325Test < ApplicationSystemTestCase
     assert_in_delta unten(stapel), oben(kopf_nf), 1.0, "Ebene 1 rückt unter die Antworten-Zeilen"
     assert_in_delta unten(kopf_nf), oben("#{stelle} > [data-sticky-stapel='nebenfaden']"), 1.0
     assert_in_delta unten("#{stelle} > [data-sticky-stapel='nebenfaden']"), oben(kopf_tief), 1.0, "Ebene 2 klebt innen"
-    assert_equal "rgb(245, 247, 250)", grau(kopf_tief)
+    assert_equal grau(bereich), grau(kopf_tief)
 
     # Zurück in die Antwort der Ebene 1, hinter den inneren Faden: Ebene 0
     # klebt wieder.

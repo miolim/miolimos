@@ -33,8 +33,8 @@ release is cut, this section is renamed to the new version and a fresh
   and leaves free space at the bottom instead of making the page jump (#2325).
   Replies and threads inside a thread stick as well; from the third thread
   level on, only the two innermost levels stay in the stack (#2325).
-- Reply and thread headers have a grey background, lighter with each thread
-  level; a reply header spans the full width from separator to separator
+- Reply and thread headers have the same grey background as the replies
+  header; a reply header spans the full width from separator to separator
   (#2325).
 
 ### Changed

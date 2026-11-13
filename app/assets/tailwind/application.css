@@ -1244,21 +1244,9 @@ html.dark .theme-icon-sun  { display: flex; }
 }
 
 /* #2325 R2 (Hans): Köpfe von Antworten und Fäden grau hinterlegt, auch ohne
-   Kleben, abgestuft nach Fadenebene (innen heller, ab Ebene 2 gleich). Ein
-   Faden-Kopf trägt den Ton der Ebene, die er öffnet. Eigene Töne statt
-   slate-Ramp, weil die im Dunkelmodus auf die Kartenfarbe fällt. */
-:root {
-  --faden-grau-0: #e6ebf1;
-  --faden-grau-1: #eef2f6;
-  --faden-grau-2: #f5f7fa;
-}
-html.dark {
-  --faden-grau-0: #314056;
-  --faden-grau-1: #2a374b;
-  --faden-grau-2: #243042;
-}
-.antwort-kopf                                  { background-color: var(--faden-grau-0); }
-[data-faden] .antwort-kopf                     { background-color: var(--faden-grau-1); }
-[data-faden] [data-faden] .antwort-kopf        { background-color: var(--faden-grau-2); }
-.faden-kopf                                    { background-color: var(--faden-grau-1); }
-[data-faden] [data-faden] > .faden-kopf        { background-color: var(--faden-grau-2); }
+   Kleben. R3 (Hans): "überall dasselbe Grau wie für
+   aufgabe_antworten_klappen: Die unterschiedliche Breite bringt ausreichend
+   Struktur." Also slate-50 wie die Antworten-Zeile, keine Abstufung; der
+   Dunkelmodus folgt über den slate-Remap. */
+.antwort-kopf,
+.faden-kopf { background-color: var(--color-slate-50); }

@@ -24,7 +24,7 @@
   <div data-sticky-stapel="nebenfaden" class="faden-kopf flex items-center gap-1 min-w-0 py-1 border-b border-slate-200">
   <%= ui_button :nebenfaden_klappen,
         data: { action: "click->disclosure#toggle" },
-        class: "min-w-0 flex items-center gap-1 px-1 py-0.5 -ml-1 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>
+        class: "min-w-0 flex items-center gap-1 px-1 py-0.5 -ml-1 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-100 bg-transparent border-0 cursor-pointer" do %>
     <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400 <%= 'rotate-90' if im_feed %>">
       <%= icon "chevron_right", size: "w-3 h-3" %>
     </span>

@@ -1997,6 +1997,7 @@ de:
       research_selection: "Recherche zur Auswahl (legt eine Recherche-Aufgabe an)"
       nebenfrage_selection: "Nebenfrage zu dieser Stelle (markiert sie und öffnet darunter einen Nebenfaden)"   # #2278
       nebenfrage_failed: "Der Nebenfaden ließ sich nicht öffnen."
+      nebenfrage_highlight: "Nebenfaden an dieser Hervorhebung (öffnet ihn unter dem Absatz)"   # #2354
       comment_selection: "Kommentar zur Auswahl erzeugen"
       task_selection: "Aufgabe zur Auswahl erzeugen (Titel = Auswahl)"
       highlight_failed: "Hervorhebung konnte nicht gesetzt werden."

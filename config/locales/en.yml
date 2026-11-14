@@ -1966,6 +1966,7 @@ en:
       research_selection: "Research the selection (creates a research task)"
       nebenfrage_selection: "Side question about this passage (highlights it and opens a side thread below)"   # #2278
       nebenfrage_failed: "Could not open the side thread."
+      nebenfrage_highlight: "Side thread at this highlight (opens it below the paragraph)"   # #2354
       comment_selection: "Create comment for the selection"
       task_selection: "Create task for the selection (title = selection)"
       highlight_failed: "Highlight could not be set."

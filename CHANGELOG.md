@@ -17,6 +17,9 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- The context menu of an existing highlight (in a task description or a
+  reply) has a side-thread icon that opens a thread at that highlight below
+  its paragraph (#2354).
 - Code blocks get a second button next to "Copy code" that toggles line
   wrapping for all code blocks; the choice is kept in a cookie (#2320).
 - Side-thread card: a button in the header of task and knowledge cards opens

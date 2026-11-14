@@ -175,6 +175,14 @@ export default class extends Controller {
           <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>
         </svg>
       </button>
+      <button type="button" title="${window.t("js.paragraph.nebenfrage_highlight")}" data-action="thread-mark"
+              hidden
+              class="thread-mark-btn p-1 hover:text-slate-900 hover:bg-slate-100 rounded border-l border-slate-200">
+        <svg ${ICON_ATTRS}>
+          <polyline points="15 10 20 15 15 20"/>
+          <path d="M4 4v7a4 4 0 0 0 4 4h12"/>
+        </svg>
+      </button>
       </div>
     `
 
@@ -227,6 +235,15 @@ export default class extends Controller {
       closeAfter()
       this.openHighlightTagEditor(markId, x, y)
     })
+    // #2354 (Hans): „nachträglich einen Nebenfaden an einer Hervorhebung
+    // starten" — wie „Nebenfrage zu dieser Stelle" aus der Auswahl, nur dass
+    // die Markierung schon da ist: Anker ist die id der getroffenen Mark.
+    bar.querySelector('[data-action="thread-mark"]').addEventListener("click", e => {
+      e.preventDefault()
+      const markId = e.currentTarget.dataset.markId
+      closeAfter()
+      if (markId) this._stellenFadenOeffnen(block, markId, { neuLaden: false })
+    })
     bar.querySelectorAll('[data-action="color"]').forEach(btn => {
       btn.addEventListener("click", e => {
         e.preventDefault()
@@ -267,6 +284,11 @@ export default class extends Controller {
     if (this._isTaskSurface) {
       bar.querySelectorAll('[data-action="research"], [data-action="copy-mark-link"], [data-action="tag-mark"]')
          .forEach(b => b.remove())
+    }
+    // #2354: Fäden an Stellen gibt es nur in Aufgabenbeschreibung und
+    // Antworten (wie beim Auswahl-Menü).
+    if (!(this._isTaskSurface || this.replyValue)) {
+      bar.querySelector('[data-action="thread-mark"]')?.remove()
     }
 
     // Bar wird an document.body angehaengt statt an den Block, damit
@@ -343,6 +365,15 @@ export default class extends Controller {
       const tagBtn  = bar.querySelector('.tag-mark-btn')
       const countSpan = bar.querySelector('.mark-backlinks-count')
       const badge = bar.querySelector('.mark-mode-badge')
+      // #2354: Das Faden-Icon hängt nur an der Mark, unabhängig von den
+      // übrigen Mark-Aktionen (die es auf Aufgaben nicht gibt).
+      const threadBtn = bar.querySelector('.thread-mark-btn')
+      if (threadBtn) {
+        threadBtn.hidden = !mark
+        if (mark) threadBtn.dataset.markId = mark.id
+        else delete threadBtn.dataset.markId
+        if (badge) badge.hidden = !mark
+      }
       if (mark && copyBtn) {
         bar.dataset.markId = mark.id
         copyBtn.hidden = false
@@ -815,8 +846,9 @@ export default class extends Controller {
   // und einsetzen. Sie lebt nur bis zum nächsten Neuzeichnen; sobald die erste
   // Antwort darin steht, zeichnet der Server sie selbst (mit_stellen_faeden).
   // Bleibt sie leer, verschwindet sie damit von allein — wie „Verwerfen".
-  async _stellenFadenOeffnen(block, anchor) {
-    await this._reloadAfterBodyChange(block)
+  // #2354: Bei einer schon vorhandenen Markierung gibt es nichts neu zu laden.
+  async _stellenFadenOeffnen(block, anchor, { neuLaden = true } = {}) {
+    if (neuLaden) await this._reloadAfterBodyChange(block)
     // Nach dem Neuladen ist this.element oft schon ersetzt (refreshCard tauscht
     // die Card aus) — darum im Dokument suchen, bevorzugt in DIESER Card.
     const finden = (sel) =>

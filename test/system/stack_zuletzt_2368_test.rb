@@ -3,7 +3,7 @@ require "application_system_test_case"
 # #2368 (Hans): „Zuletzt geöffnet" für Stacks. Ein Stack, den man verlässt,
 # erscheint in der Seitenleiste mit seiner ersten Card; ein Klick bringt ihn
 # auf seiner Seite vollständig zurück.
-class StackZuletzt2368Test < ApplicationSystemTestCase
+class StackZuletztLeiste2368Test < ApplicationSystemTestCase
   setup do
     @hans = create_human
     %w[Task KnowledgeItem Topic Actor].each { |rt| grant(@hans, rt, %w[read create update]) }

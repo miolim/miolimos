@@ -1889,6 +1889,8 @@ en:
       rechts:   "Open right of this card"
       links:    "Open left of this card"
       ersetzen: "Replace everything right of this card (plain click)"
+      # #2367: at the very bottom, set apart — not a place in the stack but a new one.
+      neu:      "Open in new stack"
     shortcut_help:
       title: "Keyboard and mouse shortcuts"
       group_general: "General"

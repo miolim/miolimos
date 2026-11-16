@@ -9,7 +9,7 @@ import { BladeStackOpenersMixin } from "lib/blade_stack_openers"
 import { BladeStackCollapseMixin } from "lib/blade_stack_collapse"
 import { BladeStackKeyboardMixin } from "lib/blade_stack_keyboard"
 import { BladeStackRoutes } from "lib/blade_stack_routes"
-import { listenKern } from "lib/stack_merkplatz"
+import { listenKern, einstiegsliste, neuerStackKarten } from "lib/stack_merkplatz"
 import { MOBIL_BIS } from "lib/blade_stack_present"
 import { BladeStackEditModeMixin } from "lib/blade_stack_edit_mode"
 import { BladeStackMobileMixin } from "lib/blade_stack_mobile"
@@ -559,6 +559,8 @@ class BladeStackController extends Controller {
         return
       }
       const { stackId, url } = entry
+      // #2367: „In neuem Stack öffnen" — kein Ort im Stapel, sondern ein neuer.
+      if (oeffnen === "neu") { await this.neuerStack(stackId); return }
       // #224 6f-2: Klick-Semantik haengt davon ab, ob das Event aus
       // einer Listen-Blade kommt (sourceListId gesetzt). Aus Listen-
       // Blade = Sub-Stack-Ersatz (mode=replace_substack), sonst (Sidebar-
@@ -1025,6 +1027,7 @@ class BladeStackController extends Controller {
       // (Escape, Klick daneben) oeffnet nichts.
       const art = await oeffnungsart(event, { mobil: !!this._mediaMobile?.matches })
       if (!art || art === "browser") return
+      if (art === "neu") { await this.neuerStack(uuid); return }   // #2367
       if (await this._oeffneNeben(uuid, url, sourceCard, art)) {
         this.pushTrailState()
         this._collapseListIfExpanded()
@@ -2010,21 +2013,34 @@ class BladeStackController extends Controller {
 
   // Großer Wechsel: aktueller Trail in History, neuer Stack startet
   // mit nur der angeforderten UUID — Trail wird neu initialisiert.
-  async replaceStack(uuid) {
+  // #2367: auch mit mehreren Cards (der gemerkte Stapel einer Liste).
+  async replaceStack(uuidOderListe) {
+    const karten = (Array.isArray(uuidOderListe) ? uuidOderListe : [ uuidOderListe ]).filter(Boolean)
+    if (!karten.length) return false
     // #593: kompletter Stack-Reset verwirft alle Cards — Entwürfe schützen.
-    if (!this._confirmDiscardDrafts(Array.from(this.containerTarget.querySelectorAll(".stack-card")))) return
+    if (!this._confirmDiscardDrafts(Array.from(this.containerTarget.querySelectorAll(".stack-card")))) return false
     this.snapshotToHistory()
     this.trail        = []
     this.currentIndex = -1
     this.containerTarget.innerHTML = ""
-    await this.appendCard(uuid)
-    this.trail        = [[uuid]]
+    for (const k of karten) await this.appendCard(k)
+    this.trail        = [karten]
     this.currentIndex = 0
     this._rekeyHistory()   // neues erstes Blade -> ggf. neuer Verlaufs-Bucket
     this.restickify()
     this.applyHighlighting()
     this.refreshTrailControls()
     this.syncUrl({ pushHistory: true })
+    return true
+  }
+
+  // #2367 (Hans): Umschalt-Menü → „In neuem Stack öffnen". Der jetzige
+  // Stack geht in den Verlauf (replaceStack), der neue beginnt mit dem Ziel —
+  // oder, ist das Ziel eine Liste mit gemerktem Stapel, mit diesem („bitte
+  // den gemerkten Stack aufrufen, nicht neu bauen").
+  async neuerStack(stackId) {
+    const liste = einstiegsliste([ stackId ])
+    return this.replaceStack(neuerStackKarten(stackId, liste ? this._gemerkterStand(liste) : null))
   }
 
   // Stellt einen kompletten Trail wieder her (vom History-Drawer).

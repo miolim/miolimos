@@ -23,7 +23,11 @@
 // normale Klick bedeutet, ohne dass es irgendwo erklärt werden müsste.
 //
 // Die Öffnungsarten selbst sind unverändert — nur ihre Reihenfolge.
-export const OEFFNUNGSARTEN = ["ende", "rechts", "links", "ersetzen"]
+//
+// #2367 (Hans): „Den Menüeintrag bitte ans Ende des Menüs stellen." — „neu"
+// steht deshalb UNTER dem schlichten Klick, durch eine Linie abgesetzt: Es
+// ist kein Ort im Stapel, sondern ein anderer Stapel.
+export const OEFFNUNGSARTEN = ["ende", "rechts", "links", "ersetzen", "neu"]
 
 // Trägt der Klick überhaupt einen Modifier? Davon hängt nur ab, ob eine
 // Seitenleisten-Zeile ihrem Link folgt (blade-link, `nurModifier`) — NICHT,
@@ -55,7 +59,7 @@ export function grundart(event, { mobil = false } = {}) {
   return mobil ? "rechts" : "ersetzen"
 }
 
-// Liefert die gewählte Öffnungsart: "ersetzen" | "links" | "rechts" | "ende",
+// Liefert die gewählte Öffnungsart: "ersetzen" | "links" | "rechts" | "ende" | "neu",
 // "browser" (der Klick gehört dem Browser) oder null (Menü abgebrochen).
 // `mobil` reicht der AUFRUFER durch — diese Datei bleibt ohne Importe, weil
 // der node-Test sie direkt lädt und ein Importmap-Name („lib/…") dort nicht
@@ -95,7 +99,8 @@ export function zeigeOeffnenMenue(event) {
       const b = document.createElement("button")
       b.type = "button"
       b.dataset.openArt = art
-      b.className = "w-full text-left block px-3 py-1.5 bg-transparent border-0 cursor-pointer hover:bg-slate-50"
+      b.className = "w-full text-left block px-3 py-1.5 bg-transparent border-0 cursor-pointer hover:bg-slate-50" +
+                    (art === "neu" ? " border-t border-slate-200 mt-1 pt-2" : "")
       b.textContent = window.t(`blade_open_menu.${art}`)
       b.addEventListener("click", (e) => {
         e.preventDefault()

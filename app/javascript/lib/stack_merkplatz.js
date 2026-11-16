@@ -123,3 +123,17 @@ export function adresseMitStapel(href, liste, lies) {
   url.searchParams.set("stack", stand)
   return `${url.pathname}${url.search}${url.hash}`
 }
+
+// #2367 (Hans): „In neuem Stack öffnen" — und „bitte den gemerkten Stack
+// aufrufen, nicht neu bauen". Die Cards des neuen Stacks: Ist das Ziel eine
+// Liste mit gemerktem Stapel, dieser Stapel; sonst nur das Ziel selbst.
+// Nennt der Klick einen Reiter, gilt er (dieselbe Regel wie beim
+// Wiederherstellen, #1927: die Adresse gibt den Reiter vor).
+export function neuerStackKarten(ziel, gemerkt) {
+  const id = String(ziel || "")
+  if (!id) return []
+  if (!einstiegsliste([ id ]) || !passtZurListe(gemerkt, id)) return [ id ]
+  const karten = String(gemerkt).split(",").map(s => s.trim()).filter(Boolean)
+  if (nenntReiter(id)) karten[0] = id
+  return karten
+}

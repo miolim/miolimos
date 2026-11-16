@@ -26,8 +26,8 @@ test("Cmd/Strg gehoert dem Browser", () => {
                "auch mit Umschalt: erst der Browser")
 })
 
-test("das Menue bietet genau die vier Oeffnungsarten", () => {
-  assert.deepEqual(OEFFNUNGSARTEN, ["ende", "rechts", "links", "ersetzen"])
+test("das Menue bietet genau die fuenf Oeffnungsarten (#2367: neu ganz unten)", () => {
+  assert.deepEqual(OEFFNUNGSARTEN, ["ende", "rechts", "links", "ersetzen", "neu"])
 })
 
 // #2054 (Hans): „Im Moment lassen sich mehrere Cards nicht mobil im Stack

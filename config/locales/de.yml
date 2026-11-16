@@ -1920,6 +1920,8 @@ de:
       rechts:   "Rechts dieser Karte öffnen"
       links:    "Links dieser Karte öffnen"
       ersetzen: "Alles rechts dieser Karte ersetzen (normaler Mausklick)"
+      # #2367: ganz unten, abgesetzt — kein Ort im Stapel, sondern ein neuer.
+      neu:      "In neuem Stack öffnen"
     shortcut_help:
       title: "Tastatur- und Maus-Shortcuts"
       group_general: "Allgemein"

@@ -64,13 +64,13 @@ class CardOeffnenModifierTest < ApplicationSystemTestCase
     assert_equal ["list:tasks", "task:#{@tasks[1].id}"], uuids
   end
 
-  test "Umschalt zeigt das Menü mit allen vier Öffnungsarten" do
+  test "Umschalt zeigt das Menü mit allen fünf Öffnungsarten" do
     liste_oeffnen
     zeile_klicken(@tasks[0], modifier: [:shift])
 
     assert_selector "#blade_open_menu", wait: 5
     beschriftungen = all("#blade_open_menu button").map(&:text)
-    assert_equal %w[ende rechts links ersetzen].map { |a| I18n.t("js.blade_open_menu.#{a}") },
+    assert_equal %w[ende rechts links ersetzen neu].map { |a| I18n.t("js.blade_open_menu.#{a}") },   # #2367: neu ganz unten
                  beschriftungen
     assert page.has_no_css?(".stack-card[data-uuid='task:#{@tasks[0].id}']", wait: 2),
            "erst die Wahl öffnet die Karte"

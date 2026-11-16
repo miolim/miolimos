@@ -89,6 +89,10 @@ class StickyStapel2325Test < ApplicationSystemTestCase
     stelle = "#{card} #reply_#{@nf.uuid} [data-stelle-faden='cccc0003']"
     find("#{stelle} [data-sticky-stapel='nebenfaden'] button[data-action*='disclosure#toggle']").click
     within(stelle) { assert_text "Ganz innen", wait: 10 }
+    # Erst wenn der ganze Inhalt da ist, ist die Card lang genug — sonst kappt
+    # der Browser das Scrollen, und Ebene 2 klebt noch nicht (dieselbe Falle
+    # wie oben beim Nebenfaden; flatterte unter Last und allein 3 von 5).
+    assert_selector "#{card} #reply_#{@tief.uuid} .markdown-body", text: "Absatz 60", wait: 10
     kopf_tief = "#{card} #reply_#{@tief.uuid} > [data-sticky-stapel='antwort']"
     scrolle_zu("#{card} #reply_#{@tief.uuid}", 400)
     assert_selector "#{kopf_b}[data-stapel-weg]", visible: :all, wait: 5

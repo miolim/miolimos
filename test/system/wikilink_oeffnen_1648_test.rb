@@ -46,7 +46,7 @@ class WikilinkOeffnen1648Test < ApplicationSystemTestCase
 
     assert_selector "#blade_open_menu", wait: 5
     beschriftungen = all("#blade_open_menu button").map(&:text)
-    assert_equal %w[ende rechts links ersetzen].map { |a| I18n.t("js.blade_open_menu.#{a}") },
+    assert_equal %w[ende rechts links ersetzen neu].map { |a| I18n.t("js.blade_open_menu.#{a}") },   # #2367: neu ganz unten
                  beschriftungen
   end
 

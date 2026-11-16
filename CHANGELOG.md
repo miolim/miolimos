@@ -17,6 +17,9 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- The Shift+click open menu has a last entry "Open in new stack": the
+  current stack goes to the history and a new one starts with the target, or
+  with the remembered stack if the target is a list that has one (#2367).
 - "Recently opened" sidebar lists can show stacks: the first card's icon and
   title, the number of further cards, all titles as tooltip; one row per
   first card (newest variant), across tabs and devices. A click restores the

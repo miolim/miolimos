@@ -1747,6 +1747,7 @@ en:
       task:      "Tasks"
       knowledge: "Knowledge items"
       source:    "Sources"
+      stack:     "Stacks"   # #2368
     topbar_layout_title: "Top bar"
     topbar_layout_help:  "Which icons appear in which zone of the top bar and in what order. Drag between the columns to move, and reorder within a column. “Hidden” is not shown at all. Search, name, and logout always stay visible."
     topbar_layout_left:  "Left (after search)"

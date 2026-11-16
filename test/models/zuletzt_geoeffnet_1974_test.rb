@@ -64,7 +64,7 @@ class ZuletztGeoeffnet1974Test < ActiveSupport::TestCase
   end
 
   test "#1974: nur Arten mit Stempel-Daten stehen im Verzeichnis" do
-    assert_equal %w[topic task knowledge source], ZuletztGeoeffnet.schluessel
+    assert_equal %w[topic task knowledge source stack], ZuletztGeoeffnet.schluessel
     ZuletztGeoeffnet.schluessel.each do |art|
       beschreibung = ZuletztGeoeffnet[art]
       assert beschreibung.label_key.present?, "#{art} ohne Beschriftung"

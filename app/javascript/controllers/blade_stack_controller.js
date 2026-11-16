@@ -448,6 +448,7 @@ class BladeStackController extends Controller {
     // Trail aus dem Verlauf. Sowohl `turbo:before-visit` (Turbo-
     // Navigation) als auch `beforeunload` (Hard-Reload, Tab-close)
     // abdecken; snapshotToHistory ist via finalOf-Dedup idempotent.
+    this._seitenPfad = window.location.pathname   // #2368, siehe snapshotToHistory
     this.snapshotOnLeave = () => this.snapshotToHistory()
     document.addEventListener("turbo:before-visit", this.snapshotOnLeave)
     window.addEventListener("beforeunload", this.snapshotOnLeave)
@@ -946,7 +947,7 @@ class BladeStackController extends Controller {
       const entries  = await StackSnapshotSync.fetchBucket(DASHBOARD_HISTORY_KEY)
       const snapshot = dashboardAnhangSnapshot(entries, uuid)
       let gespeichert = snapshot === null
-      if (snapshot) gespeichert = !!(await StackSnapshotSync.pushSnapshot(DASHBOARD_HISTORY_KEY, snapshot))
+      if (snapshot) gespeichert = !!(await StackSnapshotSync.pushSnapshot(DASHBOARD_HISTORY_KEY, snapshot, "/dashboard"))
       this._merkeDashboardLokal(uuid)
       if (!gespeichert) { this._flashToast(window.t("js.blade_stack.append_dashboard_failed")); return }
     }

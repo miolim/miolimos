@@ -1768,6 +1768,7 @@ de:
       task:      "Aufgaben"
       knowledge: "Wissenseinträge"
       source:    "Quellen"
+      stack:     "Stacks"   # #2368
     topbar_layout_title: "Kopfleiste"
     topbar_layout_help:  "Welche Icons in welcher Zone der Kopfleiste erscheinen und in welcher Reihenfolge. Per Ziehen zwischen den Spalten verschieben und innerhalb sortieren. „Ausgeblendet“ erscheint gar nicht. Suche, Name und Abmelden bleiben immer sichtbar."
     topbar_layout_left:  "Links (nach der Suche)"

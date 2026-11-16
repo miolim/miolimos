@@ -44,6 +44,16 @@ test("pushSnapshot posts trail and stores serverId on the entry", async () => {
   assert.deepEqual(body.trail, [["u1"], ["u1", "u2"]])
 })
 
+// #2368: Die Seite reist mit, damit die Seitenleiste den Stack dort
+// wiederherstellt. Ohne Angabe fehlt das Feld (Server behält die alte Seite).
+test("#2368: pushSnapshot schickt die Seite nur, wenn sie angegeben ist", async () => {
+  stubFetch(() => okJson({ id: 7 }))
+  await StackSnapshotSync.pushSnapshot("k", { trail: [["u1"]], current: 0 }, "/tasks")
+  await StackSnapshotSync.pushSnapshot("k", { trail: [["u1"]], current: 0 })
+  assert.equal(JSON.parse(calls[0].body).pfad, "/tasks")
+  assert.equal("pfad" in JSON.parse(calls[1].body), false)
+})
+
 test("setPinned and remove are no-ops without serverId", async () => {
   stubFetch(() => okJson({}))
   await StackSnapshotSync.setPinned(null, true)

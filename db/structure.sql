@@ -2136,7 +2136,8 @@ CREATE TABLE public.stack_snapshots (
     pinned boolean DEFAULT false NOT NULL,
     saved_at timestamp(6) without time zone NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    pfad character varying
 );
 
 
@@ -5323,6 +5324,13 @@ CREATE INDEX index_stack_snapshots_on_actor_id_and_history_key_and_saved_at ON p
 
 
 --
+-- Name: index_stack_snapshots_on_actor_id_and_saved_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_stack_snapshots_on_actor_id_and_saved_at ON public.stack_snapshots USING btree (actor_id, saved_at);
+
+
+--
 -- Name: index_stack_snapshots_uniqueness; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6630,6 +6638,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261116170000'),
 ('20261109180000'),
 ('20261109160000'),
 ('20261023093000'),

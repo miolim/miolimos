@@ -1,0 +1,20 @@
+<%# #2368 (Hans): Zeile einer Zuletzt-geöffnet-Liste für Stacks — Symbol und
+    Titel der ersten Card, dahinter die Zahl der weiteren Cards. Der Tooltip
+    nennt alle Cards. Ein Klick stellt den ganzen Stack auf seiner Seite
+    wieder her (gewöhnlicher Seitenaufruf mit ?stack=, kein Anhängen).
+
+    Locals: eintrag (StackZuletzt::Eintrag), art (ZuletztGeoeffnet::Art). %>
+<div class="flex items-center group-data-[collapsed=true]/sidebar:!pl-0" data-zuletzt-stack>
+  <%= ui_link :eintrag_in_leiste_oeffnen, eintrag.pfad,
+        title: eintrag.alle_titel.join(" › "),
+        data: { action: "click->sidebar#hoverCollapse click->mobile-nav#close" },
+        class: "flex-1 min-w-0 flex items-center gap-2 px-2 py-1 min-h-7 rounded hover:bg-slate-700" do %>
+    <span class="w-5 flex items-center justify-center shrink-0 text-slate-400">
+      <%= icon eintrag.icon, size: "w-4 h-4" %>
+    </span>
+    <span class="truncate flex-1 min-w-0 group-data-[collapsed=true]/sidebar:md:hidden"><%= eintrag.titel %></span>
+    <% if eintrag.weitere.positive? %>
+      <span class="shrink-0 text-xs text-slate-500 group-data-[collapsed=true]/sidebar:md:hidden">+<%= eintrag.weitere %></span>
+    <% end %>
+  <% end %>
+</div>

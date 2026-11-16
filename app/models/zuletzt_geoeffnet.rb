@@ -45,6 +45,13 @@ class ZuletztGeoeffnet
       label_key: "preferences.recent_arten.source", icon: "quote",
       zeile: "shared/sidebar_recent_row",
       holen: ->(actor, anzahl) { zuletzt(actor, Source, "Source", anzahl) }
+    },
+    # #2368: Stacks haben keinen Ansichts-Stempel, sondern kommen aus dem
+    # Stack-Verlauf des Servers (StackZuletzt). Die Zeile zeigt die erste Card.
+    "stack" => {
+      label_key: "preferences.recent_arten.stack", icon: "layers",
+      zeile: "shared/sidebar_recent_stack_row",
+      holen: ->(actor, anzahl) { StackZuletzt.fuer(actor, anzahl) }
     }
   }.freeze
 

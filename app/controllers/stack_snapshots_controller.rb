@@ -17,7 +17,8 @@ class StackSnapshotsController < ApplicationController
       history_key: params[:key].to_s,
       trail: Array(params[:trail]).map { |s| Array(s) },
       current: params[:current],
-      pinned: params.key?(:pinned) ? ActiveModel::Type::Boolean.new.cast(params[:pinned]) : nil
+      pinned: params.key?(:pinned) ? ActiveModel::Type::Boolean.new.cast(params[:pinned]) : nil,
+      pfad: StackSnapshot.pfad_bereinigt(params[:pfad])
     )
     render json: snap.as_client_json, status: :created
   rescue ArgumentError

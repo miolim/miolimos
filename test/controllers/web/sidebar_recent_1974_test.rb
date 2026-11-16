@@ -102,4 +102,23 @@ class SidebarRecent1974Test < ActionDispatch::IntegrationTest
     @hans.reload
     assert_empty @hans.pref_sidebar_recent_lists
   end
+
+  # #2368 (Hans): „Zuletzt geöffnet" für Stacks — erste Card mit Symbol,
+  # Zahl der weiteren Cards, Klick stellt den Stack auf seiner Seite her.
+  test "#2368: die Leiste zeigt zuletzt geoeffnete Stacks mit erster Card" do
+    zweite = Task.create!(title: "Zweite Card im Stack", creator: @hans, status: :open)
+    StackSnapshot.create!(actor: @hans, history_key: "tasks.stack.history", dedup_key: "x",
+                          trail: [ [ "task:#{@task.id}", "task:#{zweite.id}" ] ], current: 0,
+                          saved_at: 5.minutes.ago, pfad: "/tasks")
+    liste_anlegen(art: "stack", anzahl: 5)
+    get "/dashboard"
+    assert_response :success
+    zeile = css_select("[data-zuletzt-stack] a").first
+    assert zeile, "Stack-Zeile fehlt"
+    assert_equal "/tasks?stack=#{CGI.escape("task:#{@task.id},task:#{zweite.id}")}", zeile["href"]
+    assert_includes zeile.text, @task.title
+    assert_includes zeile.text, "+1"
+    assert_equal "#{@task.title} › #{zweite.title}", zeile["title"]
+    assert_nil zeile["data-controller"], "kein blade-link: der Klick ersetzt den Stack, statt anzuhaengen"
+  end
 end

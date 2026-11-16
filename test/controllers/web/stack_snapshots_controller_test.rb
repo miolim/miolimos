@@ -85,4 +85,17 @@ class StackSnapshotsControllerTest < ActionDispatch::IntegrationTest
     post "/stack_snapshots", params: { key: @key, trail: [], current: 0 }, as: :json
     assert_response :unprocessable_entity
   end
+
+  # #2368: Die Seite, auf der der Stack lag — nur eigene, relative Pfade.
+  test "#2368: create merkt die Seite; fremde Adressen fallen weg; Pin ohne Seite behaelt sie" do
+    post "/stack_snapshots", params: { key: @key, trail: [["u1", "u2"]], current: 0, pfad: "/tasks" }, as: :json
+    snap = StackSnapshot.find(JSON.parse(@response.body)["id"])
+    assert_equal "/tasks", snap.pfad
+
+    post "/stack_snapshots", params: { key: @key, trail: [["u1", "u2"]], current: 0, pinned: true }, as: :json
+    assert_equal "/tasks", snap.reload.pfad, "ein Pin aus dem Drawer schickt keine Seite"
+
+    post "/stack_snapshots", params: { key: @key, trail: [["u3"]], current: 0, pfad: "//boese.example/x" }, as: :json
+    assert_nil StackSnapshot.find(JSON.parse(@response.body)["id"]).pfad
+  end
 end

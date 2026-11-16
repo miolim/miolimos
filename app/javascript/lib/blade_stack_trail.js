@@ -158,7 +158,9 @@ export const BladeStackTrailMixin = {
     const entry = this.history?.snapshot({ trail: this.trail, current: this.currentIndex })
     // #816: Snapshot zum Server spiegeln (fire-and-forget; offline egal —
     // beim nächsten Drawer-Öffnen gewinnt ohnehin die Server-Liste).
-    if (entry) StackSnapshotSync.pushSnapshot(this._effectiveHistoryKey(), entry)
+    // #2368: die Seite aus connect(), nicht window.location — beim
+    // disconnect nach einem Turbo-Besuch steht dort schon die NEUE Seite.
+    if (entry) StackSnapshotSync.pushSnapshot(this._effectiveHistoryKey(), entry, this._seitenPfad || window.location.pathname)
   },
 
   // popstate (Browser-Back/Forward zwischen großen Stack-Wechseln):

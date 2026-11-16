@@ -17,6 +17,11 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- "Recently opened" sidebar lists can show stacks: the first card's icon and
+  title, the number of further cards, all titles as tooltip; one row per
+  first card (newest variant), across tabs and devices. A click restores the
+  whole stack on the page where it was. Stack snapshots now remember that
+  page (#2368).
 - The context menu of an existing highlight (in a task description or a
   reply) has a side-thread icon that opens a thread at that highlight below
   its paragraph (#2354).

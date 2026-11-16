@@ -16,28 +16,12 @@ class StackController < ApplicationController
     items = StackHistoryResolver.resolve(ids).map do |it|
       # Server-gerendertes Lucide-SVG pro Eintrag (statt Emoji im Drawer) —
       # Single Source of Truth ueber den icon-Helper.
-      it.merge(icon_svg: view_context.icon(ICON_FOR[it[:item_type]] || "file_text", size: "w-4 h-4"))
+      it.merge(icon_svg: view_context.icon(StackHistoryResolver.icon_for(it[:item_type]), size: "w-4 h-4"))
     end
     render json: { items: items }
   end
 
   private
-
-  # item_type (StackHistoryResolver#kind_for) -> Lucide-Icon-Name
-  # (app/views/shared/icons/*). Fallback: file_text.
-  ICON_FOR = {
-    "task"          => "tasks",
-    "topic"         => "folder", "topic_list" => "folder",
-    "topic_render"  => "folder", "topic_refs" => "folder",
-    "list"          => "folder", "tag_list"   => "tag",
-    "source"        => "quote",
-    "awaiting"      => "clock",
-    "communication" => "communications", "comment" => "communications",
-    "reply"         => "communications",
-    "person"        => "user", "organization" => "building",
-    "ki_refs"       => "bookmark",
-    "missing"       => "trash"
-  }.freeze
 
   def controller_resource_type
     "Task"  # reiner Lese-Lookup; Cap am Task (wie tags#).

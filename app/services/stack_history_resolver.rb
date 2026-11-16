@@ -19,6 +19,26 @@ class StackHistoryResolver
     "topics"         => "Themen",
   }.freeze
 
+  # #2368: hierher aus StackController, damit Drawer und Seitenleiste
+  # (ZuletztGeoeffnet, Art stack) dieselbe Tabelle nutzen.
+  # item_type (StackHistoryResolver#kind_for) -> Lucide-Icon-Name
+  # (app/views/shared/icons/*). Fallback: file_text.
+  ICON_FOR = {
+    "task"          => "tasks",
+    "topic"         => "folder", "topic_list" => "folder",
+    "topic_render"  => "folder", "topic_refs" => "folder",
+    "list"          => "folder", "tag_list"   => "tag",
+    "source"        => "quote",
+    "awaiting"      => "clock",
+    "communication" => "communications", "comment" => "communications",
+    "reply"         => "communications",
+    "person"        => "user", "organization" => "building",
+    "ki_refs"       => "bookmark",
+    "missing"       => "trash"
+  }.freeze
+
+  def self.icon_for(item_type) = ICON_FOR[item_type.to_s] || "file_text"
+
   # ids -> [{uuid:<id>, title:, item_type:}] (Shape wie stack_history_controller erwartet).
   def self.resolve(ids)
     ids = Array(ids).map(&:to_s).reject(&:blank?)

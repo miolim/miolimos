@@ -28,10 +28,14 @@ export const StackSnapshotSync = {
   // Drawer den aktuellen Stack direkt als gepinnten Snapshot anlegen
   // (Server dedupt ueber die End-Komposition und promotet vorhandene
   // Recent-Eintraege zu pinned).
-  async pushSnapshot(key, entry) {
+  // #2368: `pfad` = die Seite, auf der der Stack liegt. Die Seitenleiste
+  // („Zuletzt geöffnet" → Stacks) stellt ihn dort wieder her. Ohne Angabe
+  // lässt der Server die gemerkte Seite stehen.
+  async pushSnapshot(key, entry, pfad = null) {
     try {
       const body = { key, trail: entry.trail, current: entry.current }
       if (entry.pinned != null) body.pinned = entry.pinned
+      if (pfad) body.pfad = pfad
       const res = await fetch("/stack_snapshots", {
         method: "POST", headers: HEADERS, credentials: "same-origin",
         body: JSON.stringify(body)

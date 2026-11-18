@@ -45,7 +45,12 @@
               class: "shrink-0 p-0.5 rounded text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer" %>
         <div data-popover-target="content"
              class="hidden absolute top-full right-0 z-30 mt-1 w-56 bg-white border border-slate-200 rounded shadow-xl p-2">
-          <%= form_with url: topics_path, method: :post, local: true, class: "space-y-1.5" do |f| %>
+          <%= form_with url: topics_path, method: :post, local: true,
+                data: { turbo_frame: "_top" }, class: "space-y-1.5" do |f| %>
+            <%# #2406: Das Formular steht im Frame topics_list_frame; ohne _top
+                suchte Turbo diesen Frame in der Themenseite → „Content missing“.
+                Das neue Thema kommt als Card an den aktuellen Stack. %>
+            <%= hidden_field_tag :stay_in_stack, "1" %>
             <%= text_field_tag "topic[name]", nil, placeholder: t("topics.name_placeholder"),
                   required: true, autofocus: true,
                   class: "w-full text-xs px-2 py-1 rounded border border-slate-300 focus:outline-none focus:border-emerald-400" %>

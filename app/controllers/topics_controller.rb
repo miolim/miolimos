@@ -1,6 +1,7 @@
 class TopicsController < ApplicationController
   include TopicListLoading
   include KnowledgeStackHelpers
+  include StackRedirects
 
   before_action :set_topic, only: [:show, :edit, :update, :destroy, :instantiate,
                                    :reorder_tasks, :set_next_step, :clear_next_step,
@@ -163,7 +164,8 @@ class TopicsController < ApplicationController
   def create
     @topic = Topic.new(topic_params.merge(creator: current_actor))
     if @topic.save
-      redirect_to topic_path(@topic), notice: "Thema angelegt"
+      # #2406: aus der Themen-Liste im Stack bleiben, neues Thema als Card anhängen.
+      redirect_to (stay_in_stack_redirect_to("list:topic:#{@topic.slug}") || topic_path(@topic)), notice: "Thema angelegt"
     else
       render :new, status: :unprocessable_entity
     end

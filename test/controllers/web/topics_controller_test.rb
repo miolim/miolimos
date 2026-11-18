@@ -54,6 +54,27 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @hans.id, Topic.order(:id).last.creator_id
   end
 
+  # #2406: Anlegen aus der Themen-Liste (Frame topics_list_frame) ergab
+  # „Content missing“ — die Themenseite hat diesen Frame nicht. Das Formular
+  # zielt jetzt auf _top und hängt das neue Thema an den Referer-Stack.
+  test "POST /topics aus der Themen-Liste hängt das Thema an den Stack" do
+    post "/topics", params: { topic: { name: "Gedankenpalast 2406" }, stay_in_stack: "1" },
+                    headers: { "Referer" => "http://www.example.com/topics?stack=list:topics" }
+    slug = Topic.order(:id).last.slug
+    assert_redirected_to "/topics?stack=#{ERB::Util.url_encode("list:topics,list:topic:#{slug}")}"
+    follow_redirect!
+    assert_response :success
+    assert_match %r{data-uuid="list:topic:#{slug}"}, @response.body
+  end
+
+  test "Themen-Liste: Anlege-Formular verlässt den Listen-Frame" do
+    get "/topics/list_card"
+    assert_response :success
+    form = @response.body[%r{<form[^>]*action="/topics"[^>]*>}]
+    assert form, "Anlege-Formular fehlt"
+    assert_includes form, 'data-turbo-frame="_top"'
+  end
+
   test "POST /topics/:slug/instantiate on template" do
     template = create_topic(name: "Tmpl", template: true)
     Task.create!(title: "Aus Vorlage", creator: @hans).tap do |t|

@@ -57,6 +57,8 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Creating a topic from the topics list no longer fails with "Content missing";
+  the new topic opens as a card in the current stack (#2406).
 - Sticky rows in task cards stack by their real height: a multi-line task
   title no longer covers the replies header, and no text shows through gaps
   between sticky rows (#2325).

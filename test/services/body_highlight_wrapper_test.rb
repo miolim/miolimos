@@ -423,4 +423,43 @@ class BodyHighlightWrapperTest < ActiveSupport::TestCase
       assert_match(/==gelb\|drei==/, body_of(item))
     end
   end
+
+  # #2440 (Hans): Ein Absatz mit Zitat oder Link liess sich nicht im Ganzen
+  # markieren — die Auswahl enthält die ANZEIGE („(Studie, 2026)"), die
+  # Quelle die Syntax (`[@slug]`).
+  test "#2440: Auswahl über ein Zitat hinweg findet die Quell-Span" do
+    with_isolated_miolimos_base do
+      Source.create!(slug: "studie-2026", title: "Studie", csl_type: "report",
+                     issued_date: Date.new(2026, 1, 1), creator: @hans)
+      item = create_note("Vorher.\n\nNur die Abweichungen zählen [@studie-2026].\n")
+      angezeigt = "Nur die Abweichungen zählen (2026)."
+      BodyHighlightWrapper.call(item: item, actor: @hans, anchor: "block-2",
+                                color: "gelb", selected_text: angezeigt)
+      assert_match(/==gelb\|Nur die Abweichungen zählen \[@studie-2026\]\.==\^\h{8}/, body_of(item))
+
+      html = KnowledgeMarkdown.new(body_of(item), item: item).render
+      mark = Nokogiri::HTML.fragment(html).at_css("mark")
+      assert mark, "Highlight wird gerendert"
+      assert mark.at_css("a.source-cite"), "das Zitat bleibt im Highlight ein Zitat"
+    end
+  end
+
+  test "#2440: Wikilink mit Alias und Markdown-Link in der Auswahl" do
+    with_isolated_miolimos_base do
+      item = create_note("Siehe [[Irgendein Ziel|dort]] und [die **Doku**](https://example.org/d) heute.\n")
+      BodyHighlightWrapper.call(item: item, actor: @hans, anchor: "block-1",
+                                color: "blau", selected_text: "Siehe dort und die Doku heute.")
+      assert_includes body_of(item),
+                      "==blau|Siehe [[Irgendein Ziel|dort]] und [die **Doku**](https://example.org/d) heute.==^"
+    end
+  end
+
+  test "#2440: endet die Auswahl mitten in der Link-Anzeige, kommt der ganze Link mit" do
+    with_isolated_miolimos_base do
+      item = create_note("Text vor [[Langer Titel]] und danach.\n")
+      BodyHighlightWrapper.call(item: item, actor: @hans, anchor: "block-1",
+                                color: "gelb", selected_text: "vor Langer")
+      assert_includes body_of(item), "Text ==gelb|vor [[Langer Titel]]==^"
+    end
+  end
 end

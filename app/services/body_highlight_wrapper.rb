@@ -321,19 +321,40 @@ class BodyHighlightWrapper
   # Die Span wird so erweitert, dass alle enthaltenen Marker ihren Partner
   # mit drin haben (sonst entstuende ungueltiges Markdown). nil, wenn nicht
   # gefunden oder nicht balancierbar.
+  #
+  # #2440 (Hans): Links sind ATOME. Ein Zitat `[@slug]` steht im Browser als
+  # „(Everlast AI, 2026)", ein Wikilink `[[Ziel|Alias]]` als „Alias", ein
+  # Markdown-Link `[Text](url)` als „Text". Die Auswahl enthält die Anzeige,
+  # die Quelle die Syntax — ein Absatz mit Link liess sich deshalb nicht im
+  # Ganzen markieren. In der Plain-Sicht steht jetzt je Atom sein angezeigter
+  # Text; jedes seiner Zeichen zeigt auf das GANZE Atom, sodass eine Auswahl,
+  # die nur einen Teil der Anzeige trifft, das Atom vollständig einschliesst
+  # (ein halber Link wäre kaputtes Markdown).
   def markup_tolerant_span(text, needle)
     return nil if needle.empty?
-    markers = scan_markers(text)
+    atoms   = scan_atoms(text)
+    in_atom = ->(pos) { atoms.any? { |a| pos >= a[:start] && pos < a[:start] + a[:len] } }
+    markers = scan_markers(text).reject { |m| in_atom.(m[:start]) }
     ranges  = markers.map { |m| (m[:start]...(m[:start] + m[:len])) }
+    atom_at = atoms.index_by { |a| a[:start] }
 
     plain = +""
-    map   = []
+    map   = []   # Quell-Anfang je Plain-Zeichen
+    map_e = []   # Quell-Ende (exklusiv) je Plain-Zeichen
     i = 0
     while i < text.length
-      if (r = ranges.find { |rng| rng.cover?(i) })
+      if (a = atom_at[i])
+        atom_display(a[:src]).each_char do |c|
+          plain << c
+          map   << a[:start]
+          map_e << a[:start] + a[:len]
+        end
+        i = a[:start] + a[:len]
+      elsif (r = ranges.find { |rng| rng.cover?(i) })
         i = r.end                       # ganzen Marker ueberspringen
       else
-        map << i
+        map   << i
+        map_e << i + 1
         plain << text[i]
         i += 1
       end
@@ -352,7 +373,7 @@ class BodyHighlightWrapper
     matched_len = m.end(0) - m.begin(0)
     return nil if matched_len.zero?
     s = map[pos]
-    f = map[pos + matched_len - 1] + 1   # exklusiv
+    f = map_e[pos + matched_len - 1]     # exklusiv
 
     partners = pair_markers(markers)
     50.times do
@@ -368,6 +389,47 @@ class BodyHighlightWrapper
       f = [f, p[:start] + p[:len]].max
     end
     [s, f - s]
+  end
+
+  # #2440: Inline-Stücke, deren Anzeige anders aussieht als ihre Syntax.
+  # Reihenfolge = Vorrang bei Überlappung (Aufgaben- und Anker-Verweise vor
+  # dem allgemeinen Wikilink, wie im Renderer).
+  MD_LINK_RE = /(?<!!)\[([^\[\]\n]+)\]\(([^()\s]+)(?:\s+"[^"\n]*")?\)/
+  ATOM_RES = [
+    KnowledgeMarkdown::Citations::CITE_RE,
+    KnowledgeMarkdown::Wikilinks::TASK_REF_RE,
+    KnowledgeMarkdown::Wikilinks::ANCHOR_ONLY_RE,
+    KnowledgeMarkdown::Wikilinks::WIKILINK_RE,
+    MD_LINK_RE
+  ].freeze
+
+  def scan_atoms(text)
+    atoms = []
+    ATOM_RES.each do |re|
+      text.to_enum(:scan, re).each do
+        md = Regexp.last_match
+        s, e = md.begin(0), md.end(0)
+        next if atoms.any? { |a| s < a[:start] + a[:len] && a[:start] < e }
+        atoms << { start: s, len: e - s, src: md[0] }
+      end
+    end
+    atoms.sort_by { |a| a[:start] }
+  end
+
+  # Der angezeigte Text eines Atoms — vom echten Renderer erzeugt statt
+  # nachgebaut, damit Zitatformat (#512), Alias, Aufgabentitel usw. nicht an
+  # einer zweiten Stelle gepflegt werden müssen. Fällt das Rendern aus, bleibt
+  # die Syntax stehen (dann trifft eben nur eine Auswahl wie vor #2440).
+  def atom_display(src)
+    @atom_display ||= {}
+    @atom_display[src] ||= begin
+      ki   = @item.is_a?(KnowledgeItem) ? @item : nil
+      html = KnowledgeMarkdown.new(src, item: ki).render
+      Nokogiri::HTML.fragment(html).text.gsub(/\s+/, " ").strip.presence || src
+    rescue StandardError => e
+      Rails.logger.warn("BodyHighlightWrapper#atom_display: #{e.class}: #{e.message}")
+      src
+    end
   end
 
   # Scannt die echten Inline-Formatierungs-Marker (kein Inhalt). Beachtet:

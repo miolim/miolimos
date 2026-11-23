@@ -62,6 +62,10 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Highlighting a selection that contains a citation, wikilink or Markdown
+  link no longer fails with "selection not found in block": the selected
+  text is matched against what the link displays, and a selection that ends
+  inside a link takes the whole link into the highlight (#2440).
 - Creating a topic from the topics list no longer fails with "Content missing";
   the new topic opens as a card in the current stack (#2406).
 - Sticky rows in task cards stack by their real height: a multi-line task

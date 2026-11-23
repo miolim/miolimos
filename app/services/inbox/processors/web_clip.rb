@@ -118,7 +118,11 @@ module Inbox
         # ein Bild, kam „invalid byte sequence in UTF-8" aus der Textsuche —
         # eine Fehlermeldung, die nichts sagt. Jetzt sagt sie, was los ist.
         art = antwort.content_type.to_s.split(";").first.to_s.strip
-        if art.present? && !art.start_with?("text/", "application/xhtml")
+        if art == "application/pdf"
+          # #2437: Den passenden Weg gibt es — sagen, welcher es ist.
+          raise "Die Adresse liefert ein PDF, keine Webseite — ein Web-Clip braucht HTML. " \
+                "Für PDFs im Menü #{Inbox::Processors::PdfBibImport.label.inspect} wählen."
+        elsif art.present? && !art.start_with?("text/", "application/xhtml")
           raise "Die Adresse liefert #{art}, keine Webseite — ein Web-Clip braucht HTML."
         end
         # Ein Server darf trotz text/html kaputte Bytes schicken; `scrub` wirft

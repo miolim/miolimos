@@ -13,9 +13,30 @@ module Inbox
       def self.label       = "PDF → Source + KI (Citavi)"
       def self.description = "Extrahiert bibliografische Daten (DOI, ISBN, /Info, AI, Filename) und legt Source + PDF-KI an."
 
+      # #2437 (Hans): „Wie kann ich ein PDF per Link importieren?" — gar nicht,
+      # bis hierher: Ein Link wurde ein Web-Clip, und der lehnte PDFs ab (#1727).
+      # Jetzt nimmt dieser Weg auch einen Link auf ein PDF: process! holt die
+      # Datei, legt sie wie einen Upload ab und macht aus dem Eintrag einen
+      # pdf_upload. Ab da ist alles derselbe Weg wie beim hochgeladenen PDF —
+      # auch ein zweiter Versuch nach einem Fehler lädt nicht noch einmal.
       def self.applies?(item)
-        item.source_kind == "pdf_upload"
+        item.source_kind == "pdf_upload" ||
+          (item.source_kind == "web_url" && pdf_url?(item.source_url))
       end
+
+      # Erkannt an der Endung im PFAD, ohne Netzaufruf — dieselbe Abwägung wie
+      # AudioTranscribe.audio_url? (die Vorschlagsliste läuft je Zeile). Ein
+      # PDF hinter einer Adresse ohne .pdf lässt sich im Menü von Hand wählen;
+      # process! prüft dann am Inhalt, ob wirklich ein PDF kam.
+      def self.pdf_url?(url)
+        URI.parse(url.to_s.strip).path.to_s.downcase.end_with?(".pdf")
+      rescue URI::InvalidURIError
+        false
+      end
+
+      # Behördenbeschlüsse und Studien sind oft größer als die 10 MB, die
+      # SafeHttp für Webseiten erlaubt.
+      PDF_MAX_BYTES = 50 * 1024 * 1024
 
       # `pdftotext` als Klassenmethode, damit Tests es bequem stubben
       # können (gleiche Pattern wie Inbox::Yt::YtDlp).
@@ -26,6 +47,8 @@ module Inbox
       end
 
       def process!(item, actor:)
+        hole_pdf!(item) if item.source_kind == "web_url"
+
         path = item.external_path.to_s
         raise "PDF-Pfad fehlt am InboxItem" if path.empty?
         raise "PDF-Datei nicht gefunden: #{path}" unless File.exist?(path)
@@ -33,6 +56,8 @@ module Inbox
         text   = self.class.extract_first_pages(path)
         result = Inbox::Bib::Pipeline.call(item: item, path: path, text: text)
         raise "Keine bibliografischen Daten aus DOI/ISBN/PDF-Metadata/AI/Filename ermittelbar." if result.blank?
+        # #2437: Kam das PDF über einen Link, ist der Link die Fundstelle.
+        result = result.merge(url: item.source_url) if result[:url].blank? && item.source_url.present?
 
         existing      = Inbox::Bib::SourceMatcher.find(result)
         source        = existing || create_source(result, actor: actor)
@@ -46,6 +71,35 @@ module Inbox
       end
 
       private
+
+      # #2437: PDF hinter der Adresse holen und wie einen Upload ablegen.
+      # SafeHttp sperrt interne Adressen (auch als Weiterleitungsziel, #1675).
+      # Geprüft wird der INHALT, nicht der Content-Type: Manche Server liefern
+      # PDFs als application/octet-stream, und eine Fehlerseite mit
+      # .pdf-Adresse soll nicht als Dokument im Wissen landen.
+      def hole_pdf!(item)
+        url = item.source_url.to_s.strip
+        raise "InboxItem hat keine source_url" if url.empty?
+
+        antwort = SafeHttp.get(url, headers: { "User-Agent" => "miolimOS/1.0 (+pdf-import)" },
+                               open_timeout: 5, read_timeout: 60, max_bytes: PDF_MAX_BYTES)
+        inhalt = antwort.body.to_s.b
+        unless inhalt[0, 1024].include?("%PDF-")
+          art = antwort.content_type.to_s.split(";").first.to_s.strip.presence || "unbekannter Inhalt"
+          raise "Die Adresse liefert kein PDF (#{art})."
+        end
+
+        name = File.basename(URI.parse(antwort.uri.to_s).path.to_s).presence || "dokument.pdf"
+        name = "#{name}.pdf" unless name.downcase.end_with?(".pdf")
+        ziel = Inbox::UploadAblage.ziel_fuer(name)
+        File.binwrite(ziel, inhalt)
+
+        item.update!(source_kind: "pdf_upload", external_path: ziel.to_s,
+                     payload: item.payload.merge("original_filename" => name,
+                                                 "content_type"      => "application/pdf"))
+      rescue SafeHttp::Error => e
+        raise e.message
+      end
 
       # Neue Source komplett anlegen — wird NUR aufgerufen, wenn der
       # Matcher keine bestehende gefunden hat. Bestehende Sources

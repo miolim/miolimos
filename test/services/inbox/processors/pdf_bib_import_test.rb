@@ -24,10 +24,92 @@ class Inbox::Processors::PdfBibImportTest < ActiveSupport::TestCase
     Inbox::Bib::Pipeline.define_singleton_method(:call, orig)
   end
 
-  test "applies? matcht nur pdf_upload" do
+  test "applies? matcht pdf_upload und Links auf ein PDF" do
     assert @klass.applies?(InboxItem.new(source_kind: "pdf_upload"))
     refute @klass.applies?(InboxItem.new(source_kind: "upload"))
     refute @klass.applies?(InboxItem.new(source_kind: "markdown"))
+    assert @klass.applies?(InboxItem.new(source_kind: "web_url", source_url: "https://example.org/a/B.PDF?x=1"))
+    refute @klass.applies?(InboxItem.new(source_kind: "web_url", source_url: "https://example.org/artikel"))
+  end
+
+  # #2437: Hans' Frage war „Wie importiere ich ein PDF per Link?" — der Link
+  # muss von selbst auf den PDF-Import zeigen, nicht auf den Web-Clip.
+  test "#2437: ein Link auf ein PDF schlägt den PDF-Import vor" do
+    item = InboxItem.new(source_kind: "web_url",
+                         source_url: "https://www.it-planungsrat.de/fileadmin/beschluesse/2026/Information_2026_04_AL_Sonderauftrag_Law_as_Code.pdf")
+    assert_equal "pdf_bib_import", item.suggested_processor_kind
+    assert_equal "web_clip", InboxItem.new(source_kind: "web_url", source_url: "https://example.org/x").suggested_processor_kind
+  end
+
+  test "#2437: process! holt das PDF hinter dem Link, legt es ab und importiert es" do
+    Dir.mktmpdir do |dir|
+      item = InboxItem.create!(creator: @hans, source_kind: "web_url", status: "pending",
+                               source_url: "https://example.org/beschluesse/Law_as_Code.pdf")
+      antwort = SafeHttp::Antwort.new(body: (+"%PDF-1.7 stub").force_encoding("ASCII-8BIT"),
+                                      uri: URI.parse("https://cdn.example.org/files/Law_as_Code.pdf"),
+                                      content_type: "application/octet-stream")
+      result = { provenance: "filename", csl_type: "report", title: "Law as Code", authors: [] }
+
+      mit_ablage(dir) do
+        mit_safe_http(antwort) do
+          stub_extract("dummy") do
+            stub_pipeline(result) do
+              Current.set(actor: @hans) { @klass.new.process!(item, actor: @hans) }
+            end
+          end
+        end
+      end
+
+      item.reload
+      assert_equal "pdf_upload", item.source_kind
+      assert item.external_path.start_with?(dir), "Datei liegt in der Inbox-Ablage"
+      assert item.external_path.end_with?("-Law_as_Code.pdf")
+      assert_equal "%PDF-1.7 stub", File.binread(item.external_path)
+      assert_equal "Law_as_Code.pdf", item.payload["original_filename"]
+
+      ki  = KnowledgeItem.find_by(uuid: item.result["created"].first["uuid"])
+      assert_equal "transcript", ki.item_type
+      assert_equal "https://example.org/beschluesse/Law_as_Code.pdf", ki.bib_source.url,
+                   "der Link ist die Fundstelle der Quelle"
+    end
+  end
+
+  test "#2437: liefert der Link kein PDF, bricht der Import ab und der Eintrag bleibt ein Link" do
+    Dir.mktmpdir do |dir|
+      item = InboxItem.create!(creator: @hans, source_kind: "web_url", status: "pending",
+                               source_url: "https://example.org/weg.pdf")
+      antwort = SafeHttp::Antwort.new(body: "<html><title>Nicht gefunden</title></html>",
+                                      uri: URI.parse("https://example.org/weg.pdf"),
+                                      content_type: "text/html; charset=utf-8")
+      fehler = mit_ablage(dir) do
+        mit_safe_http(antwort) do
+          assert_raises(RuntimeError) { @klass.new.process!(item, actor: @hans) }
+        end
+      end
+      assert_match(/kein PDF \(text\/html\)/, fehler.message)
+      assert_equal "web_url", item.reload.source_kind
+      assert_empty Dir.glob(File.join(dir, "**", "*.pdf")), "nichts abgelegt"
+    end
+  end
+
+  # Ersetzt SafeHttp.get für den Block (kein minitest/mock, #1675-Lektion).
+  def mit_safe_http(antwort)
+    SafeHttp.singleton_class.send(:alias_method, :echtes_get, :get)
+    SafeHttp.define_singleton_method(:get) { |*, **| antwort }
+    yield
+  ensure
+    SafeHttp.define_singleton_method(:get, SafeHttp.method(:echtes_get).unbind)
+    SafeHttp.singleton_class.send(:remove_method, :echtes_get)
+  end
+
+  # Inbox-Ablage in ein Wegwerfverzeichnis — sonst schreibt der Test in die
+  # echte Inbox unter ~/miolimos.
+  def mit_ablage(dir)
+    orig = Inbox::UploadAblage.method(:wurzel)
+    Inbox::UploadAblage.define_singleton_method(:wurzel) { Pathname.new(dir) }
+    yield
+  ensure
+    Inbox::UploadAblage.define_singleton_method(:wurzel, orig)
   end
 
   test "process! legt Source + transcript-KI mit DOI-Identifier und Authoren an" do

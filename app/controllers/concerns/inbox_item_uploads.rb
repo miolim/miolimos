@@ -9,10 +9,7 @@ module InboxItemUploads
   private
 
   def store_uploaded_file!(file)
-    dir = Pathname.new(WikiImporter::INBOX_PATH).join(".uploads", Date.current.iso8601)
-    FileUtils.mkdir_p(dir)
-    safe_name = "#{SecureRandom.hex(4)}-#{file.original_filename.gsub(/[^\w.\-]+/, '_')}"
-    target    = dir.join(safe_name)
+    target = Inbox::UploadAblage.ziel_fuer(file.original_filename)
     File.open(target, "wb") do |f|
       file.tempfile.rewind if file.tempfile.respond_to?(:rewind)
       IO.copy_stream(file.tempfile, f)

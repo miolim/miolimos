@@ -17,6 +17,11 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Inbox: a link to a PDF is imported like an uploaded PDF. The link
+  suggests the PDF import (source + transcript entry) instead of a web clip;
+  the file is fetched (up to 50 MB, internal addresses blocked), checked to
+  really be a PDF, and the link becomes the source's URL. A web clip on a PDF
+  now names this path in its error (#2437).
 - The Shift+click open menu has a last entry "Open in new stack": the
   current stack goes to the history and a new one starts with the target, or
   with the remembered stack if the target is a list that has one (#2367).

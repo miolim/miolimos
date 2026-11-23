@@ -40,7 +40,9 @@ class InboxItem < ApplicationRecord
       # #799: Link auf eine .md-Datei → formattreuer Markdown-Import statt
       # HTML-Clip. #778: TED-Talks haben ein offizielles Transkript → eigener
       # Importer statt Web-Clip (Roh-HTML) oder Whisper (Neu-Transkription).
+      # #2437: Link auf ein PDF → derselbe Import wie ein hochgeladenes PDF.
       if Inbox::Processors::MarkdownUrl.markdown_url?(source_url)      then "markdown_url"
+      elsif Inbox::Processors::PdfBibImport.pdf_url?(source_url)       then "pdf_bib_import"
       elsif Inbox::Processors::TedTranscript.ted_talk_url?(source_url) then "ted_transcript"
       else                                                                 "web_clip"
       end

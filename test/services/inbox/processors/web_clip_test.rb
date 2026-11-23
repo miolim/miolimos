@@ -552,8 +552,10 @@ class Inbox::Processors::WebClipTest < ActiveSupport::TestCase
                                     content_type: "application/pdf")
     mit_safe_http(antwort) do
       fehler = assert_raises(RuntimeError) { @proc.send(:fetch_html, "https://example.org/x.pdf") }
-      assert_match(/application\/pdf/, fehler.message)
+      assert_match(/PDF/, fehler.message)
       assert_match(/HTML/, fehler.message)
+      # #2437: und nennt den Weg, der PDFs kann
+      assert_includes fehler.message, Inbox::Processors::PdfBibImport.label
     end
   end
 

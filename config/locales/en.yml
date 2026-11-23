@@ -345,6 +345,8 @@ en:
     kind_tasks:       "Tasks"
     kind_milestones:  "Milestones"
     filter_assignee:  "Assigned to"
+    filter_creator:   "Created by"              # #2443
+    all_creators:     "All creators"
     filter_priority:  "Priority"
     filter_tag:       "Tag"
     show_done:        "Show done"

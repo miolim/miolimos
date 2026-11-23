@@ -360,6 +360,7 @@ class TasksController < ApplicationController
     @filter_tag         = state.tag
     @filter_priority    = state.priority
     @filter_assignee_id = state.assignee_id
+    @filter_creator_id  = state.creator_id
     @filter_kind        = state.kind
     @sort               = state.sort
     @dir                = state.dir

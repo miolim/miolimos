@@ -17,6 +17,7 @@
      @filter_tag         ||= _state.tag
      @filter_priority    ||= _state.priority
      @filter_assignee_id ||= _state.assignee_id
+     @filter_creator_id  ||= _state.creator_id
      @task_status        ||= _state.task_status
      @filter_kind        ||= _state.kind
      @sort               ||= _state.sort
@@ -38,8 +39,6 @@
     later: { title: t("tasks.sections.later"),    storage: "tasks.later",
              empty: t("tasks.sections_empty.later") }
   }
-  actor_options    = [[t("tasks.all_assignees"), ""], [t("tasks.assignee_all"), "all"]] +
-                     Actor.active.order(:name).pluck(:name, :id).map { |n, i| [n, i.to_s] }
   priority_options = [[t("tasks.all_priorities"), ""]] +
                      Task.priorities.keys.map { |k| [t("tasks.priority.#{k}"), k] }
   tag_options      = [[t("tasks.all_tags"), ""]] +
@@ -50,7 +49,8 @@
   # Link erhalten, damit ein Toggle-Klick die übrigen nicht verwirft.
   toggle_base = { group: @group_by, sort: @sort, dir: @dir, q: @filter_q,
                   tag: @filter_tag, priority: @filter_priority, kind: @filter_kind,
-                  assignee_id: @filter_assignee_id, task_status: @task_status,
+                  assignee_id: @filter_assignee_id, creator_id: @filter_creator_id,
+                  task_status: @task_status,
                   show_done: (@show_done ? "1" : nil) }.compact_blank
   assignee_state = (%w[others all].include?(@filter_assignee_id) ? @filter_assignee_id : "mine")
   assignee_cfg   = { "mine"   => { label: t("tasks.assignee_mine"),    icon: "user",  nextp: "others" },
@@ -133,7 +133,9 @@
             filter_fields:  [
               { name: :kind, type: :select, label: t("tasks.filter_kind"),
                 options: [[t("tasks.kind_all"), ""], [t("tasks.kind_tasks"), "tasks"], [t("tasks.kind_milestones"), "milestones"]] },
-              { name: :assignee_id, type: :select, label: t("tasks.filter_assignee"), options: actor_options },
+              { name: :assignee_id, type: :select, label: t("tasks.filter_assignee"), options: task_filter_assignee_options,
+              ohne_zaehler: %w[others all] },
+              { name: :creator_id,  type: :select, label: t("tasks.filter_creator"),  options: task_filter_creator_options },
               { name: :priority,    type: :select, label: t("tasks.filter_priority"),  options: priority_options },
               { name: :tag,         type: :select, label: t("tasks.filter_tag"),        options: tag_options },
               { name: :show_done,   type: :toggle, label: t("tasks.show_done"),
@@ -144,6 +146,7 @@
             current_dir:    @dir,
             filter_values:  { kind: @filter_kind,
                               assignee_id: @filter_assignee_id,
+                              creator_id: @filter_creator_id,
                               priority: @filter_priority,
                               tag: @filter_tag,
                               show_done: (@show_done ? "1" : nil) }.compact_blank %>

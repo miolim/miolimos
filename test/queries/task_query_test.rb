@@ -140,4 +140,20 @@ class TaskQueryTest < ActiveSupport::TestCase
     q = TaskQuery.new({}, actor: @hans).relation
     assert_equal [second.id, first.id], q.pluck(:id)
   end
+
+  # #2443 (Hans): Filter "Erstellt von".
+  test "creator_id filtert auf den Ersteller und verbindet sich mit der Zuweisung" do
+    fuer_mich = Task.create!(title: "von other fuer mich", creator: @other, assignee: @hans, status: :open)
+
+    # Vorgabe der Zuweisung bleibt stehen: mir oder niemandem zugewiesen.
+    assert_equal [fuer_mich.id], ids(TaskQuery.new({ creator_id: @other.id.to_s }, actor: @hans).relation)
+    assert_equal [fuer_mich.id, @others_open.id].sort,
+                 ids(TaskQuery.new({ creator_id: @other.id.to_s, assignee_id: "all" }, actor: @hans).relation)
+  end
+
+  test "creator_id leer oder keine Zahl filtert nicht" do
+    ohne = ids(TaskQuery.new({}, actor: @hans).relation)
+    assert_equal ohne, ids(TaskQuery.new({ creator_id: "" }, actor: @hans).relation)
+    assert_equal ohne, ids(TaskQuery.new({ creator_id: "1 OR 1=1" }, actor: @hans).relation)
+  end
 end

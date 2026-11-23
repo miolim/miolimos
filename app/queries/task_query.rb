@@ -36,7 +36,7 @@ class TaskQuery
   }.freeze
   DEFAULT_SORT = "created_at"
 
-  attr_reader :q, :tag, :priority, :assignee_id, :show_done, :sort, :dir, :kind, :task_status
+  attr_reader :q, :tag, :priority, :assignee_id, :creator_id, :show_done, :sort, :dir, :kind, :task_status
 
   def initialize(params, actor:)
     @actor       = actor
@@ -44,6 +44,7 @@ class TaskQuery
     @tag         = params[:tag].to_s.strip.presence
     @priority    = params[:priority].to_s.strip.presence
     @assignee_id = params[:assignee_id].to_s.strip.presence
+    @creator_id  = params[:creator_id].to_s.strip.presence
     # #572: Alle | Aufgaben | Meilensteine.
     @kind        = %w[tasks milestones].include?(params[:kind].to_s) ? params[:kind].to_s : nil
     @show_done   = ActiveModel::Type::Boolean.new.cast(params[:show_done])
@@ -65,6 +66,7 @@ class TaskQuery
       .merge(Task.als_zeile(eltern_mit_zeile))
       .without_template_tasks
     scope = apply_assignee(scope)
+    scope = scope.erstellt_von(@creator_id)
     scope = apply_status(scope)
     scope = scope.where("tasks.tags && ARRAY[?]::varchar[]", [@tag]) if @tag
     scope = scope.where(tasks: { priority: @priority }) if @priority && Task.priorities.key?(@priority)

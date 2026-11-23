@@ -12,7 +12,7 @@
 class TaskIndexState
   attr_reader :group_by, :query, :tasks, :sections, :topic_sections, :trash_count
 
-  delegate :q, :tag, :priority, :assignee_id, :show_done, :sort, :dir, :kind, :task_status,
+  delegate :q, :tag, :priority, :assignee_id, :creator_id, :show_done, :sort, :dir, :kind, :task_status,
            to: :@query
 
   def initialize(params:, actor:)

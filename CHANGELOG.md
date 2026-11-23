@@ -17,6 +17,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Task lists can be filtered by creator: the filter menu of the main task
+  list and of a topic's task tab has a new "Created by" select. The topic
+  tab's filter menu also gets the "Assigned to" select the main list already
+  had, and the tab remembers both. The states of the assignment toggle
+  (others / all) no longer count in the filter badge and survive "Reset"
+  (#2443).
 - Inbox: a link to a PDF is imported like an uploaded PDF. The link
   suggests the PDF import (source + transcript entry) instead of a web clip;
   the file is fetched (up to 50 MB, internal addresses blocked), checked to

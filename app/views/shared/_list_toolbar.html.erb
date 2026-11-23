@@ -14,6 +14,8 @@
       group_options:   Array<[label, key]> z.B. [["Wann", :time], ["Projekt", :topic]]
       sort_options:    Array<[label, key]> z.B. [["Geändert", :updated_at], ["Manuell", :manual]]
       filter_fields:   Array<Hash> mit { name:, type: :text|:select|:toggle, label:, options? }
+                       optional `ohne_zaehler: [werte]` - Werte, die ein Umschalter
+                       ausserhalb setzt: kein Zahlenzeichen, bleiben beim Zuruecksetzen (#2443)
       current_group:   Symbol (z.B. :time)
       current_sort:    Symbol
       current_dir:     "asc"|"desc"
@@ -52,8 +54,18 @@
   # setzt path: auf den list_card-Endpoint.
   toolbar_form_data = toolbar_form_data.merge(turbo_frame: local_assigns[:frame]) if local_assigns[:frame].present?
 
-  active_filter_count = filter_values.count { |_, v|
-    v.present? && v != false && v.to_s != "0"
+  # #2443: Ein Filterfeld kann Werte tragen, die ein Umschalter ausserhalb
+  # dieser Leiste setzt (Zuweisung: "others"/"all"). Die nennt das Feld in
+  # `ohne_zaehler` - sie sind dann kein Filter im Sinne des Zahlenzeichens
+  # und bleiben beim Zuruecksetzen stehen (Regel aus #1853, jetzt je Wert
+  # statt je Feld). EINE Stelle entscheidet beides.
+  umschalter_wert = lambda do |name|
+    feld = Array(filter_fields).find { |f| f[:name].to_s == name.to_s }
+    wert = (filter_values[name.to_sym] || filter_values[name.to_s]).to_s
+    wert if feld && Array(feld[:ohne_zaehler]).include?(wert)
+  end
+  active_filter_count = filter_values.count { |name, v|
+    v.present? && v != false && v.to_s != "0" && !umschalter_wert.call(name)
   }
 
   # #1853: Zurücksetzen leert die FILTER — Sortierung, Gruppierung und die
@@ -65,7 +77,7 @@
   # filterte. Seit eine gemerkte Einstellung einspringt, wo ein Parameter
   # fehlt, würde Weglassen den alten Filter zurückholen: Zurücksetzen hätte
   # nichts zurückgesetzt. Darum sind sie hier Teil der Aussage.
-  reset_leer = Array(filter_fields).to_h { |f| [f[:name], ""] }
+  reset_leer = Array(filter_fields).to_h { |f| [f[:name], umschalter_wert.call(f[:name]).to_s] }
   reset_ziel = URI.parse(path)
   reset_ziel.query = { group: current_group, sort: current_sort, dir: current_dir }
                      .merge(hidden_params).compact_blank

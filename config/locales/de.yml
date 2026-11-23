@@ -352,6 +352,8 @@ de:
     kind_tasks:       "Aufgaben"
     kind_milestones:  "Meilensteine"
     filter_assignee:  "Zugewiesen"
+    filter_creator:   "Erstellt von"            # #2443
+    all_creators:     "Alle Ersteller"
     filter_priority:  "Priorität"
     filter_tag:       "Tag"
     show_done:        "Erledigte zeigen"

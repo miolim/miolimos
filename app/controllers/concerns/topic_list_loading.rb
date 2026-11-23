@@ -162,6 +162,7 @@ module TopicListLoading
     @filter_priority    = state.priority
     @filter_tag         = state.tag
     @filter_assignee_id = state.assignee_id
+    @filter_creator_id  = state.creator_id
     @task_status        = state.task_status
     @show_done          = state.show_done
     @nur_stapel         = state.nur_stapel

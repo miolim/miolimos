@@ -28,10 +28,10 @@
 class TopicTasksState
   # Was gemerkt wird. `q` fehlt bewusst: Eine Suche, die beim Wiederkommen
   # noch anliegt, versteckt Aufgaben, ohne dass man den Grund sieht.
-  MERKBARE_PARAMETER = %w[sort dir priority tag assignee_id task_status stack_only].freeze
+  MERKBARE_PARAMETER = %w[sort dir priority tag assignee_id creator_id task_status stack_only].freeze
 
   attr_reader :topic, :actor, :werte, :sort, :dir, :q, :priority, :tag,
-              :assignee_id, :task_status, :show_done, :nur_stapel,
+              :assignee_id, :creator_id, :task_status, :show_done, :nur_stapel,
               :next_step_task, :open_tasks, :done_tasks
 
   # Schlüssel der Vorliebe: die Karte samt Reiter, damit zwei Themen
@@ -74,6 +74,9 @@ class TopicTasksState
     @assignee_id = @werte["assignee_id"].presence
     @assignee_id = actor.id.to_s if @assignee_id.blank? && actor &&
                                     ActiveModel::Type::Boolean.new.cast(params[:mine])
+
+    # #2443: Filter "Erstellt von" - die Regel steht in Task.erstellt_von.
+    @creator_id = @werte["creator_id"].presence
 
     # #484: tri-state Status-Umschalter — offen (Vorgabe) | erledigt | alle.
     @task_status = %w[open done all].include?(@werte["task_status"]) ? @werte["task_status"] : "open"
@@ -146,7 +149,7 @@ class TopicTasksState
   def mit_filtern(scope)
     scope = scope.where("tasks.tags && ARRAY[?]::varchar[]", [tag]) if tag
     scope = scope.where(tasks: { priority: priority }) if priority && Task.priorities.key?(priority)
-    scope
+    scope.erstellt_von(creator_id)
   end
 
   def mit_zuweisung(scope, key: nil)

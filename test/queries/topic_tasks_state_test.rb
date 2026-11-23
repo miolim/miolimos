@@ -111,4 +111,27 @@ class TopicTasksStateTest < ActiveSupport::TestCase
     assert TopicTasksState.parameter_dabei?(ActionController::Parameters.new(assignee_id: ""))
     assert_not TopicTasksState.parameter_dabei?(ActionController::Parameters.new(tab: "tasks"))
   end
+
+  # #2443 (Hans): Filter "Erstellt von" - offene UND erledigte Liste.
+  test "creator_id filtert beide Listen" do
+    von_anderer = Task.create!(title: "Von Andere", creator: @andere, assignee: @hans, status: :open)
+    TaskTopic.create!(task: von_anderer, topic: @topic)
+
+    s = state(creator_id: @andere.id.to_s, task_status: "all")
+    assert_equal [von_anderer], s.open_tasks.to_a
+    assert_empty s.done_tasks.to_a
+
+    s = state(creator_id: @hans.id.to_s, task_status: "all")
+    assert_includes     s.open_tasks, @meine
+    assert_not_includes s.open_tasks, von_anderer
+    assert_includes     s.done_tasks, @fertig
+  end
+
+  test "creator_id wird gemerkt" do
+    assert_includes TopicTasksState::MERKBARE_PARAMETER, "creator_id"
+    @hans.update_preferences("listen_einstellungen" =>
+      { TopicTasksState.karte(@topic) => { "creator_id" => @andere.id.to_s } })
+    assert_equal @andere.id.to_s, state.creator_id
+    assert_nil state(creator_id: "").creator_id
+  end
 end

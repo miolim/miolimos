@@ -208,6 +208,13 @@ class Task < ApplicationRecord
   validate :parent_not_in_own_subtree
 
   scope :root_tasks, -> { where(parent_id: nil) }
+  # #2443: Filter "Erstellt von" fuer Hauptliste UND Themen-Reiter. Leer oder
+  # keine Zahl = kein Filter. Qualifiziert, weil beide Listen Unteraufgaben
+  # mitziehen (zweite creator_id-Spalte, siehe TaskQuery#apply_order).
+  scope :erstellt_von, ->(wert) {
+    id = wert.to_s[/\A\d+\z/]
+    id ? where(tasks: { creator_id: id.to_i }) : all
+  }
 
   # #2064 (Hans): „Mobil werden die Aufgaben auf dem Aufgabenreiter in der
   # Topic Card nicht vollständig angezeigt. Der Zähler scheint aber zu

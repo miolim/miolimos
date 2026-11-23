@@ -30,6 +30,7 @@
     @filter_priority    ||= _state.priority
     @filter_tag         ||= _state.tag
     @filter_assignee_id ||= _state.assignee_id
+    @filter_creator_id  ||= _state.creator_id
     @task_status        ||= _state.task_status
     @show_done            = _state.show_done
     @nur_stapel           = _state.nur_stapel
@@ -46,6 +47,7 @@
                      topic.tasks.where.not(tags: []).pluck(:tags).flatten.uniq.sort.map { |t_| [t_, t_] }
   base_params = { tab: "tasks", sort: @sort, dir: @dir, priority: @filter_priority,
                   tag: @filter_tag, q: @q, assignee_id: @filter_assignee_id,
+                  creator_id: @filter_creator_id,
                   task_status: @task_status,
                   stack_only: (@nur_stapel ? "1" : nil) }.compact_blank
 
@@ -121,9 +123,13 @@
         die falsche Richtung.
 
         `hidden_params`: Was mitreisen muss, aber kein Filter im Sinne des
-        Dialogs ist — Zuweisung und Status haben eigene Umschalter, die Suche
+        Dialogs ist — der Status hat einen eigenen Umschalter, die Suche
         ist ein Textfeld im Reiter-Kopf. Sie zählen deshalb nicht in das
-        Zahlenzeichen am Filter-Symbol. %>
+        Zahlenzeichen am Filter-Symbol.
+
+        #2443: Die Zuweisung steht seitdem AUCH im Dialog (eine Person
+        wählen), daneben „Erstellt von“. Was ihr Umschalter setzt
+        (Andere/Alle), nimmt `ohne_zaehler` vom Zahlenzeichen aus. %>
     <%= render "shared/list_toolbar",
           path:          list_card_topic_path(topic, base_params),
           frame_reload:  true,
@@ -138,14 +144,18 @@
                           [t("tasks.sort_due"), :due_date],
                           [t("tasks.sort_number"), :id]],
           filter_fields: [
+            { name: :assignee_id, type: :select, label: t("tasks.filter_assignee"), options: task_filter_assignee_options,
+              ohne_zaehler: %w[others all] },
+            { name: :creator_id,  type: :select, label: t("tasks.filter_creator"),  options: task_filter_creator_options },
             { name: :priority, type: :select, label: t("tasks.filter_priority"), options: priority_options },
             { name: :tag,      type: :select, label: t("tasks.filter_tag"),       options: tag_options }
           ],
           current_sort:  @sort,
           current_dir:   (@dir.presence || "asc"),
           default_sort:  :manual,
-          filter_values: { priority: @filter_priority, tag: @filter_tag }.compact_blank,
-          hidden_params: base_params.slice(:assignee_id, :task_status, :q, :stack_only) %>
+          filter_values: { assignee_id: @filter_assignee_id, creator_id: @filter_creator_id,
+                           priority: @filter_priority, tag: @filter_tag }.compact_blank,
+          hidden_params: base_params.slice(:task_status, :q, :stack_only) %>
 <% end %>
 <%= render layout: "topics/tab_shell",
       locals: {

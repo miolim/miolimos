@@ -192,6 +192,7 @@ done
 #   OFFSITE_RETENTION_DAYS=60        (optional; Datenbank-Abzuege, #1472)
 #   OFFSITE_DATA_RETENTION_DAYS=7    (optional; Datenarchive, #1472)
 #   OFFSITE_RETENTION_BY_REMOTE="gdrive:x=21" (optional; Dumps je Ziel, #2225)
+#   OFFSITE_DATA_RETENTION_BY_REMOTE="gdrive:x=3" (optional; Datenarchive je Ziel, #2447)
 #   BACKUP_ALARM_CURL=/pfad/agent.curl (optional; legt nach BACKUP_ALARM_NACH=3
 #                                     Fehlnaechten in Folge eine Aufgabe an, #2225)
 #   OFFSITE_CAPS="b2:miolimOS=10"    (optional; Grenze je Ziel in GB, #1932 —
@@ -416,7 +417,10 @@ offsite() {
     # #1472: gestaffelt statt pauschal. Reihenfolge egal, die Filter sind
     # zueinander komplementaer — was der eine Aufruf einschliesst, schliesst
     # der andere aus. Kein Objekt faellt durch beide Raster.
-    verfallen "$remote" "Datenarchive" "${OFFSITE_DATA_RETENTION_DAYS:-7}"  --include "$DATEN_MUSTER"
+    # #2447: auch die Datenarchive je Ziel -- am 22.11.2026 lief Google Drive
+    # (15 GB) voll, weil nur die Dumps je Ziel kuerzbar waren.
+    tage_daten=$(wert_je_ziel "${OFFSITE_DATA_RETENTION_BY_REMOTE:-}" "$remote")
+    verfallen "$remote" "Datenarchive" "${tage_daten:-${OFFSITE_DATA_RETENTION_DAYS:-7}}"  --include "$DATEN_MUSTER"
     # #2225: je Ziel einstellbar -- 60 Tage passen nicht in jedes Kontingent.
     tage_dumps=$(wert_je_ziel "${OFFSITE_RETENTION_BY_REMOTE:-}" "$remote")
     verfallen "$remote" "Dumps"        "${tage_dumps:-${OFFSITE_RETENTION_DAYS:-60}}" --exclude "$DATEN_MUSTER"

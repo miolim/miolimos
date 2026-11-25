@@ -34,13 +34,54 @@ class SearchQuery
   # Payload = base64url(suchbegriff), siehe SearchController-Kopf.
   BadPayload = Class.new(StandardError)
 
-  def self.encode_payload(query)
-    Base64.urlsafe_encode64(query.to_s, padding: false)
+  # #2491 (Hans): Die Suche hat einen BEREICH — alles, das aktuelle Projekt
+  # oder nur die offenen Cards. Er reist als zweiter, durch einen Punkt
+  # abgesetzter Teil im Payload mit (`<b64 begriff>.<b64 bereich>`); der Punkt
+  # kommt im base64url-Alphabet nicht vor, alte Payloads ohne Punkt bleiben
+  # gültig und heißen „alles“. Der Bereich selbst ist ein kurzer Text:
+  #
+  #   p:<slug>            Projekt (Thema) mit diesem Slug
+  #   s:<id>,<id>,…       die Cards mit diesen Stack-Kennungen
+  #
+  # Die Card-Menge steht damit IM Payload: Die Ergebnis-Card eines
+  # Stack-Bereichs bleibt bei den Cards, die beim Suchen offen waren, auch
+  # wenn der Stack sich danach ändert (sie selbst kommt ja hinzu).
+  BEREICHE     = %i[alles projekt stack].freeze
+  MAX_KARTEN   = 100
+
+  def self.encode_payload(query, bereich = nil)
+    teil = Base64.urlsafe_encode64(query.to_s, padding: false)
+    bereich.present? ? "#{teil}.#{Base64.urlsafe_encode64(bereich.to_s, padding: false)}" : teil
   end
 
+  # Nur der Suchbegriff (der Teil vor dem Punkt).
   def self.decode_payload(payload)
+    teil_lesen(payload.to_s.split(".", 2).first)
+  end
+
+  # [begriff, bereich-oder-nil]
+  def self.payload_zerlegen(payload)
+    begriff, bereich = payload.to_s.split(".", 2)
+    [teil_lesen(begriff), bereich.presence && teil_lesen(bereich)]
+  end
+
+  def self.aus_payload(payload, actor:)
+    begriff, bereich = payload_zerlegen(payload)
+    new(begriff, actor: actor, bereich: bereich)
+  end
+
+  # Aus den Formularfeldern des Suchschlitzes (`bereich`, `projekt`, `karten`)
+  # den Bereichstext bauen. Unbekanntes und Unvollständiges heißt „alles“.
+  def self.bereich_text(art:, projekt: nil, karten: nil)
+    case art.to_s
+    when "projekt" then projekt.present? ? "p:#{projekt}" : nil
+    when "stack"   then karten.present?  ? "s:#{karten}"  : nil
+    end
+  end
+
+  def self.teil_lesen(teil)
     raw = begin
-      Base64.urlsafe_decode64(payload.to_s)
+      Base64.urlsafe_decode64(teil.to_s)
     rescue ArgumentError
       raise BadPayload
     end
@@ -50,14 +91,28 @@ class SearchQuery
     raise BadPayload unless raw.valid_encoding?
     raw
   end
+  private_class_method :teil_lesen
 
-  attr_reader :query, :actor
+  attr_reader :query, :actor, :bereich, :topic, :karten
 
-  def initialize(query, actor:)
+  # `bereich` ist der Bereichstext (siehe oben) oder nil.
+  def initialize(query, actor:, bereich: nil)
     @query   = query.to_s.strip
     @actor   = actor
     @counts  = {}
     @records = {}
+    bereich_lesen(bereich.to_s)
+  end
+
+  # :alles, :projekt oder :stack
+  attr_reader :bereich_art
+
+  def payload = self.class.encode_payload(query, bereich)
+
+  # Die Sammlungen, die es in diesem Bereich gibt. Im Projekt entfällt die
+  # Sammlung „Themen“ — das Projekt ist ja schon gewählt.
+  def sektionen
+    bereich_art == :projekt ? SECTIONS - [:topics] : SECTIONS
   end
 
   # Unter MIN_LENGTH suchen wir gar nicht — sonst liefert jede zweite
@@ -91,14 +146,14 @@ class SearchQuery
     @counts[section] ||= scope(section).count
   end
 
-  def counts = SECTIONS.index_with { |s| count(s) }
+  def counts = sektionen.index_with { |s| count(s) }
 
-  def total = SECTIONS.sum { |s| count(s) }
+  def total = sektionen.sum { |s| count(s) }
 
-  def any? = SECTIONS.any? { |s| count(s).positive? }
+  def any? = sektionen.any? { |s| count(s).positive? }
 
   # Sektionen mit mindestens einem Treffer — die Card zeigt nur die.
-  def hit_sections = SECTIONS.select { |s| count(s).positive? }
+  def hit_sections = sektionen.select { |s| count(s).positive? }
 
   def records(section, limit:)
     return [] if blank?
@@ -157,7 +212,93 @@ class SearchQuery
   # einer Aggregat-Query wirft in Postgres einen GROUP-BY-Fehler);
   # relation(section) legt die Sortierung obendrauf.
 
-  def scope(section)
+  def scope(section) = im_bereich(section, scope_alles(section))
+
+  # ── Bereich (#2491) ───────────────────────────────────────────────────
+
+  def bereich_lesen(text)
+    @bereich_art, @bereich, @topic, @karten = :alles, nil, nil, []
+    art, rest = text.split(":", 2)
+    if art == "p" && rest.present?
+      @bereich_art = :projekt
+      @bereich     = "p:#{rest}"
+      # Unsichtbares oder unbekanntes Projekt: Der Bereich bleibt „Projekt“
+      # und findet nichts — nie stillschweigend im ganzen Bestand suchen.
+      @topic       = Topic.visible_to(actor).find_by(slug: rest)
+    elsif art == "s" && rest.present?
+      @bereich_art = :stack
+      @karten      = rest.split(",").map(&:strip).reject(&:blank?).uniq.first(MAX_KARTEN)
+      @bereich     = "s:#{@karten.join(',')}"
+    end
+  end
+
+  def im_bereich(section, rel)
+    case bereich_art
+    when :projekt then im_projekt(section, rel)
+    when :stack   then im_stack(section, rel)
+    else rel
+    end
+  end
+
+  # Alles, was am Projekt hängt. Antworten hängen nicht selbst am Projekt,
+  # sondern an ihrer Aufgabe oder ihrem Eintrag — sie zählen dazu, wenn ihre
+  # Gesprächswurzel dazugehört.
+  def im_projekt(section, rel)
+    return rel.none unless topic
+    tid = topic.id
+    case section
+    when :tasks           then rel.where(id: TaskTopic.where(topic_id: tid).select(:task_id))
+    when :contacts, :knowledge_items
+      rel.where(uuid: KnowledgeItemTopic.where(topic_id: tid).select(:knowledge_item_uuid))
+    when :replies
+      rel.where("knowledge_items.uuid IN (#{KnowledgeItem.antworten_unter_sql(
+        TaskTopic.where(topic_id: tid).select(:task_id).to_sql,
+        KnowledgeItemTopic.where(topic_id: tid).select(:knowledge_item_uuid).to_sql
+      )})")
+    when :communications  then rel.where(id: CommunicationTopic.where(topic_id: tid).select(:communication_id))
+    when :documents, :invoices then rel.where(topic_id: tid)
+    when :sources         then rel.where(id: SourceTopic.where(topic_id: tid).select(:source_id))
+    when :awaitings       then rel.where(id: AwaitingTopic.where(topic_id: tid).select(:awaiting_id))
+    when :inbox_items     then rel.where(id: InboxItemTopic.where(topic_id: tid).select(:inbox_item_id))
+    else rel.none
+    end
+  end
+
+  # Nur die offenen Einzel-Cards samt ihren Antworten. Listen-Cards zählen
+  # nicht (ihre Kennungen beginnen mit `list:` und passen auf keine Zeile
+  # hier) — sonst wäre „Stack“ mit einer offenen Aufgabenliste fast „alles“.
+  def im_stack(section, rel)
+    case section
+    when :tasks           then rel.where(id: karten_zahlen("task"))
+    when :contacts, :knowledge_items then rel.where(uuid: karten_uuids)
+    when :replies
+      rel.where("knowledge_items.uuid IN (#{KnowledgeItem.antworten_unter_sql(
+        Task.where(id: karten_zahlen("task")).select(:id).to_sql,
+        KnowledgeItem.where(uuid: karten_uuids).select(:uuid).to_sql
+      )})")
+    when :communications  then rel.where(id: karten_zahlen("communication"))
+    when :documents       then rel.where(id: karten_zahlen("document"))
+    when :invoices        then rel.where(id: karten_zahlen("invoice"))
+    when :awaitings       then rel.where(id: karten_zahlen("awaiting"))
+    when :inbox_items     then rel.where(id: karten_zahlen("inboxitem"))
+    when :sources         then rel.where(slug: karten_rest("src"))
+    when :topics          then rel.where(slug: karten_rest("topic"))
+    else rel.none
+    end
+  end
+
+  UUID_FORM = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
+
+  # Wissenseinträge und Kontakte stehen mit ihrer bloßen UUID im Stack.
+  def karten_uuids = karten.grep(UUID_FORM)
+
+  def karten_rest(praefix)
+    karten.filter_map { |k| k.delete_prefix("#{praefix}:") if k.start_with?("#{praefix}:") }
+  end
+
+  def karten_zahlen(praefix) = karten_rest(praefix).grep(/\A\d+\z/).map(&:to_i)
+
+  def scope_alles(section)
     case section
     when :tasks           then tasks_scope
     when :contacts        then contacts_scope

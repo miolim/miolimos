@@ -1,0 +1,29 @@
+<%# #2491 (Hans): Umschalter für den Suchbereich — Alles, das aktuelle Projekt
+    (nur wenn die erste Card im Stack eine Projekt-Card ist) oder nur die
+    offenen Cards. Gibt es nichts umzuschalten, entfällt die Zeile.
+
+    Die Knöpfe stehen im Ergebnis-Frame, also AUSSERHALB des search-Controllers
+    (der hängt am Eingabefeld). Er fängt die Klicks deshalb am Dokument ab
+    (`data-such-bereich`), und die Tab-Taste im Feld wechselt reihum.
+
+    Locals: search (SearchQuery), projekt (Topic oder nil), karten (String) %>
+<% optionen = [[:alles, t("search.bereich.alles")]] %>
+<% optionen << [:projekt, t("search.bereich.projekt", name: projekt.name)] if projekt %>
+<% optionen << [:stack, t("search.bereich.stack")] if karten.present? %>
+<% if optionen.size > 1 %>
+  <div class="sticky top-0 z-10 flex items-center gap-1 px-3 py-1.5 bg-white border-b border-slate-200"
+       data-such-bereiche data-ui-label="Suchbereich">
+    <% optionen.each do |art, text| %>
+      <% aktiv = search.bereich_art == art %>
+      <%= ui_button :suchbereich_waehlen,
+            title: text,
+            data: { such_bereich: art },
+            aria: { pressed: aktiv },
+            class: "max-w-[14rem] truncate rounded px-2 py-0.5 text-xs border " +
+                   (aktiv ? "bg-emerald-600 border-emerald-600 text-white" : "border-slate-200 text-slate-600 hover:bg-slate-100") do %>
+        <%= text %>
+      <% end %>
+    <% end %>
+    <span class="ml-auto text-[11px] text-slate-400 shrink-0"><%= t("search.bereich.tab_hinweis") %></span>
+  </div>
+<% end %>

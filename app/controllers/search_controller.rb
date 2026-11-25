@@ -18,8 +18,18 @@ class SearchController < ApplicationController
   MAX_LIMIT      = 500
 
   def index
-    @search  = SearchQuery.new(params[:q], actor: current_actor)
-    @payload = SearchQuery.encode_payload(@search.query)
+    # #2491: Der Suchschlitz schickt mit, was der Stack gerade hergibt —
+    # `projekt` (Slug, wenn die erste Card eine Projekt-Card ist) und `karten`
+    # (Kennungen der offenen Cards) — und welchen Bereich Hans gewählt hat.
+    # Was davon angeboten wird, entscheidet der Server: ein Projekt nur, wenn
+    # der Nutzer es sehen darf.
+    @projekt = params[:projekt].present? ? Topic.visible_to(current_actor).find_by(slug: params[:projekt].to_s) : nil
+    @karten  = params[:karten].to_s
+    art      = params[:bereich].to_s
+    art      = "alles" if art == "projekt" && @projekt.nil?
+    @search  = SearchQuery.new(params[:q], actor: current_actor,
+                               bereich: SearchQuery.bereich_text(art: art, projekt: @projekt&.slug, karten: @karten))
+    @payload = @search.payload
 
     respond_to do |format|
       format.html
@@ -48,7 +58,7 @@ class SearchController < ApplicationController
   private
 
   def search_from_payload
-    SearchQuery.new(SearchQuery.decode_payload(params[:p]), actor: current_actor)
+    SearchQuery.aus_payload(params[:p], actor: current_actor)
   rescue SearchQuery::BadPayload
     raise ActiveRecord::RecordNotFound
   end

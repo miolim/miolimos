@@ -10,11 +10,11 @@
       <% key    = [reply.parent_type, reply.parent_type == "Task" ? reply.parent_id_int : reply.parent_uuid] %>
       <% parent = parents[key] %>
       <% next unless parent %>
-      <%= render "search/reply_row", reply: reply, parent: parent, snippet: snippets[reply.uuid] %>
+      <%= render "search/reply_row", search: search, reply: reply, parent: parent, snippet: snippets[reply.uuid] %>
     <% end %>
   <% else %>
     <% records.each do |record| %>
-      <%= render "search/row", section: section, record: record,
+      <%= render "search/row", search: search, section: section, record: record,
             snippet: search_snippet(snippets, record) %>
     <% end %>
   <% end %>

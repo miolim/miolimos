@@ -311,7 +311,7 @@ class BladeStackLoader
         # (wie eine nicht mehr existente Id).
         begin
           Item.new(kind: :search_list, id: id,
-                   record: SearchQuery.new(SearchQuery.decode_payload(id), actor: actor), meta: meta)
+                   record: SearchQuery.aus_payload(id, actor: actor), meta: meta)
         rescue SearchQuery::BadPayload
           nil
         end

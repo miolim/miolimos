@@ -7,9 +7,11 @@
     Sammlungen samt Reihenfolge stehen in SearchQuery::SECTIONS. %>
 <%= turbo_frame_tag "search_results" do %>
   <% unless @search.blank? %>
-    <div class="bg-white rounded-b border border-slate-200 shadow-lg max-h-[70vh] overflow-y-auto">
+    <div class="bg-white rounded-b border border-slate-200 shadow-lg max-h-[70vh] overflow-y-auto"
+         data-such-marke-text="<%= search_bereich_marke(@search) %>">
+      <%= render "search/bereiche", search: @search, projekt: @projekt, karten: @karten %>
       <% shown = 0 %>
-      <% SearchQuery::SECTIONS.each do |section| %>
+      <% @search.sektionen.each do |section| %>
         <% records = @search.records(section, limit: SearchController::DROPDOWN_LIMIT) %>
         <% next if records.empty? %>
         <% shown += records.size %>

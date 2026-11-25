@@ -52,6 +52,44 @@ module SearchHelper
     end
   end
 
+  # #2491: Die Stack-Kennung der Card, die ein Treffer öffnet — dieselbe
+  # Form wie in lib/blade_stack_routes.js (`data-uuid` der Card).
+  def search_row_stack_id(section, record)
+    case section
+    when :tasks           then "task:#{record.id}"
+    when :contacts, :knowledge_items then record.uuid
+    when :communications  then "communication:#{record.id}"
+    when :documents       then "document:#{record.id}"
+    when :invoices        then "invoice:#{record.id}"
+    when :topics          then "topic:#{record.slug}"
+    when :sources         then "src:#{record.slug}"
+    when :awaitings       then "awaiting:#{record.id}"
+    when :inbox_items     then "inboxitem:#{record.id}"
+    end
+  end
+
+  # Nur im Bereich „Stack“: Die Ziel-Card ist offen, der search-Controller
+  # hebt dort nach dem Sprung den Suchbegriff hervor.
+  def search_treffer_daten(search, stack_id)
+    return {} unless search.bereich_art == :stack && stack_id.present?
+    { such_treffer: search.query, such_karte: stack_id }
+  end
+
+  # „in <Projekt>“ / „im Stack“ — leer, wenn überall gesucht wird.
+  def search_bereich_marke(search)
+    case search.bereich_art
+    when :projekt then t("search.bereich.marke_projekt", name: search.topic&.name || t("search.bereich.projekt_unbekannt"))
+    when :stack   then t("search.bereich.marke_stack")
+    else ""
+    end
+  end
+
+  def search_card_title(search)
+    marke = search_bereich_marke(search)
+    titel = t("search.card.title", query: search.query)
+    marke.present? ? "#{titel} · #{marke}" : titel
+  end
+
   def search_row_title(section, record)
     case section
     when :tasks           then record.title

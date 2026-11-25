@@ -2742,6 +2742,15 @@ de:
       sources:         "Quellen"
       awaitings:       "Wiedervorlagen"
       inbox_items:     "Inbox"
+    bereich:
+      alles: "Alles"
+      projekt: "Projekt: %{name}"
+      stack: "Stack"
+      waehlen: "Suchbereich wählen"
+      tab_hinweis: "Tab wechselt"
+      marke_projekt: "in %{name}"
+      marke_stack: "im Stack"
+      projekt_unbekannt: "unbekanntem Projekt"
     card:
       title: "Suche: %{query}"
       loading: "lädt …"

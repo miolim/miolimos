@@ -13,7 +13,9 @@
 
     Locals: payload, search (SearchQuery) %>
 <% stack_id = "list:search:#{payload}" %>
-<% label    = t("search.card.title", query: search.query) %>
+<%# #2491: Der Bereich steht im Titel und in der Kopfzeile — eine
+    eingeschränkte Suche soll nie wie eine vollständige aussehen. %>
+<% label    = search_card_title(search) %>
 <article id="stack_card_<%= stack_id %>"
          data-uuid="<%= stack_id %>"
          class="stack-card shrink-0 relative w-[28rem] max-w-[calc(100vw-3rem)]
@@ -32,6 +34,10 @@
                 border-b border-slate-100 flex items-center gap-2">
       <span class="text-slate-500"><%= icon "search" %></span>
       <span class="font-semibold text-sm truncate" title="<%= search.query %>"><%= search.query %></span>
+      <% if (marke = search_bereich_marke(search)).present? %>
+        <span class="shrink-0 max-w-[12rem] truncate rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[11px] text-emerald-800"
+              title="<%= marke %>" data-such-bereich-marke><%= marke %></span>
+      <% end %>
       <span class="ml-auto text-xs text-slate-400 tabular-nums shrink-0"><%= search.total %></span>
     </div>
 

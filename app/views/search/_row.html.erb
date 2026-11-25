@@ -3,7 +3,12 @@
     turbo_frame: "_top", weil der Default-Frame hier das Such-Dropdown wäre —
     ohne _top landete die Zielseite in ihm („Content missing").
 
-    Locals: section (Symbol), record, snippet (HTML mit <mark> oder nil) %>
+    #2491: Im Bereich „Stack“ ist die Ziel-Card schon offen — blade-link
+    springt dann von selbst hin; `data-such-treffer` lässt den
+    search-Controller die Fundstelle in dieser Card hervorheben.
+
+    Locals: search (SearchQuery), section (Symbol), record,
+            snippet (HTML mit <mark> oder nil) %>
 <% target = search_row_target(section, record) %>
 <% title  = search_row_title(section, record) %>
 <% meta   = search_row_meta(section, record) %>
@@ -13,7 +18,8 @@
                 "blade-link-kind-value": target[:kind],
                 "blade-link-id-value": target[:id],
                 action: "click->blade-link#append",
-                turbo_frame: "_top" },
+                turbo_frame: "_top",
+                **search_treffer_daten(search, search_row_stack_id(section, record)) },
         class: "block hover:underline" do %>
     <div class="flex items-center gap-2">
       <span class="text-slate-500 shrink-0"><%= search_row_icon(section, record) %></span>

@@ -63,7 +63,7 @@
     <div data-search-collapse-target="panel"
          class="hidden md:block fixed md:static top-12 left-0 right-0 z-30
                 p-2 md:p-0 bg-white md:bg-transparent border-b md:border-0 border-slate-200">
-      <%= form_with url: search_path, method: :get, local: false, data: { turbo_frame: "search_results" } do |f| %>
+      <%= form_with url: search_path, method: :get, local: false, class: "relative", data: { turbo_frame: "search_results" } do |f| %>
         <%# #1611 (Hans): „Eigenartige Vorschlagsliste — es werden einzelne
             Zeichen angezeigt." Das ist die Formular-Vervollständigung des
             BROWSERS: Er merkt sich Werte, wenn ein Formular abgeschickt wird,
@@ -79,9 +79,23 @@
               data: { controller: "search",
                       # #1937: Escape schliesst die Vorschlagsliste (und nur sie —
                       # ist keine offen, gehoert Escape weiter dem Stapel).
+                      # #2491: Tab wechselt den Suchbereich (nur solange die
+                      # Liste offen ist und es etwas zu wechseln gibt).
+                      # Umschalt+Tab ist für Stimulus eine EIGENE Kombination:
+                      # `keydown.tab` allein greift bei gedrückter Umschalttaste
+                      # nicht (im Browser gemessen).
                       action: "input->search#submit keydown.enter->search#openAll " \
-                              "keydown.esc->search#schliessen",
+                              "keydown.esc->search#schliessen keydown.tab->search#bereichWechseln " \
+                              "keydown.shift+tab->search#bereichWechseln",
                       search_target: "input" } %>
+        <%# #2491: Bereich der Suche. Der search-Controller füllt die Felder
+            vor jedem Abschicken aus dem, was der Stack gerade zeigt. %>
+        <%= hidden_field_tag :bereich, "alles", id: nil, data: { such_feld: "bereich" } %>
+        <%= hidden_field_tag :projekt, "", id: nil, data: { such_feld: "projekt" } %>
+        <%= hidden_field_tag :karten, "", id: nil, data: { such_feld: "karten" } %>
+        <span data-such-feld="marke" hidden
+              class="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 max-w-[45%] truncate
+                     rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[11px] text-emerald-800"></span>
       <% end %>
     </div>
   </div>

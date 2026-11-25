@@ -1250,3 +1250,9 @@ html.dark .theme-icon-sun  { display: flex; }
    Dunkelmodus folgt über den slate-Remap. */
 .antwort-kopf,
 .faden-kopf { background-color: var(--color-slate-50); }
+
+/* #2491: Fundstelle eines Suchtreffers in einer offenen Card (Suchbereich
+   „Stack“). Gemalt über die CSS Custom Highlight API, siehe lib/such_marke.js
+   — kein eigenes Markup, deshalb hier kein Selektor auf ein Element. */
+::highlight(suchtreffer) { background-color: #fde68a; color: #78350f; }
+html.dark ::highlight(suchtreffer) { background-color: #b45309; color: #fffbeb; }

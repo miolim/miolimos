@@ -376,20 +376,29 @@ class KnowledgeItem < ApplicationRecord
     reply = item_types[:reply]
     tasks = Task.visible_to(actor).select(:id).to_sql
     kis   = basis.where.not(item_type: reply).select(:uuid).to_sql
-    faden = <<~SQL.squish
-      WITH RECURSIVE faden(uuid) AS (
-        SELECT k.uuid FROM knowledge_items k
-         WHERE k.item_type = #{reply.to_i}
-           AND ((k.parent_type = 'Task' AND k.parent_id_int IN (#{tasks}))
-             OR (k.parent_type = 'KnowledgeItem' AND k.parent_uuid IN (#{kis})))
-        UNION
-        SELECT k.uuid FROM knowledge_items k JOIN faden f ON k.parent_uuid = f.uuid
-         WHERE k.item_type = #{reply.to_i} AND k.parent_type = 'KnowledgeItem'
-      ) SELECT uuid FROM faden
-    SQL
     where.not(item_type: reply).merge(basis)
       .or(where(item_type: reply, creator_id: actor.id))
-      .or(where(item_type: reply).where("knowledge_items.uuid IN (#{faden})"))
+      .or(where(item_type: reply).where("knowledge_items.uuid IN (#{antworten_unter_sql(tasks, kis)})"))
+  end
+
+  # Alle Antworten, deren Gesprächswurzel eine der genannten Aufgaben oder
+  # einer der genannten Einträge ist — rekursiv durch die Nebenfäden. Beide
+  # Argumente sind fertige SQL-Unterabfragen (`…select(:id).to_sql`), nie
+  # Text von außen. Gebraucht von der Sichtbarkeit (oben) und von den
+  # Suchbereichen „Projekt“ und „Stack“ (#2491): eine Stelle, eine Regel.
+  def self.antworten_unter_sql(tasks_sql, kis_sql)
+    reply = item_types[:reply].to_i
+    <<~SQL.squish
+      WITH RECURSIVE faden(uuid) AS (
+        SELECT k.uuid FROM knowledge_items k
+         WHERE k.item_type = #{reply}
+           AND ((k.parent_type = 'Task' AND k.parent_id_int IN (#{tasks_sql}))
+             OR (k.parent_type = 'KnowledgeItem' AND k.parent_uuid IN (#{kis_sql})))
+        UNION
+        SELECT k.uuid FROM knowledge_items k JOIN faden f ON k.parent_uuid = f.uuid
+         WHERE k.item_type = #{reply} AND k.parent_type = 'KnowledgeItem'
+      ) SELECT uuid FROM faden
+    SQL
   end
 
   # #2295 (Testaudit, gemessen): Die Momentaufnahme war ein Leck. Nach dem

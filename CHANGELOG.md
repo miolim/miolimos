@@ -17,6 +17,16 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Search scope: the search field in the top bar can switch between
+  *Everything*, the *current project* (offered when the first card in the
+  stack is a project card or a project list) and the *Stack* (only the detail
+  cards currently open, including their replies; list cards do not count).
+  Switch by click or with Tab / Shift+Tab; every new search starts at
+  *Everything*, and a narrowed scope is shown as a badge in the field. The
+  result card (Enter) carries the scope in its stack id and title; for
+  *Stack* it keeps the set of cards that were open when searching. A hit in
+  the *Stack* scope jumps to the card that is already open and highlights the
+  search words there (#2491).
 - Task lists can be filtered by creator: the filter menu of the main task
   list and of a topic's task tab has a new "Created by" select. The topic
   tab's filter menu also gets the "Assigned to" select the main list already

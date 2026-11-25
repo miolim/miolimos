@@ -1401,6 +1401,8 @@ suchtreffer_klappen:
   label: nav.search_placeholder
 suche_im_stapel_oeffnen:
   label: shared.topbar.search
+suchbereich_waehlen:
+  label: search.bereich.waehlen
 
 # ── Rechnungen und Posteingang: Reste (#1672 Etappe 29) ─────────────────
 zeit_zuordnung_loesen:

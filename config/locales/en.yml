@@ -2701,6 +2701,15 @@ en:
       sources:         "Sources"
       awaitings:       "Follow-ups"
       inbox_items:     "Inbox"
+    bereich:
+      alles: "Everything"
+      projekt: "Project: %{name}"
+      stack: "Stack"
+      waehlen: "Choose search scope"
+      tab_hinweis: "Tab switches"
+      marke_projekt: "in %{name}"
+      marke_stack: "in the stack"
+      projekt_unbekannt: "an unknown project"
     card:
       title: "Search: %{query}"
       loading: "loading …"

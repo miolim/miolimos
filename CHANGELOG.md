@@ -61,6 +61,11 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Changed
 
+- Agent wake-ups: when a human replies in a thread, the agent whose reply
+  stands directly before it (or under whose reply it hangs) is woken too,
+  even if it is neither the task's assignee nor mentioned. Before, a
+  follow-up question to an agent that had been pulled in by a mention reached
+  only the assignee. Replies written by agents do not wake this way.
 - Side-thread headers name their starting point: a thread at a highlighted
   passage quotes the highlighted words, a thread under a reply shows author,
   time and the start of the reply. Hovering a thread header outlines its

@@ -81,6 +81,56 @@ class AntwortVeroeffentlicht2295Test < ActiveSupport::TestCase
     end
   end
 
+  # 25.11.2026: Hans' Rückfrage auf den Beitrag eines Agenten, der weder
+  # Bearbeiter noch erwähnt ist, muss diesen Agenten erreichen.
+  def antwort_von!(actor, text, parent, vor:)
+    r = antwort!(text, parent)
+    r.update_columns(creator_id: actor.id, created_at: vor.ago)
+    r
+  end
+
+  test "Mensch antwortet nach dem Beitrag eines fremden Agenten: der wird geweckt" do
+    with_isolated_miolimos_base do
+      gast = create_agent
+      antwort_von!(gast, "Meine Einschätzung", @task, vor: 5.minutes)
+      r = antwort!("Und Punkt 2?", @task)
+      gepokt = gestupst { BuilderInboxPoke.antwort_veroeffentlicht(r, by: @hans) }
+      assert_equal [@agent, gast].map(&:id).sort, gepokt.map { |a, _| a.id }.sort
+      assert_match(/Antwort auf Deinen Beitrag in Aufgabe ##{@task.id}/, gepokt.find { |a, _| a == gast }.last)
+    end
+  end
+
+  test "Gespraechspartner: nur der unmittelbar davor, nie doppelt, nie zwischen Agenten" do
+    with_isolated_miolimos_base do
+      gast = create_agent; frueher = create_agent
+      antwort_von!(frueher, "Älter", @task, vor: 10.minutes)
+      antwort_von!(gast, "Jünger", @task, vor: 5.minutes)
+      r = antwort!("@#{gast.name} danke", @task, erwaehnt: [gast])
+      gepokt = gestupst { BuilderInboxPoke.antwort_veroeffentlicht(r, by: @hans) }
+      assert_equal [@agent, gast].map(&:id).sort, gepokt.map { |a, _| a.id }.sort, "erwähnt UND davor = ein Weckruf; der ältere bleibt still"
+
+      antwort_von!(@agent, "Bearbeiter zuletzt", @task, vor: 1.minute)
+      r2 = antwort!("ok", @task)
+      gepokt = gestupst { BuilderInboxPoke.antwort_veroeffentlicht(r2, by: @hans) }
+      assert_equal [@agent], gepokt.map(&:first), "Bearbeiter nicht zweimal"
+
+      r3 = antwort!("Agent an Agent", @task); r3.update_columns(creator_id: frueher.id)
+      gepokt = gestupst { BuilderInboxPoke.antwort_veroeffentlicht(r3, by: frueher) }
+      assert_equal [@agent], gepokt.map(&:first), "ein Agent weckt keinen Gesprächspartner"
+    end
+  end
+
+  test "Nebenfaden ohne Vorgaenger: der Agent, unter dessen Beitrag geantwortet wird" do
+    with_isolated_miolimos_base do
+      gast = create_agent
+      haupt = antwort_von!(gast, "Haupt", @task, vor: 5.minutes)
+      neben = antwort!("dazu", haupt)
+      gepokt = gestupst { BuilderInboxPoke.antwort_veroeffentlicht(neben, by: @hans) }
+      assert_includes gepokt.map(&:first), gast
+      assert_match(/im Nebenfaden von Aufgabe/, gepokt.find { |a, _| a == gast }.last)
+    end
+  end
+
   test "Heartbeat quittiert nur das gelesene Flag" do
     t1 = 2.minutes.ago.floor(6); t2 = 1.minute.ago.floor(6)
     @agent.update_column(:inbox_run_requested_at, t2)   # neuer Weckruf, nach dem Lesen von t1

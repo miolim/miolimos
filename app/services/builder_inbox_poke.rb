@@ -106,11 +106,42 @@ class BuilderInboxPoke
       # einmal. (Mein Kommentar hier behauptete vorher, der Debounce fange
       # das ab; tut er nicht, poke_mentioned_agents schaltet ihn aus.)
       poke_mentioned_agents(reply, except: [by, task.assignee], note: "Erwähnung in einer Antwort #{wo}")
+      poke_gespraechspartner(reply, by: by, except: [task.assignee], note: "Antwort auf Deinen Beitrag #{wo.sub(/\Aauf /, "in ")}")
     else
       # #2295: Antworten haben keinen Titel — der steht an der Wurzel des Fadens.
       titel = reply.faden_wurzel&.title
       poke_mentioned_agents(reply, except: by, note: "Antwort an Dich in KI „#{titel}“")
+      poke_gespraechspartner(reply, by: by, note: "Antwort auf Deinen Beitrag in KI „#{titel}“")
     end
+  end
+
+  # Hans, 25.11.2026 („Der Trigger funktioniert nicht“): In #2468 bat er den
+  # Builder per Erwähnung um eine Einschätzung, der antwortete — und Hans'
+  # Rückfrage darauf weckte nur den Bearbeiter (den Researcher), weil sie
+  # keine Erwähnung mehr trug. Wer gerade geantwortet hat, ist aber der
+  # Angesprochene. Regel: Schreibt ein MENSCH, wird der Agent geweckt, dessen
+  # Beitrag unmittelbar davor im selben Faden steht; steht dort keiner, der
+  # Agent, unter dessen Beitrag die Antwort hängt. Nur bei Menschen — zwei
+  # Agenten würden sich sonst gegenseitig wachhalten. Bearbeiter und Erwähnte
+  # sind schon geweckt und fallen heraus.
+  def self.poke_gespraechspartner(reply, by:, except: [], note: nil)
+    return if by.is_a?(AgentActor)
+    partner = gespraechspartner(reply)
+    return unless partner.is_a?(AgentActor) && partner.active? && partner != by
+    return if Array(except).compact.include?(partner)
+    return if ActorMention.exists?(knowledge_item_uuid: reply.uuid, actor_id: partner.id)
+    poke(actor: partner, note: note, debounce: false)
+  end
+
+  def self.gespraechspartner(reply)
+    davor = KnowledgeItem.replies
+                         .where(parent_type: reply.parent_type, parent_id_int: reply.parent_id_int, parent_uuid: reply.parent_uuid)
+                         .where.not(published_at: nil).where.not(uuid: reply.uuid)
+                         .where("created_at <= ?", reply.created_at)
+                         .order(created_at: :desc).first
+    return davor.creator if davor
+    eltern = reply.parent
+    eltern.creator if eltern.is_a?(KnowledgeItem) && eltern.reply?
   end
 
   # #518 (Hans, 2026-06-05): Agenten, die in einem Reply-KI per @-Mention

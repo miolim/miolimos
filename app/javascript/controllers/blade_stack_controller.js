@@ -15,6 +15,7 @@ import { BladeStackEditModeMixin } from "lib/blade_stack_edit_mode"
 import { BladeStackMobileMixin } from "lib/blade_stack_mobile"
 import { BladeStackResizeMixin } from "lib/blade_stack_resize"
 import { BladeStackTastenmarkenMixin } from "lib/blade_stack_tastenmarken"
+import { BladeStackZiehenMixin } from "lib/blade_stack_ziehen"
 import { focusTargetAfterClose, endSpacerWidth, standingSpacerWidth, nextShelfStop, prevShelfStop } from "lib/blade_stack_close"
 import { stickyOffsets } from "lib/blade_stack_sticky"
 import { overhangClips } from "lib/blade_stack_overhang"
@@ -219,6 +220,8 @@ class BladeStackController extends Controller {
     // #288: Rechtsklick auf einen Spine → Swap zur vorherigen Position.
     // Listener auf dem Container, damit auch dynamisch angehaengte
     // Cards/Spines automatisch reagieren.
+    // #2493: Cards am Rücken an eine andere Stelle ziehen.
+    this._ziehenAn()
     this._contextMenuHandler = (e) => this.spineContextMenu(e)
     this.containerTarget.addEventListener("contextmenu", this._contextMenuHandler)
     // #474 (Hans, 2026-06-02): Mobil gibt es keinen Rechtsklick fuer die
@@ -737,6 +740,7 @@ class BladeStackController extends Controller {
   }
 
   disconnect() {
+    this._ziehenAus?.()
     if (this.popHandler) window.removeEventListener("popstate", this.popHandler)
     if (this.sidebarResetHandler) document.removeEventListener("click", this.sidebarResetHandler, true)
     if (this.keyHandler) window.removeEventListener("keydown", this.keyHandler)
@@ -2735,5 +2739,7 @@ Object.assign(BladeStackController.prototype, BladeStackMobileMixin)
 Object.assign(BladeStackController.prototype, BladeStackResizeMixin)
 // #1916: Tastenmarken am Ruecken (Zahl/Buchstabe je Stapelposition).
 Object.assign(BladeStackController.prototype, BladeStackTastenmarkenMixin)
+// #2493: Cards am Rücken ziehen.
+Object.assign(BladeStackController.prototype, BladeStackZiehenMixin)
 
 export default BladeStackController

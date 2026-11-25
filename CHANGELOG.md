@@ -17,6 +17,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Cards can be moved within the stack by dragging their spine with the mouse
+  (the counterpart to Ctrl/Cmd+Shift+←/→). While dragging, all spines line up
+  as a row under the pointer, the dragged one in violet; on release the card
+  is put at the chosen position, gets the focus and is expanded if it was
+  collapsed. Escape cancels. The stack itself stays untouched until the card
+  is dropped. Desktop with mouse only (#2493).
 - Search scope: the search field in the top bar can switch between
   *Everything*, the *current project* (offered when the first card in the
   stack is a project card or a project list) and the *Stack* (only the detail

@@ -1256,3 +1256,57 @@ html.dark .theme-icon-sun  { display: flex; }
    — kein eigenes Markup, deshalb hier kein Selektor auf ein Element. */
 ::highlight(suchtreffer) { background-color: #fde68a; color: #78350f; }
 html.dark ::highlight(suchtreffer) { background-color: #b45309; color: #fffbeb; }
+
+/* #2493: Cards am Rücken ziehen (lib/blade_stack_ziehen.js). Während des
+   Ziehens liegt eine Überlagerung über dem Stack; die echten Cards bleiben
+   unberührt. */
+.stack-zieh-lage {
+  position: fixed;
+  z-index: 60;
+  background: rgb(255 255 255 / 0.82);
+  cursor: grabbing;
+  overflow: hidden;
+}
+html.dark .stack-zieh-lage { background: rgb(15 23 42 / 0.82); }
+.stack-zieh-streifen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-right: 1px solid #e2e8f0;      /* slate-200 */
+  transition: left 160ms ease-out;
+  overflow: hidden;
+}
+html.dark .stack-zieh-streifen { border-right-color: #334155; }
+.stack-zieh-streifen[data-gezogen] {
+  background: #a78bfa !important;       /* violet-400 — wie STRG+UMSCHALT (#1670) */
+  z-index: 1;
+  box-shadow: 0 0 0 1px #7c3aed, 0 6px 16px rgb(0 0 0 / 0.25);
+  transition: left 60ms ease-out;
+}
+html.dark .stack-zieh-streifen[data-gezogen] { background: #6d28d9 !important; }
+.stack-zieh-bild { flex-shrink: 0; color: #64748b; }
+.stack-zieh-bild svg { width: 1.25rem; height: 1.25rem; }
+.stack-zieh-text {
+  flex: 1 1 0;
+  min-height: 0;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #334155;
+}
+html.dark .stack-zieh-text { color: #e2e8f0; }
+.stack-zieh-streifen[data-gezogen] .stack-zieh-text,
+.stack-zieh-streifen[data-gezogen] .stack-zieh-bild { color: #fff; }
+/* Der echte Rücken der gezogenen Card: ebenfalls violett. */
+html[data-karten-ziehen] .stack-card[data-zieh-quelle] .stack-spine { background: #a78bfa; }
+html[data-karten-ziehen].dark .stack-card[data-zieh-quelle] .stack-spine { background: #6d28d9; }
+html[data-karten-ziehen] { user-select: none; -webkit-user-select: none; cursor: grabbing; }

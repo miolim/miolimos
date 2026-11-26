@@ -636,8 +636,11 @@ html[data-tastenmodus="verschieben"].dark .stack-card[data-active="true"] .stack
   background: #94a3b8;          /* slate-400 — Antwort fokussiert */
 }
 /* Das Eingabefeld füllt die Card in der Höhe. */
-.antwort-card-form .cm-editor { min-height: 60vh; }
-.antwort-card-form .cm-scroller { min-height: 60vh; }
+/* #2512: Das Feld füllt die Card bis unten (Hans, 26.11.: „unten ein Fünftel
+   frei“). Die Kette Card → Form → Feld ist durchgehend flex; der Editor nimmt
+   den Rest. */
+.antwort-card-feld > .cm-editor { flex: 1 1 auto; min-height: 12rem; }
+.antwort-card-feld > .cm-editor .cm-scroller { flex: 1 1 auto; min-height: 0; }
 
 /* #352-follow (Hans, 2026-05-25): Render-Blade + Reference-Blades
    (KI + Topic) bekommen einen roten Spine in Focus-Abstufung. */

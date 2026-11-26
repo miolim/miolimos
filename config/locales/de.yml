@@ -420,6 +420,7 @@ de:
       oeffnen:     "In eigener Card antworten (g a)"
       ausgelagert: "Die Antwort wird in der Card rechts geschrieben."
       zeigen:      "Zur Antwort-Card"
+      entwurf:     "Gespeicherter Entwurf vom %{zeit} — Speichern behält ihn als Entwurf, Veröffentlichen gibt ihn frei."
     thread_search_placeholder: "Im Thread suchen …"
     older_replies:    "Ältere Antworten (%{count})"
     attachment:       "Dateianhang"

@@ -30,8 +30,11 @@ function composeText(form) {
 // aeltere Task-Comment-Forms `name="as_draft"`.
 function clickCompose(form, draft) {
   const btns = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'))
-  const draftBtn = btns.find(b => (b.name === "draft" || b.name === "as_draft") && b.value === "1")
-  const sendBtn  = btns.find(b => b !== draftBtn)
+  // #2512: In der Antwort-Card, die einen gespeicherten Entwurf bearbeitet,
+  // heißen beide Knöpfe `publish` — dort sagt data-compose-art, wer wer ist.
+  const draftBtn = btns.find(b => b.dataset.composeArt === "entwurf")
+                || btns.find(b => (b.name === "draft" || b.name === "as_draft") && b.value === "1")
+  const sendBtn  = btns.find(b => b.dataset.composeArt === "senden") || btns.find(b => b !== draftBtn)
   const target   = draft ? draftBtn : sendBtn
   if (target) target.click()
   else submitForm(form)

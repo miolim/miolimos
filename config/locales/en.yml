@@ -413,6 +413,7 @@ en:
       oeffnen:     "Reply in a separate card (g a)"
       ausgelagert: "The reply is being written in the card on the right."
       zeigen:      "Go to reply card"
+      entwurf:     "Saved draft from %{zeit} — Save keeps it as a draft, Publish releases it."
     thread_search_placeholder: "Search in thread …"
     older_replies:    "Older replies (%{count})"
     attachment:       "File attachment"

@@ -257,6 +257,15 @@ class KnowledgeItem < ApplicationRecord
     end
   end
 
+  # #2512: Der jüngste gespeicherte, noch nicht veröffentlichte Entwurf von
+  # `actor` im Hauptstrang von `parent` — die Antwort-Card bearbeitet ihn weiter,
+  # statt neben ihm eine zweite Antwort anzufangen.
+  def self.offener_entwurf(parent, actor)
+    return nil unless actor
+    antworten_an(parent).where(published_at: nil, creator_id: actor.id, bezug_anker: nil)
+                        .order(created_at: :desc).first
+  end
+
   # #2278 R3: Fäden an Stellen eines Elternteils — { anker => Anzahl }, so wie
   # der Leser sie sieht.
   def self.stellen_zahlen(parent, viewer:)

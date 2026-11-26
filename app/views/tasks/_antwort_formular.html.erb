@@ -6,6 +6,10 @@
     Feld die Höhe). Beide benutzen DENSELBEN Entwurfsschlüssel — ein
     angefangener Text wandert zwischen Schlitz und Card. %>
 <% in_card = local_assigns.fetch(:in_card, false) %>
+<%# #2512 (Hans, 26.11.): `entwurf` (nur in der Card) — ein gespeicherter
+    Entwurf; dann bearbeitet die Form ihn (PATCH) statt eine neue Antwort
+    anzulegen, mit eigenem lokalem Entwurfsschlüssel. %>
+<% entwurf = local_assigns[:entwurf] if in_card %>
 <%# #336 (Hans, 2026-05-31): Submit-Buttons nur sichtbar, wenn Text im
     Reply-Feld steht (Regression nach CM6-Umstellung — der alte
     task_comments/_form hatte das via buttons-when-filled, der neue
@@ -26,8 +30,8 @@
     muss. Der sticky-compose-Controller schrumpft das Feld beim
     Hochscrollen bis auf zwei Zeilen. Klebe-Strecke ist dieser
     content-Kasten, also der Antworten-Bereich. %>
-<%= form_with url: task_replies_path(task),
-      method: :post, local: false,
+<%= form_with url: entwurf ? task_reply_path(task, entwurf.uuid) : task_replies_path(task),
+      method: entwurf ? :patch : :post, local: false,
       data: { reply_compose: true,
               turbo_frame: "_top",
               controller: in_card ? "buttons-when-filled dirty-warn reply-timer antwort-card" : "buttons-when-filled dirty-warn reply-timer sticky-compose",
@@ -46,14 +50,15 @@
       Mention-Autocomplete, Mod-Enter→Submit). %>
   <div data-controller="draft-persist wikilink-autocomplete cite-autocomplete cm6-editor image-paste"
        data-action="paste->image-paste#paste"
-       data-draft-persist-key-value="reply.task.<%= task.id %>.body"
+       <% if in_card %>class="antwort-card-feld flex-1 min-h-0 flex flex-col"<% end %>
+       data-draft-persist-key-value="<%= entwurf ? "reply.entwurf.#{entwurf.uuid}.body" : "reply.task.#{task.id}.body" %>"
        data-wikilink-autocomplete-url-value="<%= suggest_knowledge_items_path %>"
        data-cite-autocomplete-url-value="<%= suggest_sources_path %>"
        data-cm6-editor-active-value="true"
        <%# #451: nach Entwurf-Save Compose refokussieren, damit der
            folgende Strg+Umschalt+Enter (Entwurf veroeffentlichen) greift. %>
        data-cm6-editor-autofocus-value="<%= (in_card || local_assigns[:focus_compose]) ? true : false %>">
-    <%= f.text_area :body, rows: in_card ? 16 : 2,
+    <%= f.text_area :body, rows: in_card ? 16 : 2, value: entwurf&.body,
           placeholder: t("tasks.reply_placeholder"),
           data: { draft_persist_target:         "input",
                   wikilink_autocomplete_target: "input",
@@ -72,11 +77,12 @@
       links, Veröffentlichen (grün) rechts, rechtsbündig. %>
   <div class="flex items-center justify-end gap-2 hidden"
        data-buttons-when-filled-target="actions">
-    <%= ui_button :antwort_entwurf_sichern, type: :submit, name: "draft", value: "1",
+    <%# Beim Bearbeiten eines Entwurfs heißt das Feld `publish` (update). %>
+    <%= ui_button :antwort_entwurf_sichern, type: :submit, name: entwurf ? "publish" : "draft", value: entwurf ? "" : "1", "data-compose-art": "entwurf",
           class: "inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 text-slate-600 text-xs hover:bg-slate-200 cursor-pointer" do %>
       <%= icon "check", size: "w-3.5 h-3.5" %><%= t("tasks.reply_save_draft") %>
     <% end %>
-    <%= ui_button :antwort_senden, type: :submit, name: "draft", value: "",
+    <%= ui_button :antwort_senden, type: :submit, name: entwurf ? "publish" : "draft", value: entwurf ? "1" : "", "data-compose-art": "senden",
           class: "inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 text-white text-xs hover:bg-emerald-700 cursor-pointer" do %>
       <%= icon "send", size: "w-3.5 h-3.5" %><%= t("tasks.reply_send") %>
     <% end %>

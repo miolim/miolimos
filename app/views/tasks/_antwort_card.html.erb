@@ -18,6 +18,9 @@
   stack_id = "antwort:task-#{task.id}"
   wirt     = "task:#{task.id}"
   titel    = t("tasks.antwort_card.titel", id: task.id)
+  # Hans (26.11.): Ein gespeicherter Entwurf wird übernommen und weiter-
+  # bearbeitet; solange die Card offen ist, verschwindet er aus dem Thread.
+  entwurf  = KnowledgeItem.offener_entwurf(task, current_actor)
 %>
 <article id="stack_card_<%= stack_id %>"
          data-uuid="<%= stack_id %>"
@@ -27,6 +30,7 @@
   <style>
     [data-uuid="<%= wirt %>"] [data-antwort-schlitz] { display: none; }
     [data-uuid="<%= wirt %>"] [data-antwort-ausgelagert] { display: flex; }
+    <% if entwurf %>[data-uuid="<%= wirt %>"] #reply_<%= entwurf.uuid %> { display: none; }<% end %>
   </style>
 
   <%= render "shared/blade_spine", stack_id: stack_id, title: titel,
@@ -38,8 +42,13 @@
       <span class="text-xs text-slate-500 truncate min-w-0"><%= titel %>: <%= task.title %></span>
     <% } %>
 
+    <% if entwurf %>
+      <p class="mt-3 text-xs text-slate-500" data-antwort-entwurf="<%= entwurf.uuid %>">
+        <%= t("tasks.antwort_card.entwurf", zeit: l(entwurf.updated_at, format: "%d.%m.%Y, %H:%M")) %>
+      </p>
+    <% end %>
     <div class="mt-3 flex-1 min-h-0 flex flex-col">
-      <%= render "tasks/antwort_formular", task: task, in_card: true %>
+      <%= render "tasks/antwort_formular", task: task, in_card: true, entwurf: entwurf %>
     </div>
   </div>
 </article>

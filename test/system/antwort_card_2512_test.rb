@@ -90,6 +90,44 @@ class AntwortCard2512Test < ApplicationSystemTestCase
     assert_no_selector karte, wait: 10
   end
 
+  # Hans (26.11.): „Wenn man bereits einen gespeicherten Antwortentwurf hat,
+  # wird dieser nicht übernommen.“ Die Card bearbeitet ihn weiter (keine
+  # zweite Antwort), im Thread ist er so lange ausgeblendet.
+  test "gespeicherter Entwurf wird in der Card weiterbearbeitet und dort veroeffentlicht" do
+    within(thread) do
+      find("[data-antwort-schlitz] .cm-content", wait: 10).send_keys("Gespeicherter Entwurf")
+      find("[data-antwort-schlitz] button[type=submit][value='1']", wait: 5).click
+      assert_selector "li[id^='reply_']", text: "Gespeicherter Entwurf", wait: 10
+    end
+    entwurf = KnowledgeItem.replies.find_by!(parent_type: "Task", parent_id_int: @a.id)
+    assert_nil entwurf.published_at
+
+    karte_oeffnen
+    within(karte) do
+      assert_selector "[data-antwort-entwurf='#{entwurf.uuid}']"
+      assert_selector ".cm-content", text: "Gespeicherter Entwurf", wait: 5
+      find(".cm-content").send_keys(" und fertig")
+    end
+    assert_no_selector "#{thread} #reply_#{entwurf.uuid}", visible: true
+    within(karte) { find("button[type=submit][name='publish'][value='1']", wait: 5).click }
+    assert_no_selector karte, wait: 10
+    within(thread) { assert_selector "#reply_#{entwurf.uuid}", text: "Gespeicherter Entwurf und fertig", wait: 10 }
+    antworten = KnowledgeItem.replies.where(parent_type: "Task", parent_id_int: @a.id)
+    assert_equal 1, antworten.count, "keine zweite Antwort neben dem Entwurf"
+    assert_not_nil antworten.first.published_at
+  end
+
+  # Hans (26.11.): „Das Textfeld über die gesamte Card-Höhe laufen lassen.“
+  test "Eingabefeld reicht bis an den unteren Rand der Card" do
+    karte_oeffnen
+    luecke = page.evaluate_script(<<~JS)
+      (() => { const k = document.querySelector("#{karte}").getBoundingClientRect()
+               const e = document.querySelector("#{karte} .cm-editor").getBoundingClientRect()
+               return k.bottom - e.bottom })()
+    JS
+    assert_operator luecke, :<, 40, "unten frei: #{luecke}px"
+  end
+
   test "Strg+Umschalt+Pfeil verschiebt Aufgabe und Antwort-Card zusammen" do
     karte_oeffnen
     find("#{thread} .stack-spine").click

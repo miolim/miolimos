@@ -40,13 +40,22 @@ class StackZiehen2493Test < ApplicationSystemTestCase
     r.map(&:to_f)
   end
 
+  # Reihenfolge, die nach dem Loslassen gälte (die Streifen selbst ordnen
+  # sich seit Runde 2 nicht mehr um).
   def streifen
+    page.evaluate_script("document.querySelector('[data-stack-zieh-lage]')?.dataset.vorschau")&.split(",")
+  end
+
+  # Die festen Streifen (ohne den gezogenen) von links nach rechts.
+  def feste_streifen
     page.evaluate_script(<<~JS)
-      Array.from(document.querySelectorAll("[data-stack-zieh-streifen]"))
+      Array.from(document.querySelectorAll("[data-stack-zieh-streifen]:not([data-gezogen])"))
            .sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left))
            .map(s => s.dataset.stackZiehStreifen)
     JS
   end
+
+  def links_von(sel) = page.evaluate_script("parseFloat(document.querySelector(#{sel.to_json}).style.left)")
 
   def aktiv = page.evaluate_script("document.querySelector('#blade_stack_container .stack-card[data-active=\"true\"]')?.dataset.uuid")
 
@@ -65,7 +74,8 @@ class StackZiehen2493Test < ApplicationSystemTestCase
     assert_equal 4, page.all("[data-stack-zieh-streifen]").size
     assert_selector "[data-stack-zieh-streifen='#{id(2)}'][data-gezogen]"
     assert_selector "html[data-karten-ziehen] .stack-card[data-uuid='#{id(2)}'][data-zieh-quelle]"
-    assert_equal anfang, streifen, "noch nicht bewegt: Reihe in Stack-Reihenfolge"
+    page.document.synchronize(5) { raise Capybara::ExpectationNotMet unless streifen == anfang }
+    assert_selector "[data-stack-zieh-marke][hidden]", visible: :all
 
     # Zwei Rückenbreiten nach links: von Stelle 3 auf Stelle 1.
     maus.move(x: x - 56, y: y, steps: 6)
@@ -94,6 +104,31 @@ class StackZiehen2493Test < ApplicationSystemTestCase
     assert_equal "rgb(167, 139, 250)", farbe.call
     assert_no_selector "[data-zieh-nachklang]", wait: 5
     refute_equal "rgb(167, 139, 250)", farbe.call
+  end
+
+  # Hans (26.11.): „Den Platz des Spines, von dem man startet, durch einen
+  # grauen Platzhalter kennzeichnen/freihalten.“ Die Reihe ordnet sich nicht
+  # um; der Platzhalter bleibt an der Startstelle, die Marke zeigt die Kante.
+  test "Startplatz bleibt als Platzhalter frei, die Reihe bleibt stehen" do
+    x, y = anfassen(id(2))
+    assert_selector "[data-stack-zieh-platzhalter]"
+    page.document.synchronize(5) { raise Capybara::ExpectationNotMet unless feste_streifen == anfang - [id(2)] }
+    platz = links_von("[data-stack-zieh-platzhalter]")
+    nachbar = links_von("[data-stack-zieh-streifen='#{id(1)}']")
+    assert_in_delta 28, platz - nachbar, 0.5, "Platzhalter sitzt rechts neben dem linken Nachbarn"
+
+    maus.move(x: x - 28, y: y, steps: 4)   # einen nach links
+    assert_equal ["list:tasks", id(0), id(2), id(1)], streifen
+    assert_selector "[data-stack-zieh-streifen='#{id(1)}'][data-ziel]"
+    assert_equal platz, links_von("[data-stack-zieh-platzhalter]"), "Platzhalter wandert nicht mit"
+    assert_equal nachbar, links_von("[data-stack-zieh-streifen='#{id(1)}']"), "Nachbar bleibt stehen"
+    assert_in_delta nachbar, links_von("[data-stack-zieh-marke]"), 0.5, "Marke an der linken Kante des Nachbarn"
+
+    maus.move(x: x, y: y, steps: 4)        # zurück auf den Platzhalter
+    assert_equal anfang, streifen
+    assert_selector "[data-stack-zieh-marke][hidden]", visible: :all
+    maus.up
+    assert_equal anfang, uuids
   end
 
   test "ganz nach rechts und ganz nach links, auch ueber die Enden hinaus" do

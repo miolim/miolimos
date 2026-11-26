@@ -12,6 +12,13 @@
 // beim Loslassen wird die Card EINMAL umgehängt — genau der Schritt, den das
 // Verschieben per Tastatur seit #293 macht (`_moveActiveCardPosition`).
 //
+// Zweite Runde (Hans, 26.11.): Die Reihe ordnet sich während des Ziehens
+// NICHT mehr um. Jeder Streifen bleibt an seinem Platz, der Platz der
+// gezogenen Card bleibt als grauer Platzhalter frei, und der gezogene Streifen
+// schwebt mit dem Zeiger darüber. Eine violette Marke zeigt, wo die Card
+// landen würde. So sieht man, von wo man gestartet ist, und „einen nach
+// links“ heißt: über den linken Nachbarn.
+//
 // Enthaltene Methoden:
 //   _ziehenAn / _ziehenAus   — Hörer an- und abmelden (connect/disconnect)
 //   _ziehenDruck             — Maustaste auf einem Rücken: Ziehen vormerken
@@ -89,6 +96,8 @@ export const BladeStackZiehenMixin = {
       this._ziehenBeginnen(event)
     }
     event.preventDefault()
+    z.zeigerX = event.clientX
+    this._ziehenSchweben()
     const nach = zielIndex(event.clientX, z.links, STREIFEN, z.cards.length)
     if (nach === z.nach) return
     z.nach = nach
@@ -138,6 +147,18 @@ export const BladeStackZiehenMixin = {
       lage.append(s)
       return s
     })
+    // Der freigehaltene Platz der gezogenen Card und die Marke, wo sie landet.
+    z.platzhalter = document.createElement("div")
+    z.platzhalter.className = "stack-zieh-platzhalter"
+    z.platzhalter.dataset.stackZiehPlatzhalter = ""
+    z.platzhalter.style.left = `${z.links - rahmen.left + z.von * STREIFEN}px`
+    z.marke = document.createElement("div")
+    z.marke.className = "stack-zieh-marke"
+    z.marke.dataset.stackZiehMarke = ""
+    z.marke.hidden = true
+    lage.prepend(z.platzhalter)
+    lage.append(z.marke)
+    z.zeigerX = event.clientX
     document.body.append(lage)
     z.lage = lage
     z.rahmenLinks = rahmen.left
@@ -147,14 +168,40 @@ export const BladeStackZiehenMixin = {
     requestAnimationFrame(() => { if (this._zieh === z) this._ziehenAnordnen() })
   },
 
-  // Streifen an ihre Plätze in der Reihe: die Reihenfolge, die nach dem
-  // Loslassen gälte.
+  // Streifen an ihre festen Plätze in der Reihe (Stack-Reihenfolge), die
+  // Marke an die Kante, an der die Card landen würde. Die Reihenfolge nach dem
+  // Loslassen steht in `data-vorschau` (für Tests und zum Nachsehen).
   _ziehenAnordnen() {
     const z = this._zieh
     if (!z?.streifen) return
-    reihenfolge(z.cards.length, z.von, z.nach).forEach((ursprung, platz) => {
-      z.streifen[ursprung].style.left = `${z.links - z.rahmenLinks + platz * STREIFEN}px`
+    const basis = z.links - z.rahmenLinks
+    z.streifen.forEach((s, i) => {
+      if (i !== z.von) s.style.left = `${basis + i * STREIFEN}px`
+      if (i !== z.von && i === z.nach) s.dataset.ziel = ""
+      else delete s.dataset.ziel
     })
+    this._ziehenSchweben()
+    const bleibt = !bewegt(z.von, z.nach)
+    if (bleibt) delete z.platzhalter.dataset.ziel
+    else z.platzhalter.dataset.ziel = "weg"
+    z.marke.hidden = bleibt
+    if (!bleibt) {
+      // Nach links: vor den Zielstreifen; nach rechts: hinter ihn.
+      const kante = z.nach < z.von ? z.nach : z.nach + 1
+      z.marke.style.left = `${basis + kante * STREIFEN}px`
+    }
+    z.lage.dataset.vorschau = reihenfolge(z.cards.length, z.von, z.nach)
+      .map(i => z.cards[i].dataset.uuid || "").join(",")
+  },
+
+  // Der gezogene Streifen folgt dem Zeiger, bleibt aber innerhalb der Reihe.
+  _ziehenSchweben() {
+    const z = this._zieh
+    if (!z?.streifen || !z.lage?.isConnected) return
+    const basis = z.links - z.rahmenLinks
+    const x = z.zeigerX - z.rahmenLinks - STREIFEN / 2
+    const links = Math.min(Math.max(x, basis), basis + (z.cards.length - 1) * STREIFEN)
+    z.streifen[z.von].style.left = `${links}px`
   },
 
   _ziehenLoslassen(event) {

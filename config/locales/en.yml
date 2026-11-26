@@ -407,6 +407,12 @@ en:
     reply_placeholder: "Write a reply …"
     reply_send:       "Publish"
     reply_save_draft: "Save"
+    # #2512: reply in its own card
+    antwort_card:
+      titel:       "Reply to #%{id}"
+      oeffnen:     "Reply in a separate card (g a)"
+      ausgelagert: "The reply is being written in the card on the right."
+      zeigen:      "Go to reply card"
     thread_search_placeholder: "Search in thread …"
     older_replies:    "Older replies (%{count})"
     attachment:       "File attachment"
@@ -1941,6 +1947,7 @@ en:
       close_active: "Close active card"
       close_focused: "Close focused card"
       task_done: "Task done / not done"
+      antwort_card: "Reply to the focused task in a separate card"
       indent: "Indent / outdent line (in text field)"
       this_help: "This help"
     # #2278 stage 2: rearrange a conversation (gespraech_umbau_controller)

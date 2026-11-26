@@ -1,0 +1,45 @@
+<%# #2512 (Hans): „Können wir die Antwort als separate Card neben dem Thread
+    darstellen lassen? … Die Card sollte dann einen grauen Spine haben und
+    wenn sie geöffnet ist, immer an der Thread-Card hängen, also nicht durch
+    andere Cards automatisch geschlossen werden. Schließen entweder aktiv
+    durch den Nutzer oder beim Absenden der Antwort."
+
+    - Dieselbe Form wie im Thread (tasks/_antwort_formular, in_card: true),
+      also derselbe Entwurf: Ein angefangener Text wandert mit.
+    - `data-haengt-an` macht die Card zum Anhängsel ihrer Aufgabe
+      (lib/stack_anhaengsel): Sie bleibt beim „Klick ersetzt rechts“ stehen,
+      wandert beim Verschieben mit und geht mit der Aufgabe zu.
+    - Das <style> blendet, solange diese Card offen ist, im Thread den
+      Schlitz aus und den Hinweis ein — serverseitig, also morph-fest (#2002),
+      wie bei der Nebenfäden-Card (#2321).
+
+    Locals: task %>
+<%
+  stack_id = "antwort:task-#{task.id}"
+  wirt     = "task:#{task.id}"
+  titel    = t("tasks.antwort_card.titel", id: task.id)
+%>
+<article id="stack_card_<%= stack_id %>"
+         data-uuid="<%= stack_id %>"
+         data-haengt-an="<%= wirt %>"
+         class="stack-card shrink-0 relative w-[36rem] max-w-[calc(100vw-3rem)]
+                bg-white border-l border-slate-200 first:border-l-0 flex">
+  <style>
+    [data-uuid="<%= wirt %>"] [data-antwort-schlitz] { display: none; }
+    [data-uuid="<%= wirt %>"] [data-antwort-ausgelagert] { display: flex; }
+  </style>
+
+  <%= render "shared/blade_spine", stack_id: stack_id, title: titel,
+        icon_html: icon("message_square"), label: titel %>
+
+  <div class="flex-1 min-w-0 min-h-0 overflow-y-auto p-4 flex flex-col">
+    <%= render "shared/blade_toolbar", uuid: stack_id, duplicate: false, append_dashboard: false,
+          entity_actions: capture { %>
+      <span class="text-xs text-slate-500 truncate min-w-0"><%= titel %>: <%= task.title %></span>
+    <% } %>
+
+    <div class="mt-3 flex-1 min-h-0 flex flex-col">
+      <%= render "tasks/antwort_formular", task: task, in_card: true %>
+    </div>
+  </div>
+</article>

@@ -320,6 +320,7 @@ Rails.application.routes.draw do
       collection do
         get  :faden
         get  :feed   # #2321: Nebenfäden-Card
+        get  :antwort_card   # #2512: Antwort in eigener Card
         post :faden_zurueckholen
         post :faden_befoerdern
       end

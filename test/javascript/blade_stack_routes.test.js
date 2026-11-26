@@ -36,6 +36,8 @@ const KIND_CASES = [
   ["time_entry",    "42",          "time:42",            "/time_entries/42/card"],
   // #2321: Nebenfäden-Card — Aufgabe (`task-<id>`) oder Eintrag (uuid).
   ["nebenfaeden",   "task-42",     "faeden:task-42",     "/tasks/42/replies/feed"],
+  // #2512: Antwort-Card einer Aufgabe.
+  ["antwort",       "task-42",     "antwort:task-42",    "/tasks/42/replies/antwort_card"],
 ]
 
 // #1838: Der Wächter, der gefehlt hat. Jede Zeile der Tabelle, die ein `kind`

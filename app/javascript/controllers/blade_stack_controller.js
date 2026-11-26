@@ -16,6 +16,7 @@ import { BladeStackMobileMixin } from "lib/blade_stack_mobile"
 import { BladeStackResizeMixin } from "lib/blade_stack_resize"
 import { BladeStackTastenmarkenMixin } from "lib/blade_stack_tastenmarken"
 import { BladeStackZiehenMixin } from "lib/blade_stack_ziehen"
+import { mitAnhaengseln, blockEnde, bloecke } from "lib/stack_anhaengsel"
 import { focusTargetAfterClose, endSpacerWidth, standingSpacerWidth, nextShelfStop, prevShelfStop } from "lib/blade_stack_close"
 import { stickyOffsets } from "lib/blade_stack_sticky"
 import { overhangClips } from "lib/blade_stack_overhang"
@@ -654,6 +655,17 @@ class BladeStackController extends Controller {
     }
     window.addEventListener("blade-stack:append", this._onAppendEvent)
 
+    // #2512: Eine Card schließt sich selbst (Antwort-Card nach dem Absenden).
+    // Das Ereignis kommt von innen aus der Card; `fokus` ist die data-uuid der
+    // Card, die danach den Fokus bekommt.
+    this._onCardSchliessen = (e) => {
+      const card = e.target.closest?.(".stack-card")
+      if (!card || !this.containerTarget.contains(card)) return
+      const fokus = e.detail?.fokus ? this.cardForUuid(e.detail.fokus) : null
+      this._closeCardElement(card, { fokus })
+    }
+    this.containerTarget.addEventListener("stack-card:schliessen", this._onCardSchliessen)
+
     // #1674 (aus immoOS #1097 uebernommen): Eine Card kann ihre Breite selbst
     // aendern (dort: Listen-Card, die auf Tabelle umschaltet). Der Stack rechnet
     // die Position jeder Card aus ihrer GEMESSENEN Breite — ohne Neuberechnung
@@ -796,6 +808,7 @@ class BladeStackController extends Controller {
       document.body.classList.remove("has-blade-stack")
     }
     if (this._onAppendEvent) window.removeEventListener("blade-stack:append", this._onAppendEvent)
+    if (this._onCardSchliessen) this.containerTarget.removeEventListener("stack-card:schliessen", this._onCardSchliessen)
     if (this._onRelayout) window.removeEventListener("blade-stack:relayout", this._onRelayout)
     if (this._keineAuswahlBeiModifier) {
       document.removeEventListener("mousedown", this._keineAuswahlBeiModifier, true)
@@ -1267,18 +1280,22 @@ class BladeStackController extends Controller {
   // Focus wo er ist. Ausserdem bleibt die Scrollposition erhalten: die
   // Cards links der geschlossenen ruecken nicht nach, die rechten fuellen
   // den Platz nach rechts auf (Flex-Reflow erledigt das von selbst).
-  _closeCardElement(card) {
-    this._closeCardElements([card])
+  _closeCardElement(card, optionen) {
+    this._closeCardElements([card], optionen)
   }
 
-  _closeCardElements(cards) {
+  // #2512: `fokus` — Card, die danach den Fokus bekommt (die Antwort-Card gibt
+  // ihn nach dem Absenden an ihre Aufgabe zurück, nicht an den Nachbarn rechts).
+  _closeCardElements(cards, { fokus = null } = {}) {
+    // #2512: Anhängsel (Antwort-Card) gehen mit ihrem Wirt zu.
+    const allCards  = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
+    cards = mitAnhaengseln(cards.filter(Boolean), allCards)
     cards = cards.filter(c => c && !c.classList.contains("is-closing"))  // Doppelklick-Schutz
     if (!cards.length) return
     if (!this._confirmDiscardDrafts(cards)) return
     // #1091: Nachfolger vorab bestimmen — null heisst „Focus bleibt".
-    const allCards  = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
     const active    = this.containerTarget.querySelector('.stack-card[data-active="true"]')
-    const focusNext = focusTargetAfterClose(allCards, cards, active)
+    const focusNext = (fokus && !cards.includes(fokus)) ? fokus : focusTargetAfterClose(allCards, cards, active)
     // #1091: Scrollposition festhalten. Waehrend die Cards auf Breite 0
     // gleiten schrumpft scrollWidth; der Browser klemmt scrollLeft dabei
     // nach und alles links wuerde nach rechts rutschen.
@@ -1717,18 +1734,18 @@ class BladeStackController extends Controller {
   _moveActiveCardPosition(delta) {
     const cards = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
     if (cards.length < 2) return
-    const idx = cards.findIndex(c => c.dataset.active === "true")
-    if (idx < 0) return
-    const targetIdx = idx + delta
-    if (targetIdx < 0 || targetIdx >= cards.length) return
-    const me   = cards[idx]
-    const swap = cards[targetIdx]
-    if (delta > 0) {
-      // nach me wird die Nachbar-Card EINGE-SCHOBEN (= me rueckt nach hinten).
-      me.parentNode.insertBefore(swap, me)
-    } else {
-      me.parentNode.insertBefore(me, swap)
-    }
+    const me = cards.find(c => c.dataset.active === "true")
+    if (!me) return
+    // #2512: verschoben wird der BLOCK — eine Aufgabe nimmt ihre Antwort-Card
+    // mit. Ohne Anhängsel ist der Block die Card allein (wie bisher).
+    // Bewegt wird nur der Nachbarblock (bzw. der eigene) — so wenige Knoten
+    // wie bisher, damit der Beobachter nicht mehr Umbau sieht als nötig.
+    const bl = bloecke(cards)
+    const i  = bl.findIndex(b => b.includes(me))
+    const j  = i + (delta > 0 ? 1 : -1)
+    if (j < 0 || j >= bl.length) return
+    if (delta > 0) bl[j].forEach(c => me.parentNode.insertBefore(c, bl[i][0]))
+    else           bl[i].forEach(c => me.parentNode.insertBefore(c, bl[j][0]))
     // requestAnimationFrame, damit der MutationObserver erst seinen
     // setActiveCard(lastAdded) macht und wir dann das letzte Wort haben.
     requestAnimationFrame(() => {
@@ -2337,9 +2354,13 @@ class BladeStackController extends Controller {
     // Deshalb: erst fragen, dann laden, und Entfernen + Einfuegen zum Schluss
     // in EINEM synchronen Zug. Nebengewinn: Schlaegt das Laden fehl, steht der
     // Stapel nicht mehr verstuemmelt da (alte Cards weg, neue nie gekommen).
+    // #2512: Hängt an der Quelle eine Card (Antwort-Card an ihrer Aufgabe),
+    // öffnet sich das Neue rechts DANEBEN — das Anhängsel bleibt stehen.
+    const alleCards = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
+    const rechtsVon = (art === "links") ? quelle : blockEnde(quelle, alleCards)
     let doomed = []
     if (art === "ersetzen") {
-      let cur = quelle.nextElementSibling
+      let cur = rechtsVon.nextElementSibling
       while (cur) {
         if (cur.classList?.contains("stack-card")) doomed.push(cur)
         cur = cur.nextElementSibling
@@ -2375,7 +2396,7 @@ class BladeStackController extends Controller {
       const vorher       = this.containerTarget.scrollLeft
       const spacerVorher = this._endSpacerWidthNow()
       doomed.forEach(c => c.remove())
-      let ref = quelle
+      let ref = rechtsVon
       nodes.forEach(n => { ref.after(n); ref = n })
       this._uniquifyCardId(card)
       this._applySavedWidth(card)

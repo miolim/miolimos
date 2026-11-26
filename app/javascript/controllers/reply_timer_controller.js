@@ -25,6 +25,9 @@ export default class extends Controller {
 
   begin() {
     if (this._state === "running") return
+    // #2512: Der Schlitz übernimmt den Entwurf aus der Antwort-Card — das ist
+    // kein Tippen und startet keine Zeit.
+    if (this.element.dataset.timerRuhe === "true") return
     if (!this.subjectTypeValue || !this.subjectIdValue) return
     this._state = "running"
     this._post(this.startUrlValue)

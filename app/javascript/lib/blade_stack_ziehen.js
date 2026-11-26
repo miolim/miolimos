@@ -21,6 +21,7 @@
 //   _ziehenAbbruch           — Escape, Fensterwechsel: alles zurück
 
 import { istZiehen, reiheLinks, zielIndex, reihenfolge, einfuegenVor, bewegt } from "lib/stack_ziehen"
+import { bloecke } from "lib/stack_anhaengsel"
 
 const STREIFEN = 28   // Breite eines Rückens (w-7)
 // Nach dem Loslassen bleibt der Rücken noch so lange violett, dann blendet er
@@ -57,6 +58,9 @@ export const BladeStackZiehenMixin = {
     const card = spine.closest(".stack-card")
     const cards = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
     if (!card || cards.length < 2) return
+    // #2512: Ein Anhängsel (Antwort-Card) zieht man nicht allein — es folgt
+    // seiner Aufgabe. Ein Klick auf seinen Rücken bleibt ein Klick.
+    if (card.dataset.haengtAn && cards.some(c => c.dataset.uuid === card.dataset.haengtAn)) return
 
     const z = this._zieh = { card, cards, von: cards.indexOf(card), nach: cards.indexOf(card),
                              x0: event.clientX, y0: event.clientY, aktiv: false }
@@ -172,6 +176,7 @@ export const BladeStackZiehenMixin = {
       const vor = einfuegenVor(cards.length, von, nach)
       if (vor === null) cards[cards.length - 1].after(card)
       else cards[vor].before(card)
+      this._bloeckeSchliessen()
     }
     // Wie beim Verschieben per Tastatur (#293 v3.1): Das Umhängen meldet der
     // Beobachter als „neue Card“ und setzt selbst einen Fokus. Wir setzen
@@ -209,6 +214,16 @@ export const BladeStackZiehenMixin = {
     delete n.card.dataset.ziehNachklang
     n.card.style.removeProperty("--zieh-nachklang-aus")
     this._ziehNachklang = null
+  },
+
+  // #2512: Nach dem Umhängen steht jedes Anhängsel wieder direkt rechts von
+  // seinem Wirt — die gezogene Aufgabe nimmt ihre Antwort-Card mit, und wer
+  // zwischen eine Aufgabe und ihre Antwort-Card fällt, landet dahinter.
+  _bloeckeSchliessen() {
+    bloecke(Array.from(this.containerTarget.querySelectorAll(".stack-card"))).forEach(block => {
+      let ref = block[0]
+      block.slice(1).forEach(a => { if (ref.nextElementSibling !== a) ref.after(a); ref = a })
+    })
   },
 
   _ziehenAbbruch() {

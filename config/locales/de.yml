@@ -414,6 +414,12 @@ de:
     reply_placeholder: "Antwort schreiben …"
     reply_send:       "Veröffentlichen"
     reply_save_draft: "Speichern"
+    # #2512: Antwort in eigener Card
+    antwort_card:
+      titel:       "Antwort an #%{id}"
+      oeffnen:     "In eigener Card antworten (g a)"
+      ausgelagert: "Die Antwort wird in der Card rechts geschrieben."
+      zeigen:      "Zur Antwort-Card"
     thread_search_placeholder: "Im Thread suchen …"
     older_replies:    "Ältere Antworten (%{count})"
     attachment:       "Dateianhang"
@@ -1972,6 +1978,7 @@ de:
       close_active: "Aktive Karte schließen"
       close_focused: "Fokussierte Karte schließen"
       task_done: "Aufgabe erledigt / nicht erledigt"
+      antwort_card: "Antwort zur fokussierten Aufgabe in eigener Card"
       indent: "Zeile ein- / ausrücken (im Textfeld)"
       this_help: "Diese Hilfe"
     # #2278 Stufe 2: Gespräch umsortieren (gespraech_umbau_controller)

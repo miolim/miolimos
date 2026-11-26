@@ -20,7 +20,12 @@ export default class extends Controller {
   connect() {
     this._k = `draft:${this.keyValue}`
     this._restore()
-    this._onInput  = () => this._scheduleSave()
+    // #2512: Gesichert wird nur, was IN DIESEM Feld getippt wurde. Zwei Felder
+    // können denselben Schlüssel haben (Antwort-Schlitz im Thread und
+    // Antwort-Card); ohne diese Merke schriebe der unberührte, ausgeblendete
+    // Schlitz beim Verlassen der Seite seinen alten Stand über den neuen.
+    this._geaendert = false
+    this._onInput  = () => { this._geaendert = true; this._scheduleSave() }
     this._onSubmit = (e) => { if (e.detail?.success !== false) this._clear() }
     this._onHide   = () => this._saveNow()
     // turbo:submit-end feuert auf dem <form> und bubbelt NACH OBEN. Der
@@ -37,6 +42,9 @@ export default class extends Controller {
   }
 
   disconnect() {
+    // #2512: Was in den letzten 500 ms getippt wurde, nicht verlieren, wenn
+    // das Feld verschwindet (Antwort-Card per ✕ geschlossen).
+    if (this._geaendert) this._saveNow()
     this.inputTarget.removeEventListener("input", this._onInput)
     this._form.removeEventListener("turbo:submit-end", this._onSubmit)
     window.removeEventListener("pagehide", this._onHide)
@@ -73,6 +81,8 @@ export default class extends Controller {
     // Beim Verwerfen NICHT erneut sichern — sonst schreibt der pagehide
     // des reload() den gerade verworfenen Entwurf zurück (#698, Hans).
     if (this._discarding) return
+    if (!this._geaendert) return
+    this._geaendert = false
     try {
       const v = this.inputTarget.value
       // #1698: Leerraum ist kein Entwurf — sonst bleibt er als unsichtbarer
@@ -83,6 +93,8 @@ export default class extends Controller {
   }
 
   _clear() {
+    clearTimeout(this._t)
+    this._geaendert = false
     try { localStorage.removeItem(this._k) } catch (e) {}
     this.element.querySelector(":scope > .draft-restored-hint")?.remove()
   }

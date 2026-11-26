@@ -59,6 +59,11 @@ const ROUTES = [
     url: rest => rest.startsWith("task-")
       ? `/tasks/${encodeURIComponent(rest.slice(5))}/replies/feed`
       : `/knowledge_items/${encodeURIComponent(rest)}/replies/feed` },
+  // #2512: Antwort-Card einer Aufgabe (`antwort:task-42`) — hängt an ihrer
+  // Aufgabe (lib/stack_anhaengsel).
+  { kind: "antwort", prefix: "antwort:",
+    stackId: id => `antwort:${id}`,
+    url: rest => `/tasks/${encodeURIComponent(rest.replace(/^task-/, ""))}/replies/antwort_card` },
   // #567: Topic-Eigenschaften-Blade (Pencil im Topic-Blade).
   { kind: "topic_props", prefix: "topicprops:",
     stackId: id => `topicprops:${id}`,

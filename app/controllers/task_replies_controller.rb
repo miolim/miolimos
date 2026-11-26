@@ -39,6 +39,12 @@ class TaskRepliesController < ApplicationController
     render partial: teil, layout: false, locals: { wurzel: @parent_task }
   end
 
+  # #2512: Antwort-Card — dasselbe Eingabefeld wie im Thread, als eigene Card
+  # rechts neben der Aufgabe.
+  def antwort_card
+    render partial: "tasks/antwort_card", layout: false, locals: { task: @parent_task }
+  end
+
   # create / update / destroy: AntwortAktionen (#2295 B1).
 
   # ── #2278 Stufe 2: Gespräch umsortieren ───────────────────────────────────

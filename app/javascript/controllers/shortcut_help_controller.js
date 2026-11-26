@@ -54,6 +54,7 @@ const GROUPS = [
     ["g  c", "shortcut_help.close_focused"],
     ["Alt + ← / →", "shortcut_help.trail"],
     ["g  d", "shortcut_help.task_done"],
+    ["g  a", "shortcut_help.antwort_card"],   // #2512
   ] },
   { title: "shortcut_help.group_open", note: "shortcut_help.group_open_note", rows: [
     [{ t: "shortcut_help.key_click" }, "shortcut_help.click_replace"],

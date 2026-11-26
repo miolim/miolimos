@@ -677,6 +677,12 @@ nebenfaden_zurueckholen:
 nebenfaeden_oeffnen:
   icon: corner_down_right
   label: shared.nebenfaeden.oeffnen
+# #2512: Antwort in eigener Card
+antwort_in_card:
+  icon: expand
+  label: tasks.antwort_card.oeffnen
+antwort_card_zeigen:
+  label: tasks.antwort_card.zeigen
 nebenfaeden_ordnung:
   icon: arrow_up_down
   label: shared.nebenfaeden.ordnung

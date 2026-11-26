@@ -46,6 +46,7 @@ export const BladeStackKeyboardMixin = {
     // Card (ausserhalb von Textfeldern, ohne Modifier):
     //   g c -> fokussierte Card schliessen
     //   g d -> Done/not-Done der fokussierten Task-Card togglen
+    //   g a -> Antwort-Card der fokussierten Aufgabe öffnen (#2512)
     if (!inText && !mod && !event.altKey && !event.shiftKey) {
       if (this._gPending) {
         this._gPending = false
@@ -56,6 +57,12 @@ export const BladeStackKeyboardMixin = {
         }
         if (active && event.key === "d") {
           const btn = active.querySelector("[data-task-done-toggle]")
+          if (btn) { event.preventDefault(); btn.click() }
+          return
+        }
+        // #2512: g a -> Antwort zur fokussierten Aufgabe in eigener Card.
+        if (active && event.key === "a") {
+          const btn = active.querySelector("[data-antwort-in-card]")
           if (btn) { event.preventDefault(); btn.click() }
           return
         }

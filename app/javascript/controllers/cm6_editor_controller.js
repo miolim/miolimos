@@ -395,8 +395,14 @@ export default class extends Controller {
 
     // #451 (Hans, 2026-06-01): nach Re-Render mit autofocus den Cursor
     // direkt in dieses Editor-Feld setzen (Compose nach Entwurf-Save).
+    // #2512: Schreibmarke ans ENDE — die Antwort-Card übernimmt einen
+    // angefangenen Entwurf, und weitergeschrieben wird hinten, nicht davor.
     if (this.autofocusValue) {
-      requestAnimationFrame(() => this.view?.focus())
+      requestAnimationFrame(() => {
+        if (!this.view) return
+        this.view.dispatch({ selection: { anchor: this.view.state.doc.length } })
+        this.view.focus()
+      })
     }
   }
 

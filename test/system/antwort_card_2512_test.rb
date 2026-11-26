@@ -45,8 +45,10 @@ class AntwortCard2512Test < ApplicationSystemTestCase
   test "öffnen, grauer Rücken, Schlitz weicht dem Hinweis; Absenden schließt und gibt den Fokus zurück" do
     karte_oeffnen
     assert_equal ["list:tasks", "task:#{@a.id}", "antwort:task-#{@a.id}"], uuids
-    farbe = page.evaluate_script("getComputedStyle(document.querySelector(\"#{karte} .stack-spine\")).backgroundColor")
-    assert_includes ["rgb(226, 232, 240)", "rgb(148, 163, 184)"], farbe, "grauer Rücken (slate-200 bzw. fokussiert slate-400)"
+    # Grauer Rücken (slate-200 bzw. fokussiert slate-400) — nach dem Farbübergang.
+    grau = ["rgb(226, 232, 240)", "rgb(148, 163, 184)"]
+    farbe = -> { page.evaluate_script("getComputedStyle(document.querySelector(\"#{karte} .stack-spine\")).backgroundColor") }
+    page.document.synchronize(5) { raise Capybara::ExpectationNotMet, farbe.call unless grau.include?(farbe.call) }
     assert_no_selector "#{thread} [data-antwort-schlitz] .cm-content", visible: true
     assert_selector "#{thread} [data-antwort-ausgelagert]", visible: true
 
@@ -93,7 +95,7 @@ class AntwortCard2512Test < ApplicationSystemTestCase
     find("#{thread} .stack-spine").click
     assert_selector "#{thread}[data-active='true']", wait: 5
     page.execute_script("document.activeElement?.blur()")
-    find("body").send_keys([:control, :shift, :arrow_left])
+    find("body").send_keys([:control, :shift, :left])
     assert_equal ["task:#{@a.id}", "antwort:task-#{@a.id}", "list:tasks"], uuids
   end
 end

@@ -82,6 +82,20 @@ class StackZiehen2493Test < ApplicationSystemTestCase
     assert_equal 4, page.all("#blade_stack_container .stack-card").size, "keine Card verloren oder gedoppelt"
   end
 
+  # Hans: „nach dem Loslassen den Card-Rücken noch einen Augenblick violett
+  # lassen“. Der abgelegte Rücken ist danach violett, obwohl die Card fokussiert
+  # ist (die Fokusfarbe muss also verlieren), und wird danach wieder normal.
+  test "nach dem Loslassen bleibt der Ruecken einen Augenblick violett" do
+    x, y = anfassen(id(2))
+    maus.move(x: x - 56, y: y, steps: 6)
+    maus.up
+    assert_selector ".stack-card[data-uuid='#{id(2)}'][data-active='true'][data-zieh-nachklang='']", wait: 5
+    farbe = -> { page.evaluate_script("getComputedStyle(document.querySelector(\".stack-card[data-uuid='#{id(2)}'] .stack-spine\")).backgroundColor") }
+    assert_equal "rgb(167, 139, 250)", farbe.call
+    assert_no_selector "[data-zieh-nachklang]", wait: 5
+    refute_equal "rgb(167, 139, 250)", farbe.call
+  end
+
   test "ganz nach rechts und ganz nach links, auch ueber die Enden hinaus" do
     x, y = anfassen(id(0))
     maus.move(x: x + 900, y: y, steps: 8)

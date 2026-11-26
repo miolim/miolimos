@@ -23,6 +23,10 @@
 import { istZiehen, reiheLinks, zielIndex, reihenfolge, einfuegenVor, bewegt } from "lib/stack_ziehen"
 
 const STREIFEN = 28   // Breite eines Rückens (w-7)
+// Nach dem Loslassen bleibt der Rücken noch so lange violett, dann blendet er
+// in NACHKLANG_AUS aus — man sieht, wo die Card gelandet ist (Hans, #2493).
+const NACHKLANG    = 1200
+const NACHKLANG_AUS = 400
 
 export const BladeStackZiehenMixin = {
   _ziehenAn() {
@@ -36,6 +40,7 @@ export const BladeStackZiehenMixin = {
       this.containerTarget.removeEventListener("pointerdown", this._ziehDruck)
     }
     this._ziehenAufraeumen()
+    this._ziehenNachklangEnde()
   },
 
   _ziehenDruck(event) {
@@ -91,6 +96,7 @@ export const BladeStackZiehenMixin = {
   _ziehenBeginnen(event) {
     const z = this._zieh
     z.aktiv = true
+    this._ziehenNachklangEnde()
     window.getSelection?.()?.removeAllRanges?.()
     const rahmen = this.containerTarget.getBoundingClientRect()
     z.links = reiheLinks(event.clientX, z.von, STREIFEN, z.cards.length,
@@ -161,6 +167,7 @@ export const BladeStackZiehenMixin = {
 
     const { card, cards, von, nach } = z
     this._ziehenAufraeumen()
+    this._ziehenNachklang(card)
     if (bewegt(von, nach)) {
       const vor = einfuegenVor(cards.length, von, nach)
       if (vor === null) cards[cards.length - 1].after(card)
@@ -178,6 +185,30 @@ export const BladeStackZiehenMixin = {
       this.pushTrailState()
       this.syncUrl({ pushHistory: false })
     }
+  },
+
+  // Rücken der abgelegten Card noch einen Augenblick violett halten, dann
+  // ausblenden. Ein neues Ziehen beendet den alten Nachklang sofort.
+  _ziehenNachklang(card) {
+    this._ziehenNachklangEnde()
+    card.dataset.ziehNachklang = ""
+    const t1 = setTimeout(() => {
+      // Die Ausblendzeit gibt es nur hier; die CSS-Regel liest sie.
+      card.style.setProperty("--zieh-nachklang-aus", `${NACHKLANG_AUS}ms`)
+      card.dataset.ziehNachklang = "aus"
+      const t2 = setTimeout(() => this._ziehenNachklangEnde(), NACHKLANG_AUS)
+      this._ziehNachklang = { card, timer: t2 }
+    }, NACHKLANG)
+    this._ziehNachklang = { card, timer: t1 }
+  },
+
+  _ziehenNachklangEnde() {
+    const n = this._ziehNachklang
+    if (!n) return
+    clearTimeout(n.timer)
+    delete n.card.dataset.ziehNachklang
+    n.card.style.removeProperty("--zieh-nachklang-aus")
+    this._ziehNachklang = null
   },
 
   _ziehenAbbruch() {

@@ -1309,4 +1309,14 @@ html.dark .stack-zieh-text { color: #e2e8f0; }
 /* Der echte Rücken der gezogenen Card: ebenfalls violett. */
 html[data-karten-ziehen] .stack-card[data-zieh-quelle] .stack-spine { background: #a78bfa; }
 html[data-karten-ziehen].dark .stack-card[data-zieh-quelle] .stack-spine { background: #6d28d9; }
+/* Nach dem Loslassen: Rücken der abgelegten Card bleibt einen Augenblick
+   violett (data-zieh-nachklang=""), dann blendet er aus (="aus", Dauer aus dem
+   Mixin). Der Übergang sitzt am Zustand "aus", weil er beim Entfernen des
+   Attributs sonst mit verschwände. `html:root` gibt die Stufen, um auch die
+   Farben fokussierter Listen-/Render-/Referenz-Cards zu schlagen (bis 0,5,0). */
+html:root .stack-card[data-zieh-nachklang=""] .stack-spine { background: #a78bfa; }
+html:root.dark .stack-card[data-zieh-nachklang=""] .stack-spine { background: #6d28d9; }
+html .stack-card[data-zieh-nachklang="aus"] .stack-spine {
+  transition: background-color var(--zieh-nachklang-aus, 400ms) ease-out;
+}
 html[data-karten-ziehen] { user-select: none; -webkit-user-select: none; cursor: grabbing; }

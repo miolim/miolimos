@@ -98,7 +98,8 @@ class AntwortCard2512Test < ApplicationSystemTestCase
     find("#{thread} [data-antwort-schlitz] .cm-content", wait: 10).send_keys("Alt")
     karte_oeffnen
     within(karte) { find(".cm-content").send_keys(" und neu") }
-    find("#{thread} .font-medium", text: "Antworten").click
+    # Fokus zurück an die Aufgabe (nicht den Antworten-Kopf: der klappt zu).
+    page.execute_script("document.querySelector(\"#{thread}\").dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
     page.document.synchronize(5) { raise Capybara::ExpectationNotMet, aktiv.to_s unless aktiv == "task:#{@a.id}" }
     find("#{thread} [data-antwort-in-card]").click
     page.document.synchronize(5) { raise Capybara::ExpectationNotMet, aktiv.to_s unless aktiv == "antwort:task-#{@a.id}" }

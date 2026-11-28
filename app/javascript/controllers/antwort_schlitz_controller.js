@@ -23,6 +23,9 @@ export default class extends Controller {
   }
 
   sichern() {
+    // #2549: Ist die Card schon offen, ist der Schlitz ausgeblendet und sein
+    // Text veraltet — er darf den Entwurf der Card nicht überschreiben.
+    if (this._cardOffen()) return
     const feld = this._feld()
     if (!feld) return
     try {
@@ -52,6 +55,10 @@ export default class extends Controller {
     // Der Stand ist gesichert, also keine „ungespeicherte Änderung“.
     textarea.dispatchEvent(new CustomEvent("draft-persist:restored", { bubbles: true }))
     if (!text) huelle.querySelector(":scope > .draft-restored-hint")?.remove()
+  }
+
+  _cardOffen() {
+    return !!document.querySelector(`.stack-card[data-haengt-an="${CSS.escape(this.wirtValue)}"]`)
   }
 
   _feld() {

@@ -587,7 +587,17 @@ class BladeStackController extends Controller {
       // — Rechnungen an einer Person, Aufgaben an einem Thema — hatten also
       // forceNew und oeffneten die Card jedes Mal erneut. Ausnahme bleibt das
       // Plus-Icon: `append_to_substack` heisst ausdruecklich "noch eine".
-      const alreadyOpen = !!this.cardForUuid(stackId)
+      const offen       = this.cardForUuid(stackId)
+      const alreadyOpen = !!offen
+      // #2549 (Hans): Ein Anhängsel (#2512, z. B. die Antwort-Card) gibt es je
+      // Wirt nur einmal — auch das „noch eine“ des Plus-Wegs springt dann
+      // hin, und der Fokus geht gleich ins Eingabefeld.
+      const einmalig = !!offen?.dataset.haengtAn
+      if (einmalig) {
+        this._springeZu(stackId, anchor)
+        offen.querySelector(".cm-content")?.focus()
+        return
+      }
 
       // #1509 (aus immoos #1348): Ist eine Oeffnungsart angegeben und die
       // aufrufende Card bekannt, entscheidet der KLICK, wo die neue Card

@@ -91,6 +91,23 @@ class AntwortCard2512Test < ApplicationSystemTestCase
     assert_selector "#{karte}[data-haengt-an='task:#{@a.id}'] .cm-content", text: "Von unten geöffnet", wait: 10
   end
 
+  # #2549 R2 (Hans): erneutes Klicken öffnet keine zweite Card, sondern
+  # fokussiert die offene — und der veraltete Schlitz überschreibt ihren
+  # Entwurf nicht.
+  test "erneuter Klick fokussiert die offene Card statt eine zweite zu öffnen" do
+    find("#{thread} [data-antwort-schlitz] .cm-content", wait: 10).send_keys("Alt")
+    karte_oeffnen
+    within(karte) { find(".cm-content").send_keys(" und neu") }
+    find("#{thread} .font-medium", text: "Antworten").click
+    page.document.synchronize(5) { raise Capybara::ExpectationNotMet, aktiv.to_s unless aktiv == "task:#{@a.id}" }
+    find("#{thread} [data-antwort-in-card]").click
+    page.document.synchronize(5) { raise Capybara::ExpectationNotMet, aktiv.to_s unless aktiv == "antwort:task-#{@a.id}" }
+    assert_equal 1, uuids.count("antwort:task-#{@a.id}"), uuids.inspect
+    assert page.evaluate_script("document.activeElement?.closest(\"#{karte}\") !== null"), "Fokus im Eingabefeld der Card"
+    accept_confirm { find("#{karte} [data-action~='click->blade-stack#closeCard']", match: :first).click }
+    assert_selector "#{thread} [data-antwort-schlitz] .cm-content", text: "Alt und neu", visible: true, wait: 5
+  end
+
   test "Klick ersetzt rechts überspringt die Antwort-Card; Aufgabe schließen nimmt sie mit" do
     karte_oeffnen
     card_oeffnen_von("task:#{@a.id}", "task", @b.id.to_s, "ersetzen")

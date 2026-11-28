@@ -679,7 +679,7 @@ nebenfaeden_oeffnen:
   label: shared.nebenfaeden.oeffnen
 # #2512: Antwort in eigener Card
 antwort_in_card:
-  icon: expand
+  icon: message_square_reply
   label: tasks.antwort_card.oeffnen
 antwort_card_zeigen:
   label: tasks.antwort_card.zeigen

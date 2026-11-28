@@ -86,5 +86,15 @@
           class: "inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 text-white text-xs hover:bg-emerald-700 cursor-pointer" do %>
       <%= icon "send", size: "w-3.5 h-3.5" %><%= t("tasks.reply_send") %>
     <% end %>
+    <%# #2549 (Hans): dieselbe „In eigener Card antworten“ wie oben am
+        Antworten-Kopf, auch hier neben den Knöpfen — nur im Thread, nur am
+        Desktop. Ohne data-antwort-in-card, damit `g a` den Kopfknopf nimmt. %>
+    <% unless in_card %>
+      <%= ui_button :antwort_in_card, size: "w-3.5 h-3.5",
+            data: { controller: "blade-link", action: "click->antwort-schlitz#sichern click->blade-link#append",
+                    blade_link_kind_value: "antwort", blade_link_id_value: "task-#{task.id}",
+                    blade_link_mode_value: "append_to_substack", antwort_in_card_neben: "" },
+            class: "max-md:hidden shrink-0 p-1 rounded border border-slate-200 text-slate-500 hover:bg-slate-50 cursor-pointer" %>
+    <% end %>
   </div>
 <% end %>

@@ -76,6 +76,21 @@ class AntwortCard2512Test < ApplicationSystemTestCase
                     text: "Angefangen im Schlitz und weiter in der Card", visible: true, wait: 5
   end
 
+  # #2549: derselbe Knopf (Lucide message-square-reply) steht auch rechts
+  # neben Speichern/Veröffentlichen und nimmt den angefangenen Text mit.
+  test "Knopf neben Speichern und Veröffentlichen öffnet die Card mit dem Text" do
+    assert_selector "#{thread} [data-antwort-in-card] svg[data-icon='message_square_reply']"
+    find("#{thread} [data-antwort-schlitz] .cm-content", wait: 10).send_keys("Von unten geöffnet")
+    neben = find("#{thread} [data-buttons-when-filled-target='actions'] [data-antwort-in-card-neben]", wait: 5)
+    knoepfe = page.evaluate_script(<<~JS)
+      Array.from(document.querySelectorAll("#{thread} [data-buttons-when-filled-target='actions'] > button"))
+        .map(b => b.dataset.composeArt || (b.hasAttribute("data-antwort-in-card-neben") ? "card" : "?"))
+    JS
+    assert_equal %w[entwurf senden card], knoepfe
+    neben.click
+    assert_selector "#{karte}[data-haengt-an='task:#{@a.id}'] .cm-content", text: "Von unten geöffnet", wait: 10
+  end
+
   test "Klick ersetzt rechts überspringt die Antwort-Card; Aufgabe schließen nimmt sie mit" do
     karte_oeffnen
     card_oeffnen_von("task:#{@a.id}", "task", @b.id.to_s, "ersetzen")

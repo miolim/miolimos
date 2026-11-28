@@ -31,7 +31,9 @@ release is cut, this section is renamed to the new version and a fresh
   "click replaces right", moves with it and closes with it), closes on
   submit and hands focus back to the task. A draft travels between the
   thread and the card; a saved draft reply is picked up and edited in the
-  card instead of starting a second reply (#2512).
+  card instead of starting a second reply (#2512). The button uses a
+  speech-bubble reply icon and also sits next to Save/Publish below the
+  composer (#2549).
 - arXiv links (`arxiv.org/pdf/…`, `/abs/…`, also `export.arxiv.org`, with or
   without version and `.pdf`) are imported as a source with the PDF attached.
   Metadata comes from the arXiv API (title, authors in order, first-version

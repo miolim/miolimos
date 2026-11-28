@@ -28,7 +28,9 @@ module Inbox
       # AudioTranscribe.audio_url? (die Vorschlagsliste läuft je Zeile). Ein
       # PDF hinter einer Adresse ohne .pdf lässt sich im Menü von Hand wählen;
       # process! prüft dann am Inhalt, ob wirklich ein PDF kam.
+      # #2544: arXiv-Adressen (pdf/abs, ohne .pdf) gelten ebenfalls als PDF.
       def self.pdf_url?(url)
+        return true if Inbox::Bib::Arxiv.arxiv_url?(url)
         URI.parse(url.to_s.strip).path.to_s.downcase.end_with?(".pdf")
       rescue URI::InvalidURIError
         false
@@ -65,7 +67,9 @@ module Inbox
 
         item.update_column(:result, item.result.merge(
           "source"      => { "slug" => source.slug, "reused" => existing.present? },
-          "provenance"  => result[:provenance]
+          "provenance"  => result[:provenance],
+          # #2544: Version, Erst-/Lesefassung, Kategorie — dokumentarisch.
+          **(result[:arxiv].present? ? { "arxiv" => result[:arxiv].stringify_keys } : {})
         ))
         record_result(item, knowledge_item: ki)
       end
@@ -80,6 +84,8 @@ module Inbox
       def hole_pdf!(item)
         url = item.source_url.to_s.strip
         raise "InboxItem hat keine source_url" if url.empty?
+        # #2544: arxiv.org/abs/… ist die Übersichtsseite — das PDF liegt unter /pdf/….
+        url = Inbox::Bib::Arxiv.pdf_url(url) || url
 
         antwort = SafeHttp.get(url, headers: { "User-Agent" => "miolimOS/1.0 (+pdf-import)" },
                                open_timeout: 5, read_timeout: 60, max_bytes: PDF_MAX_BYTES)
@@ -120,13 +126,15 @@ module Inbox
           pages:           result[:pages].presence,
           abstract:        result[:abstract].presence,
           language:        result[:language].presence,
+          archive:          result[:archive].presence,
+          archive_location: result[:archive_location].presence,
           url:             result[:url].presence,
           accessed:        Date.current,
           creator:         actor
         )
         source.save!
 
-        if (ident = result[:identifier]) && ident[:value].to_s.strip.present?
+        Inbox::Bib::SourceMatcher.identifiers(result).each do |ident|
           source.source_identifiers.create!(scheme: ident[:scheme], value: ident[:value])
         end
         sync_creators!(source, result[:authors], actor: actor)

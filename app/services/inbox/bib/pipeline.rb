@@ -7,7 +7,7 @@ module Inbox
     # und versucht die nächste.
     #
     # Normalisiertes Ergebnis (Hash):
-    #   provenance:      "crossref" | "openlibrary" | "embedded" | "ai" | "filename"
+    #   provenance:      "arxiv" | "crossref" | "openlibrary" | "embedded" | "ai" | "filename"
     #   csl_type:        String   (Source::CSL_TYPES)
     #   title:           String   (required)
     #   container_title: String?
@@ -23,9 +23,12 @@ module Inbox
     #   url:             String?
     #   authors:         Array<{given:, family:}>
     #   identifier:      { scheme:, value: } | nil
+    #   identifiers:     Array<{scheme:, value:}>? (#2544: mehrere, z. B. arXiv + DOI;
+    #                    sonst gilt `identifier`)
+    #   archive, archive_location: String? (#2544: arXiv + „ID-Version [Kategorie]“)
     class Pipeline
       def self.strategies
-        [DoiCrossref, IsbnOpenlibrary, EmbeddedInfo, AiClassifier, Filename]
+        [Arxiv, DoiCrossref, IsbnOpenlibrary, EmbeddedInfo, AiClassifier, Filename]
       end
 
       def self.call(item:, path:, text:)

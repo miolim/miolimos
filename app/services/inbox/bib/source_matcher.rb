@@ -13,7 +13,16 @@ module Inbox
     # Anhang einzuhängen.
     module SourceMatcher
       def self.find(result)
-        find_by_identifier(result[:identifier]) || find_by_title_author(result)
+        identifiers(result).lazy.map { |i| find_by_identifier(i) }.find(&:itself) ||
+          find_by_title_author(result)
+      end
+
+      # #2544: Ein Ergebnis kann mehrere Kennungen tragen (arXiv + DOI); ohne
+      # `identifiers` gilt die eine `identifier`. Auch der Import legt genau
+      # diese Liste an.
+      def self.identifiers(result)
+        liste = Array(result[:identifiers]).presence || Array.wrap(result[:identifier])
+        liste.select { |i| i.present? && i[:value].to_s.strip.present? }
       end
 
       def self.find_by_identifier(ident)

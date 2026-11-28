@@ -8,6 +8,10 @@ module Inbox
     # simpel-aufgeräumtes Body-Text, legt KI als web_clip an. Ohne
     # readability-Bibliothek; reicht für die meisten Artikel-Pages.
     class WebClip < ProcessorBase
+      # #2544: process! fängt sie und leitet an den PDF-Import um; andere
+      # Aufrufer von fetch_html (TED, Kontakte) sehen die klare Meldung.
+      class PdfStattHtml < RuntimeError; end
+
       def self.kind        = "web_clip"
       def self.label       = "Web-Page als KI clippen"
       def self.description = "Lädt die URL, extrahiert Title + Text-Inhalt, legt als web_clip-KI an."
@@ -21,7 +25,14 @@ module Inbox
         url = item.source_url.to_s.strip
         raise "InboxItem hat keine source_url" if url.empty?
 
-        html = fetch_html(url)
+        begin
+          html = fetch_html(url)
+        rescue PdfStattHtml
+          # #2544: Liefert ein Link ohne .pdf doch ein PDF, übernimmt der
+          # PDF-Import (holt die Datei selbst, legt Source + PDF-KI an).
+          item.update!(processor_kind: PdfBibImport.kind)
+          return PdfBibImport.new.process!(item, actor: actor)
+        end
         meta   = extract_meta_tags(html)
         title  = (meta[:title].presence || extract_title(html).presence ||
                   item.title.presence || url)
@@ -119,9 +130,9 @@ module Inbox
         # eine Fehlermeldung, die nichts sagt. Jetzt sagt sie, was los ist.
         art = antwort.content_type.to_s.split(";").first.to_s.strip
         if art == "application/pdf"
-          # #2437: Den passenden Weg gibt es — sagen, welcher es ist.
-          raise "Die Adresse liefert ein PDF, keine Webseite — ein Web-Clip braucht HTML. " \
-                "Für PDFs im Menü #{Inbox::Processors::PdfBibImport.label.inspect} wählen."
+          # #2437/#2544: Den passenden Weg gibt es — process! leitet um.
+          raise PdfStattHtml, "Die Adresse liefert ein PDF, keine Webseite — ein Web-Clip braucht HTML. " \
+                              "Für PDFs im Menü #{Inbox::Processors::PdfBibImport.label.inspect} wählen."
         elsif art.present? && !art.start_with?("text/", "application/xhtml")
           raise "Die Adresse liefert #{art}, keine Webseite — ein Web-Clip braucht HTML."
         end

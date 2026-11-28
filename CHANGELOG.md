@@ -19,10 +19,26 @@ release is cut, this section is renamed to the new version and a fresh
 
 - Cards can be moved within the stack by dragging their spine with the mouse
   (the counterpart to Ctrl/Cmd+Shift+←/→). While dragging, all spines line up
-  as a row under the pointer, the dragged one in violet; on release the card
-  is put at the chosen position, gets the focus and is expanded if it was
-  collapsed. Escape cancels. The stack itself stays untouched until the card
-  is dropped. Desktop with mouse only (#2493).
+  as a row that stays in place; the starting slot is kept free as a grey
+  placeholder, the dragged spine (violet) follows the pointer and a violet
+  marker shows where the card will land. On release the card is put at the
+  chosen position, gets the focus and is expanded if it was collapsed; its
+  spine stays violet for a moment. Escape cancels. The stack itself stays
+  untouched until the card is dropped. Desktop with mouse only (#2493).
+- Reply in a separate card: a button in the replies header (or `g a`) opens
+  the reply composer as its own card next to the task, with a grey spine and
+  a full-height editor. The card is attached to its task (it is skipped by
+  "click replaces right", moves with it and closes with it), closes on
+  submit and hands focus back to the task. A draft travels between the
+  thread and the card; a saved draft reply is picked up and edited in the
+  card instead of starting a second reply (#2512).
+- arXiv links (`arxiv.org/pdf/…`, `/abs/…`, also `export.arxiv.org`, with or
+  without version and `.pdf`) are imported as a source with the PDF attached.
+  Metadata comes from the arXiv API (title, authors in order, first-version
+  date, version, category, abstract); the source gets the arXiv id and the
+  DOI `10.48550/arXiv.<id>`, and a second import finds the existing source.
+  A web clip whose link turns out to deliver a PDF is handed to the PDF
+  import instead of failing (#2544).
 - Search scope: the search field in the top bar can switch between
   *Everything*, the *current project* (offered when the first card in the
   stack is a project card or a project list) and the *Stack* (only the detail

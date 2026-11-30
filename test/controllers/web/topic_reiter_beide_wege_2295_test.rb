@@ -43,7 +43,9 @@ class TopicReiterBeideWege2295Test < ActionDispatch::IntegrationTest
     when "communications"
       c = Email.create!(direction: "inbound", subject: s, sent_at: Time.current, external_id: SecureRandom.hex(8)); CommunicationTopic.create!(communication: c, topic: @topic)
     when "kalender"
-      Event.create!(title: s, starts_at: Time.current + 1.day, topic: @topic, creator: @hans)
+      # Mitte des laufenden Monats: der Reiter zeigt nur diesen Monat (mit +1 Tag
+      # schlug der Test am Monatsletzten fehl, #2588-Deploy 30.11.).
+      Event.create!(title: s, starts_at: Time.current.beginning_of_month + 14.days + 12.hours, topic: @topic, creator: @hans)
     end
     s
   end

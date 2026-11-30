@@ -72,6 +72,34 @@ class Api::V1::KnowledgeItemsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # #2588: Ein Agent legte eine HTML-Seite an, die als Markdown dargestellt
+  # wurde — die API kannte render_mode nicht.
+  test "render_mode: anlegen, umschalten, ausliefern, unbekannten Wert abweisen" do
+    with_isolated_miolimos_base do
+      post "/api/v1/knowledge_items",
+           params: { title: "Netz", item_type: "note", content: "<html><body>x</body></html>", render_mode: "html" },
+           headers: @headers
+      assert_response :created
+      data = JSON.parse(response.body)["data"]
+      assert_equal "html", data["render_mode"]
+      assert KnowledgeItem.find(data["uuid"]).render_html?
+
+      patch "/api/v1/knowledge_items/#{data['uuid']}", params: { render_mode: "markdown" }, headers: @headers
+      assert_response :success
+      assert_equal "markdown", JSON.parse(response.body)["data"]["render_mode"]
+
+      patch "/api/v1/knowledge_items/#{data['uuid']}", params: { render_mode: "pdf", title: "Neu" }, headers: @headers
+      assert_response :unprocessable_entity
+      assert_equal "Netz", KnowledgeItem.find(data["uuid"]).title, "kein halbes Update"
+
+      vorher = KnowledgeItem.count
+      post "/api/v1/knowledge_items",
+           params: { title: "Kaputt", item_type: "note", content: "x", render_mode: "htm" }, headers: @headers
+      assert_response :unprocessable_entity
+      assert_equal vorher, KnowledgeItem.count, "nichts angelegt"
+    end
+  end
+
   test "PATCH updates title, content and tags through FileProxy" do
     with_isolated_miolimos_base do
       post "/api/v1/knowledge_items",

@@ -10,6 +10,8 @@ module Api
           indexed_at: k.indexed_at, created_at: k.created_at, updated_at: k.updated_at,
           superseded_by_uuid: k.superseded_by_uuid, superseded_at: k.superseded_at,
           orcid: k.orcid,
+          # #2588: markdown | html (html = sandboxed iframe in der Card).
+          render_mode: k.render_mode,
           # #708 (Hans): Kontaktdaten von Personen/Organisationen mitliefern —
           # bisher sah der Agent Adresse/Telefon/IDs nicht und meldete „keine
           # Adresse". Bei Nicht-Personen sind die Arrays leer.
@@ -65,6 +67,11 @@ module Api
       end
 
       def create
+        # #2588: render_mode VOR dem Anlegen prüfen — ein Tippfehler soll kein
+        # halbes KI hinterlassen.
+        modus = gewuenschter_render_mode
+        return render(json: { error: "render_mode must be one of: #{KnowledgeItem.render_modes.keys.join(', ')}",
+                              code: "invalid" }, status: :unprocessable_entity) if modus == :ungueltig
         item = FileProxy.create(
           actor:     current_actor,
           title:     params.require(:title),
@@ -74,6 +81,7 @@ module Api
           contacts:  Array(params[:contacts]),
           tags:      Array(params[:tags])
         )
+        item.update!(render_mode: modus) if modus
         render_one(item, serializer: ITEM_SERIALIZER, status: :created)
       end
 
@@ -85,6 +93,9 @@ module Api
       # über FileProxy.update, das Frontmatter und Datei-Spiegel mitzieht.
       def update
         item = KnowledgeItem.find(params[:uuid])
+        # #2588: vor jeder Änderung prüfen, sonst bliebe ein halbes Update.
+        modus = gewuenschter_render_mode
+        raise ArgumentError, "render_mode must be one of: #{KnowledgeItem.render_modes.keys.join(', ')}" if modus == :ungueltig
 
         # #460: Supersession (Achse B) — superseded_by_uuid setzen/leeren.
         # Erst die Spalte, dann (über FileProxy.update unten) re-exportieren
@@ -112,6 +123,9 @@ module Api
 
         # #708 (Hans): Personen-Kontaktdaten (Adresse/Telefon/IDs) pflegen.
         apply_contact_data!(item)
+
+        # #2588: Darstellung umschalten (wie der <>-Knopf in der Card).
+        item.update!(render_mode: modus) if modus
 
         # Re-Export + Commit, wenn Body/Frontmatter ODER die Supersession
         # sich geändert hat (Letztere ändert das Export-Frontmatter).
@@ -260,6 +274,13 @@ module Api
       end
 
       private
+
+      # #2588: nil = nicht übergeben, :ungueltig = unbekannter Wert.
+      def gewuenschter_render_mode
+        return nil unless params.key?(:render_mode)
+        wert = params[:render_mode].to_s
+        KnowledgeItem.render_modes.key?(wert) ? wert : :ungueltig
+      end
 
       # #708 (Hans): Personen-/Org-Kontaktdaten per API pflegen. Replace-
       # Semantik je Feld (nur wenn der Key gesendet wird): der Agent liest

@@ -93,6 +93,11 @@ release is cut, this section is renamed to the new version and a fresh
   header; a reply header spans the full width from separator to separator
   (#2325).
 
+- The Operations API accepts `render_mode` (`markdown` or `html`) when
+  creating or updating a knowledge item and returns it. Agents can thus store
+  an HTML page that is shown in the sandboxed frame instead of as Markdown
+  (#2588).
+
 ### Changed
 
 - Agent wake-ups: when a human replies in a thread, the agent whose reply

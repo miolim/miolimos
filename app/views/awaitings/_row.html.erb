@@ -18,7 +18,7 @@
            <%= 'bg-rose-50/40' if overdue %>
            <%= 'bg-amber-50/40' if soon && !overdue %>">
 
-  <span class="shrink-0 <%= overdue ? 'text-rose-500' : 'text-amber-500' %>" title="Wartepunkt">⏳</span>
+  <span class="shrink-0 <%= overdue ? 'text-rose-500' : 'text-amber-500' %>" title="<%= t("dashboard.waiting_point") %>"><%= icon "waiting", size: "w-4 h-4" %></span>
 
   <% if blade_kind && blade_id %>
     <a href="<%= awaiting_path(awaiting) %>"

@@ -145,7 +145,7 @@
           <div class="mt-1 space-y-0.5">
             <% awaitings_open.each do |a| %>
               <div class="text-[13px] flex items-center gap-2">
-                <span class="w-5 text-center text-amber-500">⏳</span>
+                <span class="w-5 flex justify-center text-amber-500"><%= icon "waiting", size: "w-4 h-4" %></span>
                 <%# #810: im aktuellen Stack öffnen; href bleibt Fallback. %>
                 <%= link_to a.title, awaiting_path(a),
                       data: { action: "click->blade-stack#openAwaiting",

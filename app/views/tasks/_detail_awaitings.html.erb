@@ -44,7 +44,7 @@
   <ul class="pl-6 text-[13px]">
     <% awaitings.each do |a| %>
       <li class="task-awaitings-list-item flex items-center gap-2 py-0.5">
-        <span class="<%= a.overdue? ? 'text-rose-500' : 'text-amber-500' %>">⏳</span>
+        <span class="<%= a.overdue? ? 'text-rose-500' : 'text-amber-500' %>"><%= icon "waiting", size: "w-4 h-4" %></span>
         <%= link_to a.title.truncate(50), awaiting_path(a),
               class: "hover:underline flex-1 min-w-0 truncate" %>
         <span class="text-xs text-slate-500"><%= l(a.follow_up_at, format: :short) if a.follow_up_at %></span>

@@ -59,7 +59,7 @@
   <a href="#" class="min-w-0 truncate hover:underline text-slate-700"
      data-action="click->blade-stack#openTask" data-task-id="<%= obj.id %>"><%= obj.title %></a>
 <% when :awaiting %>
-  <span class="text-amber-600 shrink-0">⏳</span>
+  <span class="text-amber-600 shrink-0"><%= icon "waiting", size: "w-4 h-4" %></span>
   <a href="#" class="min-w-0 truncate hover:underline"
      data-action="click->blade-stack#openAwaiting" data-awaiting-id="<%= obj.id %>"><%= obj.title %></a>
 <% end %>

@@ -31,7 +31,7 @@
       <ul class="divide-y divide-slate-100 text-[13px]">
         <% awaitings.each do |a| %>
           <li class="py-1.5 hover:bg-slate-50 flex items-baseline gap-2">
-            <span class="shrink-0 <%= a.overdue? ? 'text-rose-500' : 'text-amber-500' %>" title="Wartepunkt">⏳</span>
+            <span class="shrink-0 <%= a.overdue? ? 'text-rose-500' : 'text-amber-500' %>" title="<%= t("dashboard.waiting_point") %>"><%= icon "waiting", size: "w-4 h-4" %></span>
             <%# #163 Phase 5b-1: Wartepunkt als Detail-Blade appenden. %>
             <a href="#"
                data-action="click->blade-stack#openAwaiting"

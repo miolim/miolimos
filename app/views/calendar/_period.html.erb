@@ -89,7 +89,7 @@
                      when :event     %><span class="text-emerald-700">●</span> <%= obj.title %>
                   <% when :milestone %><span class="text-rose-600">◆</span> <%= obj.title %>
                   <% when :task      %><span class="text-slate-500">○</span> <%= obj.title %>
-                  <% when :awaiting  %><span class="text-amber-600">⏳</span> <%= obj.title %>
+                  <% when :awaiting  %><span class="text-amber-600 inline-block align-[-2px]"><%= icon "waiting", size: "w-3.5 h-3.5" %></span> <%= obj.title %>
                   <% end %>
                 </div>
               <% end %>

@@ -9,7 +9,7 @@
      data-view-tracker-viewable-type-value="Awaiting"
      data-view-tracker-viewable-id-value="<%= awaiting.id %>">
   <div class="flex items-start gap-3">
-    <span class="text-2xl shrink-0 <%= overdue ? 'text-rose-500' : 'text-amber-500' %>">⏳</span>
+    <span class="shrink-0 <%= overdue ? 'text-rose-500' : 'text-amber-500' %>"><%= icon "waiting", size: "w-7 h-7" %></span>
     <div class="flex-1 min-w-0">
       <%# #739 (Hans): inline editierbarer Titel (wie Aufgabe/KI) — damit ein
           Quick-Add ohne Titel direkt hier benannt werden kann. %>

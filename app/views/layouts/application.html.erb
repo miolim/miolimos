@@ -33,7 +33,9 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="bg-slate-50 text-slate-900 text-sm antialiased" data-controller="submit-on-ctrl-enter focus-view stack-highlight autosave-feedback autosave-focus live-resync">
+  <body class="bg-slate-50 text-slate-900 text-sm antialiased" data-controller="submit-on-ctrl-enter focus-view stack-highlight autosave-feedback autosave-focus live-resync tab-icon">
+    <%# #2625: Vorlagen für das Browsertab-Icon (tab_icon_controller). %>
+    <% ApplicationHelper::TAB_ICONS.each do |name| %><template data-tab-icon="<%= name %>"><%= render "shared/icons/#{name}" %></template><% end %>
     <%# #602 S3: Vorschau-Banner — der Admin sieht gerade die Sicht eines
         anderen Nutzers (read-only). Auffällig, damit man es nie vergisst. %>
     <% if previewing? %>

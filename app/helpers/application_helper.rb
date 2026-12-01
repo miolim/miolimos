@@ -278,6 +278,10 @@ module ApplicationHelper
     "tags"           => "tag"
   }.freeze
 
+  # #2625: Icons, die das Browsertab-Icon zeigen kann (lib/tab_icon.js nennt
+  # sie; fehlt eine Vorlage, bleibt das App-Icon).
+  TAB_ICONS = (SIDEBAR_ITEM_ICONS.values + %w[gear search manual]).uniq.freeze
+
   def sidebar_item_icon(id)
     SIDEBAR_ITEM_ICONS[id.to_s]
   end

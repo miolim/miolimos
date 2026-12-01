@@ -101,6 +101,10 @@ release is cut, this section is renamed to the new version and a fresh
   `parent_topic_slug`, empty clears it) on create and update, returns it,
   and filters the topic list by parent, so agents can create sub-topics
   (#2612).
+- The browser tab icon follows the start of the stack: a topic shows as a
+  square in the topic colour with its initial, other lists and cards show
+  their icon (tasks: the checkbox with tick); otherwise the app icon
+  (#2625).
 
 ### Changed
 

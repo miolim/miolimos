@@ -23,7 +23,9 @@
            data-disclosure-storage-key-value="<%= section_storage %>"
            class="bg-white rounded border border-slate-200 overflow-hidden">
     <header class="px-4 py-2 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center gap-2">
+      <%# #2628: Name des Abschnitts im Tooltip (Topics haben keinen festen Schlüssel). %>
       <%= ui_button :aufgaben_abschnitt_klappen,
+            title: t("tasks.toggle_section_named", name: section_title),
             data: { action: "click->disclosure#toggle" },
             class: "flex items-center gap-2 hover:bg-slate-100 -ml-1 px-1 py-0.5 rounded" do %>
         <span data-disclosure-target="icon"

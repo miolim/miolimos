@@ -406,6 +406,7 @@ en:
     replies:          "Replies"
     reply_placeholder: "Write a reply …"
     reply_send:       "Publish"
+    toggle_section_named: "Toggle section “%{name}”"   # #2628
     reply_save_draft: "Save"
     # #2512: reply in its own card
     antwort_card:

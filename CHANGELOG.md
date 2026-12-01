@@ -120,6 +120,10 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Task list: the suggestion list under the quick-add field no longer
+  reopens after a task was added (a late suggestion response used to bring
+  it back); the list spine has the copy-link button; the section toggles
+  are named after their section (#2628).
 - A draft task is now visible only to its creator, as the draft badge
   ("assignee sees nothing yet") promises. Before, only the API task list
   hid drafts; fetching a task by number, the web views and the API write

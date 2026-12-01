@@ -84,9 +84,11 @@
                 bg-white border-l border-slate-200 first:border-l-0
                 flex">
 
+  <%# #2628 (Hans): stack_id fehlte — ohne ihn kein Kopier-Knopf am Rücken. %>
   <%= render "shared/list_blade_spine",
         title: t("nav.tasks"),
         icon_html: icon("tasks"),
+        stack_id: stack_id,
         label: t("nav.tasks") %>
 
   <div class="flex-1 min-w-0 min-h-0 overflow-y-auto p-3 space-y-3"
@@ -169,8 +171,13 @@
                  data-disclosure-storage-key-value="<%= meta[:storage] %>"
                  class="bg-white rounded border border-slate-200 overflow-hidden">
           <header class="px-4 py-2 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+            <%# #2628 (Hans): Jeder Abschnitt trägt seinen eigenen Namen —
+                als Tooltip und als Beschriftungsschlüssel (der Marker wird
+                damit :feld:tasks.sections.<abschnitt>:, wie bei den Reitern
+                #1947), statt dass alle vier :ui:aufgaben_abschnitt_klappen: hießen. %>
             <%= ui_button :aufgaben_abschnitt_klappen,
-                  data: { action: "click->disclosure#toggle" },
+                  title: t("tasks.toggle_section_named", name: meta[:title]),
+                  data: { action: "click->disclosure#toggle", i18n_key: "tasks.sections.#{key}" },
                   class: "flex items-center gap-2 hover:bg-slate-100 -ml-1 px-1 py-0.5 rounded" do %>
               <span data-disclosure-target="icon"
                     class="inline-block transition-transform <%= 'rotate-90' if expanded_default %> text-slate-400">

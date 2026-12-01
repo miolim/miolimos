@@ -36,12 +36,33 @@ export default class extends Controller {
     // gerendert, aber das <ul> liegt AUSSERHALB des Forms (innerhalb
     // unseres Controllers) und bleibt sonst stehen — Hans sah die
     // Trefferliste auch nach Anlegen der Aufgabe noch dauerhaft.
+    // #2628 (Hans: „bleibt manchmal die Liste mit den Aufgabenvorschlägen
+    // stehen"): Wettlauf. Tippen stößt nach 120 ms eine Vorschlags-Anfrage
+    // an; kam Enter schneller als deren Antwort, blendete submit-end die
+    // Liste aus — und die verspätete Antwort öffnete sie danach wieder.
+    // Deshalb: beim Absenden jede laufende Anfrage entwerten (_seq), und
+    // eine Antwort nur zeigen, wenn sie die jüngste ist UND das Feld noch den
+    // Fokus hat. Den Fokus-Abruf des frisch gerenderten Felds (autofocus)
+    // gleich nach dem Anlegen überspringen — sonst klappt die volle
+    // Vorlagenliste auf, obwohl niemand gesucht hat.
+    this._seq = 0
+    this._onSubmitStart = (e) => {
+      if (!this.element.contains(e.target)) return
+      clearTimeout(this._debounce)
+      this._seq++
+      this._hide()
+    }
     this._onSubmitEnd = (e) => {
-      if (this.element.contains(e.target) && e.detail?.success) {
-        this._hide()
+      if (!this.element.contains(e.target)) return
+      clearTimeout(this._debounce)
+      this._seq++
+      this._hide()
+      if (e.detail?.success) {
         this._clearPicked({ keepDescription: true })  // Form wird eh frisch gerendert
+        this._ruheBis = Date.now() + 1000
       }
     }
+    document.addEventListener("turbo:submit-start", this._onSubmitStart)
     document.addEventListener("turbo:submit-end", this._onSubmitEnd)
 
     // #313 follow-up (Hans, Mobile): wenn der User horizontal
@@ -57,6 +78,7 @@ export default class extends Controller {
   disconnect() {
     clearTimeout(this._debounce)
     if (this._onSubmitEnd) document.removeEventListener("turbo:submit-end", this._onSubmitEnd)
+    if (this._onSubmitStart) document.removeEventListener("turbo:submit-start", this._onSubmitStart)
     this._scrollAncestors?.forEach(el => el.removeEventListener("scroll", this._onAncestorScroll))
     this._clearPicked({ keepDescription: true })
   }
@@ -75,12 +97,14 @@ export default class extends Controller {
     return ancestors
   }
 
-  fetch() {
+  fetch(event) {
     clearTimeout(this._debounce)
+    if (event?.type === "focus" && Date.now() < (this._ruheBis || 0)) return
     this._debounce = setTimeout(() => this._fetchNow(), 120)
   }
 
   async _fetchNow() {
+    const seq = ++this._seq
     const q = this.inputTarget.value.trim()
     const url = new URL("/task_templates/suggest", window.location.origin)
     if (q) url.searchParams.set("q", q)
@@ -89,6 +113,8 @@ export default class extends Controller {
       const res = await fetch(url, { headers: { Accept: "application/json" } })
       if (!res.ok) { this._hide(); return }
       const items = await res.json()
+      // Veraltet (inzwischen abgesendet oder neu getippt) oder Feld verlassen.
+      if (seq !== this._seq || document.activeElement !== this.inputTarget) return
       this._render(items)
     } catch (e) {
       this._hide()

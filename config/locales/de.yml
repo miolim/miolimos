@@ -413,6 +413,7 @@ de:
     replies:          "Antworten"
     reply_placeholder: "Antwort schreiben …"
     reply_send:       "Veröffentlichen"
+    toggle_section_named: "Abschnitt „%{name}“ ein-/ausklappen"   # #2628
     reply_save_draft: "Speichern"
     # #2512: Antwort in eigener Card
     antwort_card:

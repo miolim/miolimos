@@ -30,6 +30,20 @@ class AwaitingsControllerTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, 'name="awaiting[title]"'
   end
 
+  # #2643 (Hans): Wartepunkte zeigen das Lucide-Icon statt des Sanduhr-Emojis,
+  # auf dem Spine der Card wie in der Liste.
+  test "#2643 Card und Liste zeigen das Lucide-Icon, kein Emoji" do
+    post "/awaitings",
+         params: { quick_create: "1", awaiting: { title: "Icon" } },
+         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_includes @response.body, 'data-icon="waiting"'
+    refute_includes @response.body, "\u23f3"
+
+    get "/awaitings"
+    assert_includes @response.body, 'data-icon="waiting"'
+    refute_includes @response.body, "\u23f3"
+  end
+
   test "GET /awaitings lists open awaitings by urgency" do
     Awaiting.create!(creator: @hans, title: "A", follow_up_at: Date.today + 1)
     Awaiting.create!(creator: @hans, title: "B", follow_up_at: Date.today + 5)

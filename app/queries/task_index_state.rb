@@ -15,10 +15,31 @@ class TaskIndexState
   delegate :q, :tag, :priority, :assignee_id, :creator_id, :show_done, :sort, :dir, :kind, :task_status,
            to: :@query
 
+  # #2644 (Hans): „Aufgabenliste soll sich Sortierung merken. Über
+  # Stackwechsel hinweg, Art und Richtung." Wie die Aufgaben-Reiter der
+  # Themen (#1853, TopicTasksState) unter einem Karten-Schlüssel in den
+  # Vorlieben; gemerkt werden nur Art und Richtung.
+  KARTE = "list:tasks".freeze
+  GEMERKTE_PARAMETER = %w[sort dir].freeze
+
+  def self.sortierung_dabei?(params)
+    GEMERKTE_PARAMETER.any? { |name| params.key?(name) }
+  end
+
+  # Parameter gewinnen, die Vorliebe füllt die Lücke — aber nur, wenn die
+  # Anfrage GAR keine Sortierung mitbringt. Käme nur `sort`, gehört die
+  # Vorgabe-Richtung dieser Art dazu, nicht die gemerkte einer anderen.
+  def self.mit_gemerkter_sortierung(params, actor)
+    return params if actor.nil? || sortierung_dabei?(params)
+
+    gemerkt = actor.pref_listen_einstellungen(KARTE).slice(*GEMERKTE_PARAMETER)
+    gemerkt.empty? ? params : params.merge(gemerkt)
+  end
+
   def initialize(params:, actor:)
     @actor    = actor
     @group_by = parse_group(params)
-    @query    = TaskQuery.new(params, actor: actor)
+    @query    = TaskQuery.new(self.class.mit_gemerkter_sortierung(params, actor), actor: actor)
     @tasks    = @query.relation
     if @group_by == :topic
       build_topic_sections!

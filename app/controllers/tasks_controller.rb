@@ -364,10 +364,26 @@ class TasksController < ApplicationController
     @filter_kind        = state.kind
     @sort               = state.sort
     @dir                = state.dir
+    sortierung_merken!(state)
     @tasks              = state.tasks
     @sections           = state.sections
     @topic_sections     = state.topic_sections
     @trash_count        = state.trash_count
+  end
+
+  # #2644: Bringt die Anfrage eine Sortierung mit, ist das ab jetzt die
+  # Sortierung der Aufgabenliste — gespeichert wird, was TaskQuery daraus
+  # gemacht hat (gültige Art, ausgerechnete Richtung). Nicht in der
+  # Vorschau (#602, fremde Vorlieben) und nicht beim Prefetch (#2065: die
+  # Adresse eines Umschalters trägt den NÄCHSTEN Zustand).
+  def sortierung_merken!(state)
+    return if current_actor.nil? || previewing? || prefetch?
+    return unless TaskIndexState.sortierung_dabei?(params)
+
+    werte = { "sort" => state.sort.to_s, "dir" => state.dir.to_s }
+    return if werte == current_actor.pref_listen_einstellungen(TaskIndexState::KARTE)
+
+    current_actor.update_preferences("listen_einstellungen" => { TaskIndexState::KARTE => werte })
   end
 
   def controller_action_to_capability

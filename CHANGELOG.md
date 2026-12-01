@@ -106,6 +106,9 @@ release is cut, this section is renamed to the new version and a fresh
   their icon (tasks: the checkbox with tick); otherwise the app icon
   (#2625).
 
+- The task list remembers its sort order (field and direction) per user, so it
+  comes back the same after switching stacks or reloading (#2644).
+
 ### Changed
 
 - Waiting points now use the Lucide hourglass icon everywhere (spine, lists,

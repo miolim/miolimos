@@ -45,10 +45,10 @@ class AufgabenListe2628Test < ApplicationSystemTestCase
     JS
     feld = find("#section_quickadd_inbox_none_title")
     feld.click
-    feld.send_keys("Abc neu")
+    feld.send_keys("Abc")   # trifft die Vorlage — die Antwort ist nicht leer
     page.document.synchronize(5) { raise Capybara::ExpectationNotMet unless page.evaluate_script("window.__gestartet") >= 1 }
     find("#section_quickadd_inbox_none_title").send_keys(:enter)
-    assert_selector "#tasks_section_inbox li", text: "Abc neu", wait: 10
+    assert_selector "#tasks_section_inbox li", text: "Abc", wait: 10
     gestartet = page.evaluate_script("window.__gestartet")
     page.document.synchronize(5) do
       raise Capybara::ExpectationNotMet unless page.evaluate_script("window.__angekommen") >= gestartet

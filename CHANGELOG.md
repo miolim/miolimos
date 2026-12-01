@@ -97,6 +97,10 @@ release is cut, this section is renamed to the new version and a fresh
   creating or updating a knowledge item and returns it. Agents can thus store
   an HTML page that is shown in the sandboxed frame instead of as Markdown
   (#2588).
+- The Operations API can set a topic's parent (`parent_topic_id` or
+  `parent_topic_slug`, empty clears it) on create and update, returns it,
+  and filters the topic list by parent, so agents can create sub-topics
+  (#2612).
 
 ### Changed
 

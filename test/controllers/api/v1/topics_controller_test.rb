@@ -20,6 +20,37 @@ class Api::V1::TopicsControllerTest < ActionDispatch::IntegrationTest
     refute_includes ids, template.id
   end
 
+  # #2612: Agenten konnten kein Sub-Topic anlegen — die API kannte das
+  # Ober-Topic nicht.
+  test "Ober-Topic per Slug oder id setzen, lösen, filtern; Zyklus und Unbekanntes abweisen" do
+    ober = Topic.create!(name: "Palast", slug: "palast-#{SecureRandom.hex(3)}", creator: @creator)
+
+    post "/api/v1/topics", params: { name: "Raum", slug: "raum-#{SecureRandom.hex(3)}", parent_topic_slug: ober.slug },
+                           headers: @headers
+    assert_response :created
+    data = JSON.parse(response.body)["data"]
+    assert_equal [ober.id, ober.slug], data.values_at("parent_topic_id", "parent_topic_slug")
+    unter = Topic.find(data["id"])
+
+    get "/api/v1/topics", params: { parent_topic_id: ober.id }, headers: @headers
+    assert_equal [unter.id], JSON.parse(response.body)["data"].map { |t| t["id"] }
+
+    patch "/api/v1/topics/#{ober.id}", params: { parent_topic_id: unter.id }, headers: @headers
+    assert_response :unprocessable_entity
+    assert_nil ober.reload.parent_topic_id, "kein Zyklus"
+
+    patch "/api/v1/topics/#{unter.id}", params: { parent_topic_slug: "gibt-es-nicht" }, headers: @headers
+    assert_response :not_found
+    assert_equal ober.id, unter.reload.parent_topic_id
+
+    patch "/api/v1/topics/#{unter.id}", params: { parent_topic_id: "" }, headers: @headers
+    assert_response :success
+    assert_nil unter.reload.parent_topic_id
+
+    patch "/api/v1/topics/#{unter.id}", params: { parent_topic_id: ober.id }, headers: @headers
+    assert_equal ober.id, unter.reload.parent_topic_id
+  end
+
   test "create uses current_actor as creator" do
     post "/api/v1/topics",
          params: { name: "From API", slug: "from-api-#{SecureRandom.hex(3)}" },

@@ -148,7 +148,8 @@ class Api::V1::TasksPokeAssigneeTest < ActionDispatch::IntegrationTest
     end
     eigen = SecureRandom.hex(16)
     ApiToken.create!(actor: @agent, name: "t", token_digest: Actor.digest_api_token(eigen))
-    t = Task.create!(title: "Eigenes", creator: @hans, assignee: @agent, status: :open)
+    # #2613: an Agenten startet eine Aufgabe als Entwurf, den sieht nur Hans.
+    t = Task.create!(title: "Eigenes", creator: @hans, assignee: @agent, status: :open, published_at: Time.current)
     gepokt = gestupst do
       post "/api/v1/tasks/#{t.id}/comments", params: { body: "Zwischenstand." }.to_json,
            headers: { "Authorization" => "Bearer #{eigen}", "CONTENT_TYPE" => "application/json" }

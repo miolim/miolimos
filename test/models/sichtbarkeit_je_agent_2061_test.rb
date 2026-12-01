@@ -26,7 +26,8 @@ class SichtbarkeitJeAgent2061Test < ActiveSupport::TestCase
   end
 
   def aufgabe(titel, topic, assignee: @hans)
-    t = Task.create!(title: titel, creator: @hans, assignee: assignee, status: :open)
+    # #2613: veröffentlicht — ein Entwurf (Vorgabe bei Agenten) gehört nur Hans.
+    t = Task.create!(title: titel, creator: @hans, assignee: assignee, status: :open, published_at: Time.current)
     TaskTopic.create!(task: t, topic: topic)
     t
   end

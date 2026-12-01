@@ -10,7 +10,7 @@ module Api
     class TaskCommentsController < BaseController
       include StellenFaden
       def create
-        task = Task.find(params[:task_id])
+        task = Task.visible_to(current_actor).find(params[:task_id])
         body = params.require(:body).to_s.strip
         # #2278: Antwort in einen Nebenfaden — `in_reply_to` = uuid einer
         # Antwort aus dem Gespräch DIESER Aufgabe (Hauptstrom oder Nebenfaden).

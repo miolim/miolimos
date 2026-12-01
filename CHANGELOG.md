@@ -116,6 +116,11 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- A draft task is now visible only to its creator, as the draft badge
+  ("assignee sees nothing yet") promises. Before, only the API task list
+  hid drafts; fetching a task by number, the web views and the API write
+  paths showed drafts to anyone who could otherwise see the task, including
+  agents (#2613).
 - Highlighting a selection that contains a citation, wikilink or Markdown
   link no longer fails with "selection not found in block": the selected
   text is matched against what the link displays, and a selection that ends

@@ -10,7 +10,7 @@ module Api
     # (TaskAttachmentsController#create).
     class TaskAttachmentsController < BaseController
       def create
-        task = Task.find(params[:task_id])
+        task = Task.visible_to(current_actor).find(params[:task_id])
         file = params[:file]
         if file.blank?
           render json: { error: "file is required (multipart field 'file')", code: "missing_file" },
@@ -44,7 +44,7 @@ module Api
       end
 
       def show
-        task       = Task.find(params[:task_id])
+        task       = Task.visible_to(current_actor).find(params[:task_id])
         attachment = task.attachments.find(params[:id])
         full       = attachment.full_path
         unless File.exist?(full)

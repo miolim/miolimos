@@ -12,7 +12,7 @@ module Api
       # Business-Ressource ist Task (wir editieren eine Task-Assoziation),
       # also prüft AccessGate gegen "Task", nicht gegen "TaskTopic".
       def create
-        task  = Task.find(params[:task_id])
+        task  = Task.visible_to(current_actor).find(params[:task_id])
         topic = erlaubtes_topic!(params.require(:topic_id), bestand: task.topics.to_a)
         position = params[:position].presence&.to_i || next_position_for(topic)
 
@@ -25,7 +25,7 @@ module Api
       end
 
       def destroy
-        task  = Task.find(params[:task_id])
+        task  = Task.visible_to(current_actor).find(params[:task_id])
         # #1838: Auch Abhängen braucht die Erlaubnis — wer ein Thema nicht
         # sehen darf, soll die Aufgabe nicht daraus entfernen können.
         topic = erlaubtes_topic!(params[:id], bestand: task.topics.to_a)

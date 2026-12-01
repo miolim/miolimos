@@ -111,7 +111,7 @@ module Api
       end
 
       def update
-        task = Task.find(params[:id])
+        task = Task.visible_to(current_actor).find(params[:id])
         vorher = task.assignee_id
         task.update!(permitted_attrs)
         # #2061: Umhängen auf einen Agenten ist dasselbe Ereignis wie das
@@ -128,7 +128,7 @@ module Api
       end
 
       def destroy
-        Task.find(params[:id]).destroy!
+        Task.visible_to(current_actor).find(params[:id]).destroy!
         head :no_content
       end
 

@@ -35,6 +35,24 @@ class Task < ApplicationRecord
   visible_via join: "TaskTopic", join_fk: :task_id,
               owner_columns: [:creator_id, :assignee_id]
 
+  # #2613 (Hans): Ein Entwurf (published_at nil) gehört allein seinem
+  # Ersteller — „Entwurf — Assignee sieht noch nichts“ muss stimmen. Bisher
+  # filterten nur die Listen-Endpunkte der API; der Einzelabruf und das Web
+  # zeigten Entwürfe jedem, der die Aufgabe sonst sehen durfte, und Admins wie
+  # Agenten sind von der Themen-Sichtbarkeit ganz ausgenommen. Gemessen:
+  # palast_builder holte /api/v1/tasks/2540…2612 einzeln ab und las den
+  # Entwurf #2611 45 s nach dem Anlegen. Die Regel gilt deshalb auch für sie.
+  def self.sichtbar_fuer(actor)
+    basis = super
+    return basis if actor.nil?
+    basis.where.not(published_at: nil).or(basis.where(creator_id: actor.id))
+  end
+
+  def visible_to?(actor)
+    return false if draft? && creator_id != actor&.id
+    super
+  end
+
   belongs_to :creator, class_name: "Actor"
   belongs_to :assignee, class_name: "Actor", optional: true
   belongs_to :parent, class_name: "Task", optional: true

@@ -54,6 +54,16 @@ class StackHistoryResolverTest < ActiveSupport::TestCase
     assert_equal "tag_list", item[:item_type]
   end
 
+  # #2643 (Hans): im Verlauf wie überall die Sanduhr für Wartepunkte, und die
+  # Wissens-Arten mit ihrem eigenen Icon statt des allgemeinen Dokuments.
+  test "icon_for: Wartepunkt = waiting, Wissens-Arten aus der Wissens-Tabelle" do
+    assert_equal "waiting",   StackHistoryResolver.icon_for("awaiting")
+    assert_equal "book_open", StackHistoryResolver.icon_for("synthesis")
+    assert_equal "bookmark",  StackHistoryResolver.icon_for("abstract")
+    assert_equal "user",      StackHistoryResolver.icon_for("person")
+    assert_equal "file_text", StackHistoryResolver.icon_for("unbekannt")
+  end
+
   test "resolve returns [] for blank input" do
     assert_equal [], StackHistoryResolver.resolve(nil)
     assert_equal [], StackHistoryResolver.resolve(["", nil])

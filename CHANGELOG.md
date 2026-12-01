@@ -112,7 +112,9 @@ release is cut, this section is renamed to the new version and a fresh
 ### Changed
 
 - Waiting points now use the Lucide hourglass icon everywhere (spine, lists,
-  detail view, dashboard, calendar, person backlinks) instead of the emoji (#2643).
+  detail view, dashboard, calendar, person backlinks, stack history) instead of
+  the emoji (#2643). The stack history shows no emojis any more: deleted cards
+  get the trash icon, knowledge cards the icon of their type.
 
 - Agent wake-ups: when a human replies in a thread, the agent whose reply
   stands directly before it (or under whose reply it hangs) is woken too,

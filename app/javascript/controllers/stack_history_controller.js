@@ -8,7 +8,7 @@ import { StackSnapshotSync } from "lib/stack_snapshot_sync"
 // - Rendert pro Eintrag eine Stack-Zeile (Cards mit Chevron getrennt
 //   bei breitem Viewport, untereinander auf schmal)
 // - Klick auf eine Stack-Zeile: ruft blade-stack#restoreFromHistory
-// - Pinning: 📌 togglet einen Eintrag als pinned (überlebt 10er-Limit)
+// - Pinning: der Pin-Knopf togglet einen Eintrag als pinned (überlebt 10er-Limit)
 // - × pro Eintrag: löscht ihn (gepinnte werden nicht durch "Verlauf
 //   leeren" gelöscht, aber per × schon)
 //
@@ -234,13 +234,11 @@ export default class extends Controller {
     // Fehlend ODER vom Resolver als unzugaenglich/geloescht markiert
     // (item_type "missing" bzw. title null) -> Platzhalter statt "null".
     if (!t || t.title == null || t.item_type === "missing") {
-      return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-200 text-xs text-slate-500 italic">🗑️ ${this.escapeHtml(window.t("stack_history.deleted"))}</span>`
+      return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-200 text-xs text-slate-500 italic">${this.lucide("trash")} ${this.escapeHtml(window.t("stack_history.deleted"))}</span>`
     }
-    // #434 (Hans, 2026-06-01): Lucide-SVG vom Server (icon_svg) bevorzugen;
-    // Emoji nur noch als Fallback (z.B. KI-Drawer mit eigenem Resolver).
-    const glyph = t.icon_svg
-      ? `<span class="shrink-0 text-slate-500 [&>svg]:w-4 [&>svg]:h-4">${t.icon_svg}</span>`
-      : this.emojiFor(t.item_type)
+    // #434 (Hans, 2026-06-01): Lucide-SVG vom Server (icon_svg). #2643: Ohne
+    // (Resolver ohne Icon) ein neutrales Lucide-Dokument statt eines Emojis.
+    const glyph = `<span class="shrink-0 text-slate-500 [&>svg]:w-4 [&>svg]:h-4">${t.icon_svg || this.lucide("file")}</span>`
     return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-200 text-xs">
               ${glyph} <span class="truncate max-w-[12rem]">${this.escapeHtml(t.title)}</span>
             </span>`
@@ -264,7 +262,10 @@ export default class extends Controller {
       pin: `<line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>`,
       "pin-off": `<line x1="2" x2="22" y1="2" y2="22"/><line x1="12" x2="12" y1="17" y2="22"/><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h11"/><path d="M15 9.34V6h1a2 2 0 0 0 0-4H7.89"/>`,
       plus: `<path d="M5 12h14"/><path d="M12 5v14"/>`,
-      x: `<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`
+      x: `<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`,
+      // #2643: Platzhalter „gelöscht" und Rückfall-Icon, wie shared/icons/_trash, _file.
+      trash: `<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>`,
+      file: `<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><polyline points="14 2 14 8 20 8"/>`
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 inline-block align-middle" aria-hidden="true">${paths[name] || ""}</svg>`
   }
@@ -275,19 +276,6 @@ export default class extends Controller {
     const stackCtl = this.findBladeStackController()
     if (!stackCtl || typeof stackCtl.openUuids !== "function") return []
     return stackCtl.openUuids().filter(Boolean)
-  }
-
-  emojiFor(itemType) {
-    return {
-      // KI-item_types
-      note: "📝", ai_chat: "🤖", web_clip: "🌐", quote: "❝", document: "📄",
-      comment: "💬", person: "👤", organization: "🏢", synthesis: "🧩", reply: "💬",
-      ki: "📝",
-      // #434 Teil 2: Nicht-KI Stack-Kinds
-      task: "📋", topic: "📁", topic_list: "📁", topic_render: "📁", topic_refs: "📁",
-      ki_refs: "🔖", source: "📚", awaiting: "⏳", communication: "✉️",
-      list: "📑", tag_list: "🏷️", missing: "🗑️"
-    }[itemType] || "📄"
   }
 
   allUuidsOf(entry) {

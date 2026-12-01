@@ -29,7 +29,7 @@ class StackHistoryResolver
     "topic_render"  => "folder", "topic_refs" => "folder",
     "list"          => "folder", "tag_list"   => "tag",
     "source"        => "quote",
-    "awaiting"      => "clock",
+    "awaiting"      => "waiting",   # #2643: wie überall die Sanduhr
     "communication" => "communications", "comment" => "communications",
     "reply"         => "communications",
     "person"        => "user", "organization" => "building",
@@ -37,7 +37,11 @@ class StackHistoryResolver
     "missing"       => "trash"
   }.freeze
 
-  def self.icon_for(item_type) = ICON_FOR[item_type.to_s] || "file_text"
+  # #2643: Wissens-Cards tragen ihren item_type — dafür gilt dieselbe Tabelle
+  # wie in den Wissenslisten (Abstract = Lesezeichen, Synthese = Buch …).
+  def self.icon_for(item_type)
+    ICON_FOR[item_type.to_s] || KnowledgeIconsHelper::KNOWLEDGE_TYPE_ICONS[item_type.to_s] || "file_text"
+  end
 
   # ids -> [{uuid:<id>, title:, item_type:}] (Shape wie stack_history_controller erwartet).
   def self.resolve(ids)

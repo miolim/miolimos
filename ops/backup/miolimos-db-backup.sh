@@ -185,6 +185,21 @@ for db in "${!DBS[@]}"; do
   done < <(ls -1t "$BACKUP_DIR"/${db}-*.dump 2>/dev/null || true)
 done
 
+# ── Handabzuege (#2449) ──────────────────────────────────────────────────────
+# Vor Eingriffen in immoos/stocker legen die Agenten von Hand einen Abzug
+# eine Ebene ueber BACKUP_DIR ab ("…_production-<datum>-vor-<anlass>.dump").
+# Geloescht hat die nie jemand: im November 2026 lagen dort 16 GB. Nach
+# HANDABZUG_TAGE (Vorgabe 14) sichern sie nichts mehr, was die naechtliche
+# Sicherung nicht auch haette — also raeumt dieser Lauf sie weg. Nur die
+# beiden Instanzen, nur *.dump, nur diese eine Ebene (nicht BACKUP_DIR).
+HANDABZUG_DIR=${HANDABZUG_DIR:-$(dirname "$BACKUP_DIR")}
+while IFS= read -r -d '' f; do
+  rm -f "$f"
+  echo "[$(stamp)] handabzug rm $(basename "$f")" >> "$LOG"
+done < <(find "$HANDABZUG_DIR" -maxdepth 1 -type f \
+           \( -name 'immoos_production-*.dump' -o -name 'stocker_production-*.dump' \) \
+           -mtime +"${HANDABZUG_TAGE:-14}" -print0 2>/dev/null)
+
 # ── Off-Site (#545) ──────────────────────────────────────────────────────────
 # Opt-in: nur wenn die Konfig existiert. Source-bar sind:
 #   RCLONE_REMOTES="b2:miolimos-backups gdrive:miolimos-backups" (Leerz.-getrennt)
@@ -440,7 +455,7 @@ offsite() {
   # #2225: Datenbanken und Schluessel vor den grossen Archiven. Wird der Platz
   # knapp, scheitern so die Archive und nicht die wichtigsten Abzuege -- vorher
   # fehlten stocker und immoos zwei Wochen lang, weil die Archive zuerst kamen.
-  local remote f tage_dumps geordnet=()
+  local remote f tage_dumps tage_daten geordnet=()
   for f in "${enc_files[@]}"; do
     # shellcheck disable=SC2053
     [[ "$(basename "$f")" == $DATEN_MUSTER ]] || geordnet+=("$f")

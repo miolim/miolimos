@@ -38,6 +38,9 @@ pruefe() { # pruefe <beschreibung> <shell-ausdruck>
 # pg_dump-Stub: meldet fuer JEDE Datenbank „does not exist" — so wie Postgres
 # es tut. Der Wortlaut stammt aus einer echten Fehlermeldung.
 mkdir -p "$tmp/bin"
+# #2658: Die Platte, auf der der Test laeuft, ist nicht Gegenstand der Faelle --
+# ihr echter Fuellstand darf kein Ergebnis kippen. Fall 15/16 setzen es gezielt.
+export PLATTE_ALARM=101 PLATTE_WARNUNG=101 PLATZ_RESERVE_GB=0
 cat > "$tmp/bin/pg_dump" <<'STUB'
 #!/usr/bin/env bash
 db=""
@@ -306,6 +309,41 @@ BACKUP_DIR="$d14" LOG="$l14b" CONF="$tmp/offsite14b.conf" RCLONE="$tmp/bin/rclon
   SIGNING_DIR="$tmp/gibtsnicht" BACKUP_DATA_DIRS="testinstanz|$tmp/daten" \
   PATH="$tmp/bin:$PATH" bash "$target"
 pruefe "leere Remotes zaehlen als Fehler"    'grep -q "offsite FEHLT: RCLONE_REMOTES" "'"$l14b"'" && grep -q "backup done (errors=1)" "'"$l14b"'"'
+
+echo "Fall 15: lokale Platte ueber der Alarmschwelle ist ein Fehler (#2658)"
+d15="$tmp/platte"; l15="$tmp/platte.log"; mkdir -p "$d15"
+export RCLONE_SPY="$tmp/hochgeladen15.txt"; : > "$RCLONE_SPY"
+PLATTE_ALARM=0 BACKUP_DIR="$d15" LOG="$l15" CONF="$tmp/offsite.conf" RCLONE="$tmp/bin/rclone" \
+  SIGNING_DIR="$tmp/gibtsnicht" BACKUP_DATA_DIRS="testinstanz|$tmp/daten" \
+  PATH="$tmp/bin:$PATH" bash "$target"
+pruefe "Alarm fuer die Platte im Log"        'grep -q "FUELLSTAND ALARM Platte lokal" "'"$l15"'"'
+pruefe "und zaehlt als Fehler"               'grep -q "backup done (errors=1)" "'"$l15"'"'
+
+echo "Fall 16: zu wenig Platz -> Archiv wird gar nicht erst begonnen (#2658)"
+d16="$tmp/eng"; l16="$tmp/eng.log"; mkdir -p "$d16"
+export RCLONE_SPY="$tmp/hochgeladen16.txt"; : > "$RCLONE_SPY"
+PLATZ_RESERVE_GB=999999 BACKUP_DIR="$d16" LOG="$l16" CONF="$tmp/offsite.conf" RCLONE="$tmp/bin/rclone" \
+  SIGNING_DIR="$tmp/gibtsnicht" BACKUP_DATA_DIRS="testinstanz|$tmp/daten" \
+  PATH="$tmp/bin:$PATH" bash "$target"
+pruefe "Platzmangel wird benannt"            'grep -q "FAILED testinstanz-data (zu wenig Platz" "'"$l16"'"'
+pruefe "kein Archiv entstanden"              '[ -z "$(ls "$d16"/*testinstanz-data* 2>/dev/null)" ]'
+pruefe "nichts davon hochgeladen"            '! grep -q "testinstanz-data" "$RCLONE_SPY"'
+pruefe "Platzmangel zaehlt als Fehler"       'grep -q "backup done (errors=1)" "'"$l16"'"'
+
+echo "Fall 17: abgebrochenes tar hinterlaesst kein halbes Archiv (#2658)"
+d17="$tmp/tarbruch"; l17="$tmp/tarbruch.log"; mkdir -p "$d17" "$tmp/bin17"
+cat > "$tmp/bin17/tar" <<'STUB'
+#!/usr/bin/env bash
+echo "halb"; exit 2
+STUB
+chmod +x "$tmp/bin17/tar"
+export RCLONE_SPY="$tmp/hochgeladen17.txt"; : > "$RCLONE_SPY"
+BACKUP_DIR="$d17" LOG="$l17" CONF="$tmp/offsite.conf" RCLONE="$tmp/bin/rclone" \
+  SIGNING_DIR="$tmp/gibtsnicht" BACKUP_DATA_DIRS="testinstanz|$tmp/daten" \
+  PATH="$tmp/bin17:$tmp/bin:$PATH" bash "$target"
+pruefe "tar-Fehler wird trotz Pipe erkannt"  'grep -q "FAILED testinstanz-data (tar/gpg)" "'"$l17"'"'
+pruefe "kein halbes .gpg bleibt liegen"      '[ -z "$(ls "$d17"/*testinstanz-data* 2>/dev/null)" ]'
+pruefe "nichts davon hochgeladen"            '! grep -q "testinstanz-data" "$RCLONE_SPY"'
 
 echo
 if [[ $failures -eq 0 ]]; then

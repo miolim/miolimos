@@ -320,6 +320,35 @@ fuellstand() { # fuellstand <remote> — haengt eine Zeile an FUELL_BERICHT an
   fi
 }
 
+# #2658 (02.12.2026): Die LOKALE Platte lief voll (98 %), das immoos-Archiv
+# brach mit „No space left on device" ab. Vorher wusste das niemand: gemessen
+# wurden nur die Ziele. Jetzt steht die Platte mit im Ping-Rumpf, mit
+# denselben Schwellen. Und kein Archiv wird mehr begonnen, wenn es die Platte
+# fuellen koennte -- ein voller Datentraeger trifft nicht nur die Sicherung,
+# sondern auch die Produktiv-Datenbanken auf derselben Platte.
+PLATZ_RESERVE_GB=${PLATZ_RESERVE_GB:-3}
+PLATTE_WARNUNG=${PLATTE_WARNUNG:-$FUELL_WARNUNG}
+PLATTE_ALARM=${PLATTE_ALARM:-$FUELL_ALARM}
+
+frei_bytes() { df --output=avail -B1 "$1" | tail -1 | tr -d ' '; }
+
+platte_fuellstand() {
+  local zeile groesse belegt prozent
+  zeile=$(df --output=size,used -B1 "$BACKUP_DIR" | tail -1) || return 0
+  read -r groesse belegt <<<"$zeile"
+  [[ -n "$groesse" && "$groesse" -gt 0 ]] || return 0
+  prozent=$(( belegt * 100 / groesse ))
+  FUELL_BERICHT+="Platte lokal: $(( belegt / 1000000000 )) von $(( groesse / 1000000000 )) GB (${prozent}%)"$'\n'
+  if (( prozent >= PLATTE_ALARM )); then
+    echo "[$(stamp)] FUELLSTAND ALARM Platte lokal ${prozent}% (>= ${PLATTE_ALARM}%)" >>"$LOG"; had_error=1
+  elif (( prozent >= PLATTE_WARNUNG )); then
+    echo "[$(stamp)] Fuellstand-Warnung Platte lokal ${prozent}% (>= ${PLATTE_WARNUNG}%)" >>"$LOG"
+  else
+    echo "[$(stamp)] Fuellstand Platte lokal ${prozent}%" >>"$LOG"
+  fi
+  return 0
+}
+
 offsite() {
   [[ -f "$CONF" ]] || { echo "[$(stamp)] offsite: keine Konfig ($CONF) — uebersprungen" >>"$LOG"; return 0; }
   # shellcheck disable=SC1090
@@ -354,18 +383,32 @@ offsite() {
       continue
     fi
     dtar="$BACKUP_DIR/${inst}-data-${ts}.tar.gz"
-    local -a ex=(); local _p
+    local -a ex=() du_ex=(); local _p
     IFS=',' read -ra _parts <<< "${DATA_EXCLUDES[$inst]}"
-    for _p in "${_parts[@]}"; do [[ -n "$_p" ]] && ex+=(--exclude="$_p"); done
-    if tar -czf "$dtar" "${ex[@]}" -C "$(dirname "$dir")" "$(basename "$dir")" 2>>"$LOG" \
-       && gpg --batch --yes --symmetric --cipher-algo AES256 \
-              --passphrase-file "$BACKUP_PASSPHRASE_FILE" -o "$dtar.gpg" "$dtar" 2>>"$LOG"; then
+    for _p in "${_parts[@]}"; do [[ -n "$_p" ]] && { ex+=(--exclude="$_p"); du_ex+=(--exclude="$_p"); }; done
+    # #2658: Platz vorher pruefen. Obergrenze fuer das Archiv ist die
+    # Rohgroesse (gz + gpg machen es hoechstens unwesentlich groesser), dazu
+    # PLATZ_RESERVE_GB, die immer frei bleiben.
+    local roh frei
+    roh=$(du -sb "${du_ex[@]}" "$dir" 2>/dev/null | cut -f1) || roh=""
+    frei=$(frei_bytes "$BACKUP_DIR") || frei=""
+    if [[ -n "$roh" && -n "$frei" ]] && (( frei < roh + PLATZ_RESERVE_GB * 1000000000 )); then
+      echo "[$(stamp)] FAILED $inst-data (zu wenig Platz: frei $(( frei / 1000000000 )) GB, braucht bis $(( roh / 1000000000 )) GB + ${PLATZ_RESERVE_GB} GB Reserve)" >>"$LOG"
+      had_error=1
+      continue
+    fi
+    # #2658: tar direkt in gpg statt erst ein .tar.gz auf die Platte -- vorher
+    # lag das Archiv kurzzeitig ZWEIMAL da (und einmal unverschluesselt).
+    # pipefail (oben gesetzt) macht einen tar-Fehler zum Fehler der Kette.
+    if tar -czf - "${ex[@]}" -C "$(dirname "$dir")" "$(basename "$dir")" 2>>"$LOG" \
+       | gpg --batch --yes --symmetric --cipher-algo AES256 \
+              --passphrase-file "$BACKUP_PASSPHRASE_FILE" -o "$dtar.gpg" 2>>"$LOG"; then
       echo "[$(stamp)] ok $inst-data ($(stat -c%s "$dtar.gpg") bytes verschluesselt)" >>"$LOG"
       enc_files+=("$dtar.gpg")
     else
       echo "[$(stamp)] FAILED $inst-data (tar/gpg)" >>"$LOG"; had_error=1
+      rm -f "$dtar.gpg"   # halbes Archiv nicht liegen lassen
     fi
-    rm -f "$dtar"
   done
 
   # 1) heutige Dumps verschluesseln
@@ -432,6 +475,7 @@ offsite() {
   for f in "${enc_files[@]}"; do rm -f "$f"; done
 }
 offsite
+platte_fuellstand
 
 # ── Aufgabe bei wiederholtem Fehlschlag (#2225) ─────────────────────────────
 # Der Waechter meldete drei Wochen lang jede Nacht einen Fehler, und niemand

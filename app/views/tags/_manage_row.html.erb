@@ -22,9 +22,11 @@
           {},
           onchange: "this.form.requestSubmit()",
           title: I18n.t("tags.color"),
+          data: { i18n_key: "tags.color" },
           class: "text-xs border border-slate-200 rounded px-1 py-0.5 text-slate-600" %>
     <%= f.text_field :description, value: tag_description(t),
           placeholder: I18n.t("tags.description_placeholder"),
+          data: { i18n_key: "tags.description_placeholder" },
           onchange: "this.form.requestSubmit()",
           class: "text-xs border border-slate-200 rounded px-1 py-0.5 w-32" %>
   <% end %>

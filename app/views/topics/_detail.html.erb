@@ -19,7 +19,7 @@
       <% end %>
 
       <%= form_with model: topic, url: topic_path(topic), method: :patch, local: false, class: "flex-1 min-w-0" do |f| %>
-        <%= f.text_field :name,
+        <%= f.text_field :name, data: { i18n_key: "topics.name_label" },
               class: "w-full text-lg font-semibold bg-transparent border border-transparent rounded px-2 py-1 -mx-2
                       hover:border-slate-200 focus:border-slate-400 focus:bg-white focus:outline-none",
               onblur: "this.form.requestSubmit()",

@@ -86,7 +86,7 @@
               Quick-Create aus Paragraph-Aktion oder Suchvorschlag) springt
               der Fokus stattdessen ins Beschreibungsfeld (form_body), so
               dass Hans gleich Inhalt tippen kann. %>
-          <%= f.text_field :title,
+          <%= f.text_field :title, data: { i18n_key: "knowledge.form.title" },
                 value: local_assigns[:prefill_title],
                 autofocus: local_assigns[:prefill_title].blank?,
                 required: true,

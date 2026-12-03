@@ -14,7 +14,7 @@
       <%# #739 (Hans): inline editierbarer Titel (wie Aufgabe/KI) — damit ein
           Quick-Add ohne Titel direkt hier benannt werden kann. %>
       <%= form_with model: awaiting, url: awaiting_path(awaiting), method: :patch, local: false, class: "block" do |f| %>
-        <%= f.text_field :title,
+        <%= f.text_field :title, data: { i18n_key: "awaitings.title_label" },
               class: "w-full text-lg font-semibold bg-transparent border border-transparent rounded px-2 py-1 -mx-2
                       hover:border-slate-200 focus:border-slate-400 focus:bg-white focus:outline-none",
               onblur: "this.form.requestSubmit()",

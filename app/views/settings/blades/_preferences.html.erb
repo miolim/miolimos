@@ -51,7 +51,7 @@
           <label class="flex items-center gap-1.5">
             <input type="radio" name="preferences[mail_compose]" value="<%= target %>"
                    <%= "checked" if stored == target %>>
-            <span><%= t("preferences.mail_compose_#{target}") %></span>
+            <span data-i18n-key="preferences.mail_compose_<%= target %>"><%= t("preferences.mail_compose_#{target}") %></span>
           </label>
         <% end %>
       </div>
@@ -120,7 +120,8 @@
       <div class="flex gap-4 text-sm">
         <% ActorPreferences::WHEEL_PRESETS.keys.each do |preset| %>
           <label class="flex items-center gap-1.5">
-            <input type="radio" name="preferences[wheel_preset]" value="<%= preset %>"
+            <%# #2692: die Stufen heißen nach ihrem Wert (slow/…), der Schlüssel nennt die Einstellung. %>
+            <input type="radio" name="preferences[wheel_preset]" value="<%= preset %>" data-i18n-key="preferences.wheel_title"
                    <%= "checked" if current_actor.pref_wheel_preset == preset %>>
             <span><%= preset %></span>
           </label>
@@ -132,7 +133,7 @@
     <section class="px-4 py-3">
       <h2 data-i18n-key="preferences.recent_topics_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.recent_topics_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.recent_topics_help_html") %></p>
-      <input type="number" name="preferences[sidebar_recent_topics_count]"
+      <input type="number" name="preferences[sidebar_recent_topics_count]" data-i18n-key="preferences.recent_topics_title"
              min="0" max="20" step="1"
              value="<%= current_actor.pref_sidebar_recent_topics_count %>"
              class="w-20 text-sm border border-slate-300 rounded px-2 py-1 focus:outline-none focus:border-emerald-400">

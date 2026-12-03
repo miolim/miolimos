@@ -66,6 +66,7 @@
             <% end %>
           <% else %>
             <input type="checkbox" name="rows[][shown]" value="1" <%= "checked" if z.shown %> <%= "disabled" if gesperrt %>
+                   title="<%= t("documents.fields.info_row_shown") %>" data-i18n-key="documents.fields.info_row_shown"
                    onchange="this.form.requestSubmit()" class="rounded border-slate-300 cursor-pointer">
             <span class="text-slate-500 whitespace-nowrap self-start mt-0.5">
               <%= z.label %><% if z.pflicht %><span class="text-slate-400" title="<%= t("documents.fields.info_row_required_title") %>"> *</span><% end %>

@@ -10,7 +10,7 @@
       <%= form_with model: source, url: source_path(source.slug), method: :patch,
             local: false, class: "flex-1 min-w-0" do |f| %>
         <%= hidden_field_tag :in_stack, "1" %>
-        <%= f.text_field :title,
+        <%= f.text_field :title, data: { i18n_key: "sources.fields.title_label" },
               onblur: "if (this.value !== this.defaultValue) this.form.requestSubmit()",
               onkeydown: "if (event.key === 'Enter') { event.preventDefault(); this.blur(); }",
               class: "w-full text-lg font-semibold bg-transparent border border-transparent rounded px-2 py-1 -mx-2

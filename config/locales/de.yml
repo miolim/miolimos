@@ -152,6 +152,7 @@ de:
       quickadd_placeholder: "Aufgabe oder Vorlage …"
 
   topics:
+    name_label: "Name"                     # #2692
     # #2692: Feldnamen für den Beschriftungs-Modus (vorher fester Text)
     tab_filter: "%{title} filtern …"
     tab_quickadd:
@@ -2393,6 +2394,7 @@ de:
       no_positions_yet: "Noch keine Positionen — über das Plus in der Überschrift anlegen."
       vat_exempt_note: "Umsatzsteuerbefreit – es wird keine Umsatzsteuer ausgewiesen (z. B. § 19 UStG / Kleinunternehmer)."
     fields:
+      info_row_shown: "Zeile anzeigen"  # #2692
       issuer: "Aussteller"
       declarant: "Erklärender"
       recipient: "Empfänger"

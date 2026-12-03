@@ -154,7 +154,10 @@ export const BladeStackSpineMixin = {
       wrapper.type = "button"
       wrapper.className = "spine-top-close group/spine-top relative shrink-0 p-0 bg-transparent border-0 cursor-pointer"
       wrapper.title = window.t("blade_stack.close_card")
-      wrapper.setAttribute("aria-label", "Schliessen")
+      wrapper.setAttribute("aria-label", window.t("blade_stack.close_card"))
+      // #2692: Bedienelement aus dem Katalog — der Beschriftungs-Modus nennt
+      // es :ui:karte_schliessen: (vorher nur „Hauptfenster > Karte").
+      wrapper.dataset.uiIcon = "karte_schliessen"
       wrapper.setAttribute("data-action", "click->blade-stack#closeCard")
       first.parentNode.insertBefore(wrapper, first)
       wrapper.appendChild(first)

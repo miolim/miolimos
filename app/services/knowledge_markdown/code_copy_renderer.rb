@@ -81,10 +81,10 @@ class KnowledgeMarkdown
         %( data-copy-clipboard-toast-value="#{esc(I18n.t('shared.code_copy.copied'))}">) +
         %(<span class="code-leiste #{LEISTE_CLASS}">) +
         %(<button type="button" class="code-umbruch-knopf #{BUTTON_CLASS}") +
-        %( aria-label="#{umbruch}" title="#{umbruch}") +
+        %( aria-label="#{umbruch}" title="#{umbruch}" data-i18n-key="shared.code_copy.wrap") +
         %( data-controller="code-wrap" data-action="click->code-wrap#toggle">#{WRAP_ICON}</button>) +
         %(<button type="button" class="#{BUTTON_CLASS}") +
-        %( aria-label="#{beschriftung}" title="#{beschriftung}") +
+        %( aria-label="#{beschriftung}" title="#{beschriftung}" data-i18n-key="shared.code_copy.copy") +
         %( data-action="click->copy-clipboard#copy">#{COPY_ICON}</button></span>) +
         %(<code#{code_klasse} data-copy-clipboard-target="content">#{esc(code)}</code></pre>\n)
     end

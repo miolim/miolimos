@@ -151,6 +151,7 @@ en:
       quickadd_placeholder: "Task or template …"
 
   topics:
+    name_label: "Name"                     # #2692
     # #2692
     tab_filter: "Filter %{title} …"
     tab_quickadd:
@@ -2353,6 +2354,7 @@ en:
       no_positions_yet: "No items yet — add one with the plus in the heading."
       vat_exempt_note: "VAT-exempt – no VAT is shown (e.g. § 19 UStG / small business)."
     fields:
+      info_row_shown: "Show row"  # #2692
       issuer: "Issuer"
       declarant: "Declarant"
       recipient: "Recipient"

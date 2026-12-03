@@ -44,7 +44,7 @@
 
     <%# Unterschrift nur des Erklärenden (einseitig). Signierbar (#547). %>
     <div class="nda-signature <%= 'din-signed' if @signed %>">
-      <% city = document_address_lines(document.issuer).last %>
+      <% city = document_signing_place(document.issuer) %>
       <p class="nda-place-date"><%= t("documents.nda.place_prefix", city: city) if city.present? %><%= l(document.document_date, format: :long) if document.document_date %></p>
       <% if @signed && @signature_image.present? %>
         <img src="<%= @signature_image %>" alt="<%= t("documents.render.signature_alt") %>"

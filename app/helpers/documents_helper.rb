@@ -172,6 +172,16 @@ module DocumentsHelper
     end
   end
 
+  # #2702 (Hans, aus immoOS ffa1fb2d): „In der Unterschriftenzeile heißt es
+  # ‚25704 Bargenstedt, den …' — Bitte die Postleitzahl weglassen." Ort = nur
+  # die Stadt aus derselben Anschrift, die document_address_lines wählt (nicht
+  # die letzte Zeile: die trägt die PLZ oder bei Auslandsanschriften das Land).
+  def document_signing_place(ki)
+    return nil unless ki
+    a = ki.mailing_address
+    a.city.presence if a && !a.blank?
+  end
+
   def document_address_oneline(ki)
     document_address_lines(ki).join(" · ").presence
   end

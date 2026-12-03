@@ -144,6 +144,10 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- NDA signature line names the place without the postal code ("Bargenstedt,
+  den 3. Dezember 2026"); for a foreign address it no longer shows the
+  country (#2702, ported from immoOS).
+
 - Task list: the suggestion list under the quick-add field no longer
   reopens after a task was added (a late suggestion response used to bring
   it back); the list spine has the copy-link button; the section toggles

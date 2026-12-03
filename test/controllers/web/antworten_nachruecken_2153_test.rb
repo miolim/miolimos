@@ -86,10 +86,11 @@ class AntwortenNachruecken2153Test < ActionDispatch::IntegrationTest
     assert_includes body, "1/5"
   end
 
-  test "die Kopfzeile nennt die Zahl der Aelteren und klappt alle auf" do
+  test "die Kopfzeile nennt die Zahl der Aelteren, das Chevron schaltet durch" do
     body = liste
     assert_includes body, 'data-antworten-nachruecken-target="kopf"'
-    assert_includes body, "click-&gt;antworten-nachruecken#alle"
+    assert_includes body, "click-&gt;antworten-nachruecken#durchschalten"
+    assert_includes body, 'data-antworten-nachruecken-target="chevron"'
     assert_includes body, 'data-antworten-nachruecken-target="beschriftung"'
     assert_includes body, I18n.t("js.antworten.aeltere", count: 3)
   end
@@ -103,41 +104,20 @@ class AntwortenNachruecken2153Test < ActionDispatch::IntegrationTest
     assert_equal "Older reply (1)",      I18n.t("js.antworten.aeltere", count: 1, locale: :en)
   end
 
-  # R2 (Hans): „Es sollte aber dann weiterhin die Möglichkeit geben, ältere
-  # Antworten in einer Gruppe zusammen einzuklappen." Vorher verschwand die
-  # Kopfzeile, sobald nichts mehr übrig war — eine Einbahnstraße.
-  test "die Kopfzeile traegt beide Schalter: alle zeigen und wieder einklappen" do
+  # #2699 (Hans): Statt eines eigenen Einklapp-Schalters schaltet das
+  # Chevron durch; rechtsbuendig stehen „Texte einklappen | Texte ausklappen".
+  test "kein Einklapp-Schalter mehr, dafuer beide Text-Schalter" do
     body = liste
-    assert_includes body, 'data-antworten-nachruecken-target="zaehler"'
-    assert_includes body, 'data-antworten-nachruecken-target="einklappen"'
-    assert_includes body, "click-&gt;antworten-nachruecken#keine"
-    assert_includes body, I18n.t("js.antworten.einklappen")
-
-    # Beim Rendern ist nichts herausgeholt: der Weg zurueck ist verborgen,
-    # der Zaehler steht da. Den Rest entscheidet der Regler im Browser.
-    zurueck = body[/<button[^>]*data-antworten-nachruecken-target="einklappen"[\s\S]{0,200}/]
-    assert zurueck, "Einklapp-Schalter nicht gefunden"
-    assert_includes zurueck, "hidden"
+    assert_not_includes body, 'data-antworten-nachruecken-target="einklappen"'
+    assert_includes body, "click-&gt;antworten-nachruecken#texteZu"
+    assert_includes body, "click-&gt;antworten-nachruecken#texte\""
+    assert_operator body.index(I18n.t("js.antworten.texte_einklappen")), :<,
+                    body.index(I18n.t("js.antworten.texte_ausklappen"))
   end
 
-  # R3 (Hans): „Nur wenn alle ausgeklappt sind, ‚ältere Antworten einklappen‘
-  # schreiben." Zwei Zustaende, zwei Beschriftungen: Solange der Zaehler
-  # daneben steht, sagt er schon, worum es geht, und das kurze Wort genuegt.
-  # Ist er weg, muss der Schalter es selbst sagen.
-  test "beide Einklapp-Beschriftungen gibt es auf deutsch und englisch" do
-    assert_equal "einklappen",                  I18n.t("js.antworten.einklappen", locale: :de)
-    assert_equal "Ältere Antworten einklappen", I18n.t("js.antworten.einklappen_alle", locale: :de)
-    assert_equal "collapse",                    I18n.t("js.antworten.einklappen", locale: :en)
-    assert_equal "Collapse older replies",      I18n.t("js.antworten.einklappen_alle", locale: :en)
-  end
-
-  # Der Regler tauscht nur dieses Feld aus; fehlt es, schreibt er ueber den
-  # ganzen Knopfinhalt und das Katalog-Markup von ui_button geht verloren.
-  test "der Einklapp-Schalter hat ein eigenes Feld fuer das Wort" do
-    body = liste
-    knopf = body[/<button[^>]*data-antworten-nachruecken-target="einklappen"[\s\S]{0,400}/]
-    assert knopf, "Schalter nicht gefunden"
-    assert_includes knopf, "data-wort"
+  test "ohne Zahl, wenn alle heraus sind — de und en" do
+    assert_equal "Ältere Antworten", I18n.t("js.antworten.aeltere_alle", locale: :de)
+    assert_equal "Older replies",    I18n.t("js.antworten.aeltere_alle", locale: :en)
   end
 
   # #2290 (Hans): Die Kopfzeile trägt jetzt auch „Texte anzeigen" — darum

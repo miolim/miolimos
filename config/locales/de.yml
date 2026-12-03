@@ -1910,21 +1910,15 @@ de:
       aeltere:
         one: "Ältere Antwort (%{count})"
         other: "Ältere Antworten (%{count})"
-      # #2153 R2: Der Weg zurueck. Steht neben der Zahl, nicht an ihrer
-      # Stelle — sonst waere das Zeigen weg, sobald man eingeklappt hat.
-      # #2153 R3 (Hans): „Es sind zwei Fälle. Entweder sind noch ältere
-      # Antworten eingeklappt oder es sind alle ausgeklappt. Nur wenn alle
-      # ausgeklappt sind, ‚ältere Antworten einklappen‘ schreiben."
-      # Daneben steht dann kein Zähler mehr, der sagt, worum es geht — also
-      # muss der Schalter es selbst sagen. Solange der Zähler daneben steht,
-      # genügt das kurze Wort.
-      einklappen: "einklappen"
-      einklappen_alle: "Ältere Antworten einklappen"
-      einklappen_titel: "Ältere Antworten wieder zu einer Gruppe einklappen"
-      # #2290
-      texte_anzeigen: "Texte anzeigen"
-      texte_anzeigen_titel: "Die Texte aller gerade sichtbaren Antworten aufklappen"
+      # #2699 (Hans): Kein eigener Einklapp-Schalter mehr — das Chevron
+      # schaltet durch (zu → alle → zu) und zeigt den Stand wie im Bereich
+      # Details. Sind alle heraus, steht keine Zahl mehr dahinter.
+      aeltere_alle: "Ältere Antworten"
+      # #2290, #2699: rechtsbündig in derselben Zeile.
       texte_einklappen: "Texte einklappen"
+      texte_einklappen_titel: "Die Texte aller Antworten bis auf die letzte zuklappen"
+      texte_ausklappen: "Texte ausklappen"
+      texte_ausklappen_titel: "Die Texte aller gerade sichtbaren Antworten aufklappen"
     autosave:
       failed: "Nicht gespeichert — bitte Wert erneut ändern oder Seite neu laden."
     mail_compose:

@@ -61,3 +61,28 @@ export function gelesen(wert, anzahl) {
   if (!Number.isFinite(n) || n < 0) return 0
   return Math.min(n, Math.max(0, Math.trunc(anzahl) || 0))
 }
+
+// #2699 (Hans): „Stattdessen soll das über das Chevron passieren mit
+// ähnlicher Funktion wie im Bereich Details: Nur die letzte Antwort
+// aufgeklappt: Chevron horizontal / Mehr als eine Antwort aufgeklappt:
+// Chevron halb unten / Alle Antworten aufgeklappt: Chevron vertikal. Und man
+// schaltet immer durch."
+//
+// Stufe des Chevrons aus dem Stand: "zu" (nichts herausgeholt), "halb"
+// (einige herausgeholt, per Nachrücken), "alle".
+export function stufe(anzahl, offen) {
+  const a = Math.max(0, Math.trunc(anzahl) || 0)
+  const o = Math.min(a, Math.max(0, Math.trunc(offen) || 0))
+  if (o === 0) return "zu"
+  return o < a ? "halb" : "alle"
+}
+
+// Was ein Klick auf das Chevron daraus macht: zu → alle, halb → alle,
+// alle → zu. „halb" entsteht nur durch Nachrücken (#2153) — ein eigener
+// Klick-Schritt dorthin müsste eine willkürliche Zahl herausholen.
+export function naechsterOffen(anzahl, offen) {
+  const a = Math.max(0, Math.trunc(anzahl) || 0)
+  return stufe(a, offen) === "alle" ? 0 : a
+}
+
+export const DREHUNG = { zu: "", halb: "rotate(45deg)", alle: "rotate(90deg)" }

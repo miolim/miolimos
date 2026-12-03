@@ -120,6 +120,13 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Changed
 
+- Reply threads: the chevron in front of "Older replies" now cycles the
+  stack (collapsed → all → collapsed) and shows its state like the Details
+  section — flat when only the latest replies show, half-turned once older
+  ones have been pulled in, vertical when all are shown; the count appears
+  only while some are still hidden. The separate "collapse" button is gone;
+  "Collapse texts | Expand texts" sit right-aligned in the same row (#2699).
+
 - Waiting points now use the Lucide hourglass icon everywhere (spine, lists,
   detail view, dashboard, calendar, person backlinks, stack history) instead of
   the emoji (#2643). The stack history shows no emojis any more: deleted cards

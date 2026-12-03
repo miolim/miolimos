@@ -3,7 +3,7 @@
 // hervor. Geprüft wird die reine Rechnung, ohne DOM.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { sichtbarkeit, nachGeruecktZahl, gelesen } from "../../app/javascript/lib/antworten_nachruecken.js"
+import { sichtbarkeit, nachGeruecktZahl, gelesen, stufe, naechsterOffen, DREHUNG } from "../../app/javascript/lib/antworten_nachruecken.js"
 
 test("ohne Nachruecken ist jede aeltere Antwort versteckt", () => {
   const s = sichtbarkeit(5, 0)
@@ -95,4 +95,23 @@ test("ein gemerkter Stand wird gelesen, Unsinn faellt auf die Vorgabe", () => {
 test("ein zu grosser gemerkter Stand wird auf den Bestand gekappt", () => {
   assert.equal(gelesen("99", 4), 4)
   assert.equal(gelesen("5", 0), 0)
+})
+
+// --- #2699: das Chevron schaltet durch ---
+
+test("#2699: die Stufe folgt dem Stand", () => {
+  assert.equal(stufe(5, 0), "zu")
+  assert.equal(stufe(5, 2), "halb")
+  assert.equal(stufe(5, 5), "alle")
+  assert.equal(stufe(5, 9), "alle", "ein zu grosser Stand ist alle")
+})
+
+test("#2699: Klick schaltet zu → alle → zu, halb → alle", () => {
+  assert.equal(naechsterOffen(5, 0), 5)
+  assert.equal(naechsterOffen(5, 5), 0)
+  assert.equal(naechsterOffen(5, 2), 5)
+})
+
+test("#2699: Drehung wie im Bereich Details (0°, 45°, 90°)", () => {
+  assert.deepEqual(DREHUNG, { zu: "", halb: "rotate(45deg)", alle: "rotate(90deg)" })
 })

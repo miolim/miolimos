@@ -1,8 +1,7 @@
 require "application_system_test_case"
 
-# #2290 (Hans): „Ältere Antworten (2) | einklappen | Texte anzeigen" — „Texte
-# anzeigen" klappt die Texte der gerade sichtbaren Antworten auf, „einklappen"
-# setzt sie (und den Stapel) zurück.
+# #2290 (Hans): „Texte anzeigen" klappt die Texte der gerade sichtbaren
+# Antworten auf. #2699: Einklappen über das Chevron, Text-Schalter rechts.
 class AntwortenTexte2290Test < ApplicationSystemTestCase
   setup do
     @hans = create_human
@@ -30,40 +29,62 @@ class AntwortenTexte2290Test < ApplicationSystemTestCase
 
   def kopf(task) = find("#task_replies_list_#{task.id} [data-antworten-nachruecken-target='kopf']")
 
-  test "Texte anzeigen, aeltere hervorholen, einklappen" do
+  def drehung(task)
+    page.evaluate_script(%{document.querySelector("#task_replies_list_#{task.id} [data-antworten-nachruecken-target='chevron']").style.transform})
+  end
+
+  def beschriftung(task) = kopf(task).find("[data-antworten-nachruecken-target='beschriftung']").text
+
+  # #2699 (Hans): Das Chevron schaltet durch (waagrecht → senkrecht → waagrecht,
+  # halb unten nach Nachruecken); „Texte einklappen | Texte ausklappen" rechts.
+  test "Texte ausklappen, Chevron schaltet durch, Texte einklappen" do
     task, = aufgabe_mit(4)
     visit "/tasks?stack=task:#{task.id}"
     assert_selector "#task_replies_list_#{task.id} > li[id^=reply_]", count: 4, visible: :all, wait: 10
     assert_equal %w[weg weg zu offen], zustand(task)
-    assert_no_selector "#task_replies_list_#{task.id} [data-antworten-nachruecken-target='einklappen']"
+    assert_equal "", drehung(task)
+    assert_equal I18n.t("js.antworten.aeltere", count: 2), beschriftung(task)
 
-    kopf(task).click_on I18n.t("js.antworten.texte_anzeigen")
+    kopf(task).click_on I18n.t("js.antworten.texte_ausklappen")
     assert_equal %w[weg weg offen offen], zustand(task), "nur die SICHTBAREN klappen auf"
-    assert_selector "#task_replies_list_#{task.id} [data-antworten-nachruecken-target='einklappen']"
+    assert_equal "", drehung(task)
+
+    # Halb: die aelteste sichtbare von Hand zu- und wieder aufklappen → rueckt nach.
+    vorletzte = all("#task_replies_list_#{task.id} > li[id^=reply_]", visible: :all)[2]
+    2.times { vorletzte.find("[data-ui-icon='antwort_klappen']", match: :first).click }
+    assert_equal %w[weg zu offen offen], zustand(task)
+    assert_equal "rotate(45deg)", drehung(task)
+    assert_equal I18n.t("js.antworten.aeltere", count: 1), beschriftung(task)
 
     kopf(task).find("[data-antworten-nachruecken-target='zaehler']").click
     assert_equal %w[zu zu offen offen], zustand(task)
-    kopf(task).click_on I18n.t("js.antworten.texte_anzeigen")
-    assert_equal %w[offen offen offen offen], zustand(task)
+    assert_equal "rotate(90deg)", drehung(task)
+    assert_equal I18n.t("js.antworten.aeltere_alle"), beschriftung(task), "alle heraus: ohne Zahl"
 
-    kopf(task).find("[data-antworten-nachruecken-target='einklappen']").click
-    assert_equal %w[weg weg zu offen], zustand(task), "einklappen setzt Stapel UND Texte zurück"
+    kopf(task).click_on I18n.t("js.antworten.texte_einklappen")
+    assert_equal %w[zu zu zu offen], zustand(task), "Texte zu, Karten bleiben"
+
+    kopf(task).click_on I18n.t("js.antworten.texte_ausklappen")
+    kopf(task).find("[data-antworten-nachruecken-target='zaehler']").click
+    assert_equal %w[weg weg zu offen], zustand(task), "zurueck auf zu setzt Stapel UND Texte zurueck"
+    assert_equal "", drehung(task)
 
     # Der Stand überlebt das Neuladen.
-    kopf(task).click_on I18n.t("js.antworten.texte_anzeigen")
+    kopf(task).click_on I18n.t("js.antworten.texte_ausklappen")
     visit "/tasks?stack=task:#{task.id}"
     assert_selector "#task_replies_list_#{task.id} > li[id^=reply_]", count: 4, visible: :all, wait: 10
     assert_equal %w[weg weg offen offen], zustand(task)
+    assert_equal "", drehung(task)
   end
 
-  test "schon bei zwei Antworten steht die Zeile mit Texte anzeigen" do
+  test "schon bei zwei Antworten steht die Zeile mit den Text-Schaltern" do
     task, = aufgabe_mit(2)
     visit "/tasks?stack=task:#{task.id}"
     assert_selector "#task_replies_list_#{task.id} > li[id^=reply_]", count: 2, wait: 10
     assert_no_selector "#task_replies_list_#{task.id} [data-antworten-nachruecken-target='zaehler']"
-    kopf(task).click_on I18n.t("js.antworten.texte_anzeigen")
+    kopf(task).click_on I18n.t("js.antworten.texte_ausklappen")
     assert_equal %w[offen offen], zustand(task)
-    kopf(task).find("[data-antworten-nachruecken-target='einklappen']", text: I18n.t("js.antworten.texte_einklappen")).click
+    kopf(task).click_on I18n.t("js.antworten.texte_einklappen")
     assert_equal %w[zu offen], zustand(task)
   end
 

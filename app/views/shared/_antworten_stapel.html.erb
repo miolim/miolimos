@@ -41,14 +41,9 @@
       anzeigen", und gerade in kurzen Gesprächen ist die vorletzte zu. %>
   <% if replies.size >= 2 %>
     <%# #2153 R2 (Hans): „Es sollte aber dann weiterhin die Möglichkeit geben,
-        ältere Antworten in einer Gruppe zusammen einzuklappen … Im Moment ist
-        es so, dass das nicht mehr möglich ist, wenn man alle älteren
-        Antworten anzeigen lässt."
-        Zwei Schalter statt einem: der Zähler holt alle hervor, das Einklappen
-        schnurrt wieder auf die letzten zwei zusammen. Welcher sichtbar ist,
-        entscheidet der Regler — die ZEILE bleibt stehen, solange einer von
-        beiden etwas zu tun hat. Vorher verschwand sie, sobald nichts mehr
-        übrig war, und damit der einzige Weg zurück. %>
+        ältere Antworten in einer Gruppe zusammen einzuklappen." Seit #2699
+        geht das über das Chevron (zu → alle → zu); die ZEILE bleibt stehen,
+        solange es ältere gibt — sonst wäre der Weg zurück weg. %>
     <%# #2290 R2 (Hans): „der Abstand nach oben größer als der Abstand nach
         unten … bitte verkleinern. Außerdem die Zeile bitte gemeinsam mit der
         Antworten-Titelzeile sticky machen." Gemessen: 12 px Innenabstand des
@@ -60,11 +55,18 @@
         <%= 'data-sticky-stapel=stapel' if local_assigns[:kopf_klebt] %>
         class="border-b border-slate-100 flex items-center gap-2 pr-1 -mt-3 py-1 bg-white
                <%= 'sticky top-[calc(2.25rem+39px)] z-[9]' if local_assigns[:kopf_klebt] %>">
+      <%# #2699 (Hans): Das Chevron schaltet durch und zeigt den Stand wie im
+          Bereich Details — waagrecht (nichts herausgeholt), halb unten
+          (einige, per Nachrücken), senkrecht (alle). Der Einklapp-Schalter
+          von #2153 R2 ist damit weg: zurück geht es über dasselbe Chevron.
+          Ohne ältere Antworten verborgen; der Regler zeigt es dann nicht. %>
       <%= ui_button knopf,
+            hidden: aeltere.empty?,
             data: { antworten_nachruecken_target: "zaehler",
-                    action: "click->antworten-nachruecken#alle" },
+                    action: "click->antworten-nachruecken#durchschalten" },
             class: "flex-1 text-left flex items-center gap-2 py-1 px-1 text-xs text-slate-500 hover:bg-slate-50 rounded" do %>
-        <span class="inline-block text-slate-400"><%= icon "chevron_right" %></span>
+        <span data-antworten-nachruecken-target="chevron"
+              class="inline-block text-slate-400 transition-transform"><%= icon "chevron_right" %></span>
         <%# Beim Nachrücken schreibt der Regler diesen Satz neu — mit der
             Zahl darin, nicht daneben. Server und Browser nehmen dafür
             denselben i18n-Eintrag (`js.antworten.aeltere`), sonst stünde
@@ -72,29 +74,25 @@
             Rendern. %>
         <span data-antworten-nachruecken-target="beschriftung"><%= t("js.antworten.aeltere", count: aeltere.size) %></span>
       <% end %>
-      <%# Beim Rendern ist nichts herausgeholt, also verborgen; der Regler
-          zeigt es, sobald der gemerkte Stand oder ein Klick etwas öffnet.
-          Über ui_button, nicht als roher <button>: Der Wächter aus #1672
-          verlangt für jedes Bedienelement eine Kennung im Katalog — mein
-          erster Entwurf hat genau daran das Deploy-Gate gerissen. %>
-      <%= ui_button :antworten_wieder_einklappen,
-            hidden: true,
-            data: { antworten_nachruecken_target: "einklappen",
-                    action: "click->antworten-nachruecken#keine" },
-            class: "shrink-0 py-1 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
-        <%# Eigenes Feld für das Wort: Der Regler tauscht nur dieses aus,
-            nicht den ganzen Knopf — und braucht dafür einen Anker, der
-            nicht am Katalog-Markup von ui_button hängt. %>
-        <span data-i18n-key="js.antworten.einklappen" data-wort><%= t("js.antworten.einklappen") %></span>
-      <% end %>
-      <%# #2290 (Hans): „Ältere Antworten (2) | einklappen | Texte anzeigen" —
-          klappt die Texte aller gerade sichtbaren Antworten auf. %>
-      <%= ui_button :antworten_texte_anzeigen,
-            data: { antworten_nachruecken_target: "texte",
-                    action: "click->antworten-nachruecken#texte" },
-            class: "shrink-0 py-1 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
-        <%= t("js.antworten.texte_anzeigen") %>
-      <% end %>
+      <%# #2290/#2699 (Hans): „Texte einklappen | Texte ausklappen in derselben
+          Zeile, rechtsbündig." ml-auto: auch ohne Chevron (zwei Antworten)
+          rechts. Über ui_button — der Wächter aus #1672 verlangt für jedes
+          Bedienelement eine Kennung im Katalog. %>
+      <span class="ml-auto shrink-0 flex items-center text-xs text-slate-300">
+        <%= ui_button :antworten_texte_einklappen,
+              data: { antworten_nachruecken_target: "texte",
+                      action: "click->antworten-nachruecken#texteZu" },
+              class: "py-1 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
+          <%= t("js.antworten.texte_einklappen") %>
+        <% end %>
+        <span aria-hidden="true">|</span>
+        <%= ui_button :antworten_texte_ausklappen,
+              data: { antworten_nachruecken_target: "texte",
+                      action: "click->antworten-nachruecken#texte" },
+              class: "py-1 px-1 text-xs text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded bg-transparent border-0 cursor-pointer" do %>
+          <%= t("js.antworten.texte_ausklappen") %>
+        <% end %>
+      </span>
     </li>
   <% end %>
 

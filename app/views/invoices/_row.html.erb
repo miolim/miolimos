@@ -10,7 +10,7 @@
                 blade_link_kind_value: "invoice", blade_link_id_value: inv.id },
         class: "w-full flex items-center gap-2 px-2 py-1.5 text-left hover:bg-slate-50 bg-transparent border-0 cursor-pointer" do %>
     <% if direction_badge && inv.eingehend? %>
-      <span class="shrink-0 text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200"><%= t("invoices.list.incoming") %></span>
+      <span data-i18n-key="invoices.list.incoming" class="shrink-0 text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200"><%= t("invoices.list.incoming") %></span>
     <% end %>
     <%# #1336 Stufe 1: Belegart, sofern sie mehr sagt als „Rechnung". %>
     <% if inv.document_type.present? && !inv.document_type_rechnung? %>

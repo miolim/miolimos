@@ -2,7 +2,7 @@
     („Logo <Name>", unter knowledge/images), hier lebt nur die Referenz.
     Antwort des Upload-/Remove-Endpoints ersetzt genau dieses Widget. %>
 <div id="ki_logo_<%= item.uuid %>" class="flex flex-col gap-0.5" data-empty="<%= item.logo_uuid.blank? %>">
-  <span class="text-slate-500"><%= t("knowledge.detail.logo_label") %></span>
+  <span data-i18n-key="knowledge.detail.logo_label" class="text-slate-500"><%= t("knowledge.detail.logo_label") %></span>
   <div class="flex items-center gap-2">
     <% if item.logo %>
       <img src="<%= file_knowledge_item_path(item.logo.uuid) %>" alt="<%= item.logo.title %>"

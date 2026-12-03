@@ -7,7 +7,7 @@
 <div data-gespraech-umbau-target="feld" hidden
      class="mt-1 mb-1 ml-[18px] p-2 rounded border border-slate-200 bg-slate-50 text-xs space-y-2">
   <div class="flex flex-wrap items-center gap-2">
-    <label class="text-slate-500"><%= t("shared.reply.umbau.ziel") %></label>
+    <label data-i18n-key="shared.reply.umbau.ziel" class="text-slate-500"><%= t("shared.reply.umbau.ziel") %></label>
     <select data-gespraech-umbau-target="ziel" class="text-xs rounded border border-slate-200 px-1 py-0.5 max-w-[22rem]">
       <% unless im_haupt %>
         <option value="haupt"><%= t("shared.reply.umbau.hauptstrom") %></option>
@@ -23,7 +23,7 @@
           class: "px-2 py-0.5 rounded bg-slate-700 text-white hover:bg-slate-800 cursor-pointer border-0" %>
   </div>
   <div class="flex flex-wrap items-center gap-2">
-    <label class="text-slate-500"><%= t("shared.reply.umbau.abschnitt") %></label>
+    <label data-i18n-key="shared.reply.umbau.abschnitt" class="text-slate-500"><%= t("shared.reply.umbau.abschnitt") %></label>
     <input type="text" data-gespraech-umbau-target="abschnitt" value="<%= reply.abschnitt_titel %>"
            placeholder="<%= t("shared.reply.umbau.abschnitt_platzhalter") %>"
            class="flex-1 min-w-[10rem] text-xs rounded border border-slate-200 px-1 py-0.5">

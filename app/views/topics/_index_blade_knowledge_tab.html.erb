@@ -81,7 +81,7 @@
         controls:     (tab == "knowledge" ? content_toggle : known_toggle),
         quick_add:    render("topics/tab_quickadd", topic: topic,
                              item_type:   (tab == "persons" ? "person" : "note"),
-                             placeholder: (tab == "persons" ? "Neue Person …" : "Neues Wissen …")),
+                             placeholder_key: (tab == "persons" ? "topics.tab_quickadd.person" : "topics.tab_quickadd.note")),
         empty:        items.any?
       } do %>
   <%# #484 (Hans, 2026-06-03): <ul> IMMER rendern (auch leer), damit ein

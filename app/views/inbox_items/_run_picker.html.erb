@@ -11,7 +11,7 @@
   <%= form_with url: process_now_inbox_item_path(item), method: :post,
         local: true, class: "flex flex-wrap items-center gap-2" do %>
     <label class="text-xs text-slate-600 flex items-center gap-1">
-      <span><%= t("inbox_items.process_as") %></span>
+      <span data-i18n-key="inbox_items.process_as"><%= t("inbox_items.process_as") %></span>
       <select name="processor_kind"
               data-run-picker-target="processor"
               data-action="change->run-picker#onChange"
@@ -28,7 +28,7 @@
     <% if prompt_templates.any? %>
       <label data-run-picker-target="templateBlock"
              class="text-xs text-slate-600 flex items-center gap-1 <%= 'hidden' unless suggested == 'ai_transform' %>">
-        <span><%= t("inbox_items.template") %></span>
+        <span data-i18n-key="inbox_items.template"><%= t("inbox_items.template") %></span>
         <select name="prompt_template_slug"
                 class="text-xs border border-slate-200 rounded px-1 py-0.5 bg-white">
           <option value=""><%= t("inbox_items.template_blank") %></option>

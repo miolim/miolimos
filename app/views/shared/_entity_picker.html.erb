@@ -22,6 +22,11 @@
       - label          — optional, Text fuer den Trigger; Default:
                          placeholder
       - create_label   — z.B. "Thema anlegen"
+      - i18n_key       — optional (#2692): Übersetzungsschlüssel des Feldnamens.
+                         Steht an Knopf, Hover-Beschriftung und Eingabefeld,
+                         damit der Beschriftungs-Modus DIESES Feld nennt
+                         (:feld:<schlüssel>:) statt der Gattung
+                         :ui:verknuepfung_waehlen:, die alle Picker teilen.
       - allow_create   — optional, default true
       - create_types   — optional, Arten, die neu angelegt werden dürfen
                          (#1677, aus immoOS #1661): ["person"],
@@ -39,6 +44,8 @@
   create_types = Array(local_assigns[:create_types]).presence
   leading_icon = local_assigns[:icon]
   label_text   = local_assigns[:label].presence || placeholder
+  i18n_key     = local_assigns[:i18n_key].presence
+  key_data     = i18n_key ? { i18n_key: i18n_key } : {}
   # #559 (Hans): close_after_pick = Einzelwert-Picker schließen nach Auswahl;
   # chips_first = Chips (Wert) zuerst rendern, damit sie linksbündig mit den
   # übrigen Feldern stehen (Trigger/Icon dann dahinter zum Ändern).
@@ -77,13 +84,13 @@
       <%# #1672: aria-label war hartkodiert deutsch. %>
       <%= ui_button :verknuepfung_waehlen, title: label_text,
             "aria-label": t("knowledge.chip.pick_add", label: label_text),
-            data: { action: "click->entity-picker#openInput" },
+            data: { action: "click->entity-picker#openInput", **key_data },
             class: "shrink-0 text-slate-400 [&_svg]:w-4 [&_svg]:h-4 hover:text-slate-700 cursor-pointer bg-transparent border-0 p-0 leading-none" do %>
         <%= icon leading_icon %>
       <% end %>
       <%# #603 R4: Label erscheint beim Zeilen-Hover (statt trägem Tooltip). %>
       <% if icon_only %>
-        <span class="erow-hover-label hidden group-hover/erow:inline text-slate-400 shrink-0 select-none"><%= label_text %></span>
+        <%= tag.span label_text, data: key_data, class: "erow-hover-label hidden group-hover/erow:inline text-slate-400 shrink-0 select-none" %>
       <% end %>
     <% end %>
 
@@ -94,7 +101,7 @@
         ganz — das Icon ist der einzige Öffner. %>
     <% unless icon_only %>
       <%= ui_button :verknuepfung_waehlen, title: label_text,
-            data: { action: "click->entity-picker#openInput", entity_picker_target: "trigger" },
+            data: { action: "click->entity-picker#openInput", entity_picker_target: "trigger", **key_data },
             class: "px-1 py-0.5 border border-transparent leading-snug text-sm text-slate-600 hover:text-slate-900 cursor-pointer bg-transparent" do %>
         <%= label_text %>
       <% end %>
@@ -108,6 +115,7 @@
          class="relative flex-1 min-w-[8rem]">
       <input type="text"
              data-entity-picker-target="input"
+             <% if i18n_key %>data-i18n-key="<%= i18n_key %>"<% end %>
              placeholder="<%= placeholder %>"
              autocomplete="off"
              class="w-full rounded border border-slate-200 bg-white px-2 py-0.5 leading-snug text-sm focus:outline-none focus:border-slate-400">

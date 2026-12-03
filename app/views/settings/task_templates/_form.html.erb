@@ -12,22 +12,22 @@
     </div>
   <% end %>
   <label class="block">
-    <span class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.task_templates.field_title") %></span>
+    <span data-i18n-key="settings.task_templates.field_title" class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.task_templates.field_title") %></span>
     <%= f.text_field :title, required: true, autofocus: true,
           class: "w-full text-sm rounded border border-slate-200 px-2 py-1 focus:border-slate-400 focus:outline-none" %>
   </label>
   <label class="block">
-    <span class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.task_templates.field_description") %></span>
+    <span data-i18n-key="settings.task_templates.field_description" class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.task_templates.field_description") %></span>
     <%= f.text_area :description, rows: 12,
           class: "w-full text-sm rounded border border-slate-200 px-2 py-1 focus:border-slate-400 focus:outline-none font-mono [field-sizing:content]" %>
   </label>
   <label class="block">
-    <span class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.task_templates.field_default_agent") %></span>
+    <span data-i18n-key="settings.task_templates.field_default_agent" class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.task_templates.field_default_agent") %></span>
     <%= f.select :agent_actor_id,
           agent_actors.map { |a| [a.name, a.id] },
           { include_blank: t("settings.task_templates.agent_global") },
           class: "w-full text-sm rounded border border-slate-200 px-2 py-1 focus:border-slate-400 focus:outline-none bg-white" %>
-    <span class="block text-[11px] text-slate-500 mt-0.5">
+    <span data-i18n-key="settings.task_templates.default_agent_hint" class="block text-[11px] text-slate-500 mt-0.5">
       <%= t("settings.task_templates.default_agent_hint") %>
     </span>
   </label>

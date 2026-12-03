@@ -14,7 +14,7 @@
             <div class="truncate">
               <%= pv.product_label %> · <%= pv.price_euro %>
               <% if pv.dummy? %>
-                <span class="text-rose-600 font-semibold"><%= t("printables.franking.dummy_badge") %></span>
+                <span data-i18n-key="printables.franking.dummy_badge" class="text-rose-600 font-semibold"><%= t("printables.franking.dummy_badge") %></span>
               <% end %>
             </div>
             <% if pv.voucher_id.present? %>

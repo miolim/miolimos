@@ -106,7 +106,7 @@
     <% if focus.children.any? %>
       <%= nav.call(focus.children.first, t("tree_focus.how"), "inline-block text-xs px-3 py-0.5 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50") %>
     <% else %>
-      <span class="inline-block text-xs px-3 py-0.5 text-slate-300"><%= t("tree_focus.how_leaf") %></span>
+      <span data-i18n-key="tree_focus.how_leaf" class="inline-block text-xs px-3 py-0.5 text-slate-300"><%= t("tree_focus.how_leaf") %></span>
     <% end %>
   </div>
 

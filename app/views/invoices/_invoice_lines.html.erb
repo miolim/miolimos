@@ -30,7 +30,7 @@
     <% cols = exempt ? "grid grid-cols-[1rem_1fr_3.5rem_4.5rem_4.5rem_auto] gap-1 items-center"
                      : "grid grid-cols-[1rem_1fr_3.5rem_4.5rem_3rem_4.5rem_auto] gap-1 items-center" %>
     <div class="<%= cols %> text-[11px] text-slate-400 px-1">
-      <span></span><span><%= t("documents.invoice.description") %></span><span><%= t("documents.invoice.quantity") %></span><span><%= t("documents.invoice.price") %></span><% unless exempt %><span><%= t("documents.invoice.vat_pct") %></span><% end %><span class="text-right"><%= t("documents.invoice.net") %></span><span></span>
+      <span></span><span data-i18n-key="documents.invoice.description"><%= t("documents.invoice.description") %></span><span data-i18n-key="documents.invoice.quantity"><%= t("documents.invoice.quantity") %></span><span data-i18n-key="documents.invoice.price"><%= t("documents.invoice.price") %></span><% unless exempt %><span data-i18n-key="documents.invoice.vat_pct"><%= t("documents.invoice.vat_pct") %></span><% end %><span data-i18n-key="documents.invoice.net" class="text-right"><%= t("documents.invoice.net") %></span><span></span>
     </div>
     <div class="divide-y divide-slate-50 border border-slate-100 rounded"
          <% unless invoice.locked? %>
@@ -88,11 +88,11 @@
   <%# — Summen — %>
   <% if lines.any? %>
     <div class="pt-2 mt-2 border-t border-slate-300 space-y-0.5">
-      <div class="flex justify-between"><span class="text-slate-500"><%= t("documents.invoice.net_amount") %></span><span class="tabular-nums"><%= document_euro(invoice.net_total) %></span></div>
+      <div class="flex justify-between"><span data-i18n-key="documents.invoice.net_amount" class="text-slate-500"><%= t("documents.invoice.net_amount") %></span><span class="tabular-nums"><%= document_euro(invoice.net_total) %></span></div>
       <% invoice.tax_breakdown.each do |g| %>
         <div class="flex justify-between text-slate-500"><span><%= t("documents.invoice.plus_vat", rate: number_with_precision(g[:rate], precision: 1, separator: ",", delimiter: "", strip_insignificant_zeros: true)) %></span><span class="tabular-nums"><%= document_euro(g[:tax]) %></span></div>
       <% end %>
-      <div class="flex justify-between font-semibold"><span><%= t("documents.invoice.total_amount") %></span><span class="tabular-nums"><%= document_euro(invoice.gross_total) %></span></div>
+      <div class="flex justify-between font-semibold"><span data-i18n-key="documents.invoice.total_amount"><%= t("documents.invoice.total_amount") %></span><span class="tabular-nums"><%= document_euro(invoice.gross_total) %></span></div>
       <% if exempt %>
         <div class="text-slate-500 text-[12px] italic pt-1"><%= t("documents.invoice.vat_exempt_note") %></div>
       <% end %>

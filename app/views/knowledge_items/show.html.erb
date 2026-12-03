@@ -20,7 +20,7 @@
 
   <% if @item.outgoing_references.any? %>
     <section class="bg-white rounded border border-slate-200 p-4">
-      <h2 class="text-sm font-semibold mb-2"><%= t("knowledge.references_out") %></h2>
+      <h2 data-i18n-key="knowledge.references_out" class="text-sm font-semibold mb-2"><%= t("knowledge.references_out") %></h2>
       <ul class="text-[13px]">
         <% @item.outgoing_references.each do |ref| %>
           <li class="py-0.5">
@@ -42,7 +42,7 @@
   <% incoming = @item.incoming_references.filter_map(&:source_object).uniq %>
   <% if incoming.any? %>
     <section class="bg-white rounded border border-slate-200 p-4">
-      <h2 class="text-sm font-semibold mb-2"><%= t("knowledge.references_in") %></h2>
+      <h2 data-i18n-key="knowledge.references_in" class="text-sm font-semibold mb-2"><%= t("knowledge.references_in") %></h2>
       <ul class="text-[13px]">
         <% incoming.each do |source| %>
           <% d = backlink_source_descriptor(source) %>

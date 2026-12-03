@@ -46,7 +46,7 @@
     </div>
   </div>
   <% if comm.topics.empty? %>
-    <span class="text-xs text-amber-600"><%= t("communications.no_topic") %></span>
+    <span data-i18n-key="communications.no_topic" class="text-xs text-amber-600"><%= t("communications.no_topic") %></span>
   <% else %>
     <span class="flex items-center gap-1">
       <% comm.topics.each do |topic| %>

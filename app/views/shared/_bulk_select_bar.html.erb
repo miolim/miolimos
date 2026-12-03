@@ -19,7 +19,7 @@
           data: { action: "bulk-select#toggleMode" },
           class: "text-xs text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 px-2 py-1 rounded hover:bg-slate-100 cursor-pointer" do %>
       <%= icon "check", size: "w-3.5 h-3.5" %>
-      <span class="bulk-toggle-label"><%= t("shared.bulk.multi_select") %></span>
+      <span data-i18n-key="shared.bulk.multi_select" class="bulk-toggle-label"><%= t("shared.bulk.multi_select") %></span>
     <% end %>
   </div>
 <% else %>

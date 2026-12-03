@@ -17,13 +17,13 @@
     <% mail_wartepunkt = capture do %>
       <%= form_with url: create_awaiting_communication_path(comm), method: :post, local: true, class: "space-y-2", data: { turbo_frame: "_top" } do |f| %>
         <div>
-          <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.title_label") %></label>
+          <label data-i18n-key="awaitings.title_label" class="block text-xs text-slate-600 mb-1"><%= t("awaitings.title_label") %></label>
           <%= f.text_area :description, rows: 2,
                 value: "Antwort auf: #{comm.subject.presence || t("communications.no_subject")}",
                 class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
         </div>
         <div>
-          <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.follow_up_at") %></label>
+          <label data-i18n-key="awaitings.follow_up_at" class="block text-xs text-slate-600 mb-1"><%= t("awaitings.follow_up_at") %></label>
           <%= f.date_field :follow_up_at, value: (Date.today + 7),
                 class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
         </div>
@@ -80,7 +80,7 @@
             <input type="number" name="duration_minutes" min="0" step="1" value="<%= comm.duration_minutes %>"
                    class="w-14 border border-slate-200 rounded px-1 py-0.5 text-xs"
                    aria-label="<%= t("communications.call_duration_label") %>">
-            <span><%= t("communications.call_duration_unit") %></span>
+            <span data-i18n-key="communications.call_duration_unit"><%= t("communications.call_duration_unit") %></span>
             <%= ui_button :gespraechsdauer_speichern, type: :submit, class: "text-xs text-emerald-700 hover:underline" %>
           <% end %>
         <% end %>
@@ -96,7 +96,7 @@
       (entity_picker mit icon:/label:; #695-Tags = bookmark wie task_tags). %>
   <div class="border-t border-slate-100 pt-3 space-y-1">
     <%= render "shared/entity_picker",
-          icon:          "folder", label: t("communications.field_topic"), placeholder: t("communications.field_topic"),
+          icon:          "folder", label: t("communications.field_topic"), i18n_key: "communications.field_topic", placeholder: t("communications.field_topic"),
           chips_id:      "comm_topics_chips_#{comm.id}",
           chips_partial: "communications/topics_chips",
           chips_locals:  { comm: comm },
@@ -105,7 +105,7 @@
           param_name:    "topic_id",
           create_label:  t("communications.create_topic") %>
     <%= render "shared/entity_picker",
-          icon:          "bookmark", label: t("communications.field_tag"), placeholder: t("communications.field_tag"),
+          icon:          "bookmark", label: t("communications.field_tag"), i18n_key: "communications.field_tag", placeholder: t("communications.field_tag"),
           chips_id:      "comm_tags_chips_#{comm.id}",
           chips_partial: "communications/tags_chips",
           chips_locals:  { comm: comm },

@@ -31,15 +31,15 @@
 
     <%# Metadaten als Definition-List %>
     <dl class="grid grid-cols-[10rem_1fr] gap-y-1 text-xs">
-      <dt class="text-slate-500"><%= t("settings.llm.model") %></dt>
+      <dt data-i18n-key="settings.llm.model" class="text-slate-500"><%= t("settings.llm.model") %></dt>
       <dd><%= @activity.model.presence || "—" %></dd>
 
       <% if @activity.prompt_template_slug.present? %>
-        <dt class="text-slate-500"><%= t("settings.llm.prompt_template") %></dt>
+        <dt data-i18n-key="settings.llm.prompt_template" class="text-slate-500"><%= t("settings.llm.prompt_template") %></dt>
         <dd><code><%= @activity.prompt_template_slug %></code></dd>
       <% end %>
 
-      <dt class="text-slate-500"><%= t("settings.llm.source") %></dt>
+      <dt data-i18n-key="settings.llm.source" class="text-slate-500"><%= t("settings.llm.source") %></dt>
       <dd>
         <% if @activity.source_kind == "knowledge_item" %>
           <% uuid, anchor = @activity.source_id.to_s.split("#", 2) %>
@@ -60,7 +60,7 @@
       </dd>
 
       <% if @activity.result_id.present? %>
-        <dt class="text-slate-500"><%= t("settings.llm.result") %></dt>
+        <dt data-i18n-key="settings.llm.result" class="text-slate-500"><%= t("settings.llm.result") %></dt>
         <dd>
           <% if @activity.result_kind == "knowledge_item" %>
             <%= link_to t("settings.llm.open_ki"), knowledge_items_path(stack: @activity.result_id),
@@ -71,16 +71,16 @@
         </dd>
       <% end %>
 
-      <dt class="text-slate-500"><%= t("settings.llm.created") %></dt>
+      <dt data-i18n-key="settings.llm.created" class="text-slate-500"><%= t("settings.llm.created") %></dt>
       <dd><%= l(@activity.created_at, format: :short) %></dd>
 
       <% if @activity.duration_seconds %>
-        <dt class="text-slate-500"><%= t("settings.llm.duration") %></dt>
+        <dt data-i18n-key="settings.llm.duration" class="text-slate-500"><%= t("settings.llm.duration") %></dt>
         <dd><%= @activity.duration_seconds %> s</dd>
       <% end %>
 
       <% if @activity.input_tokens || @activity.output_tokens %>
-        <dt class="text-slate-500"><%= t("settings.llm.tokens") %></dt>
+        <dt data-i18n-key="settings.llm.tokens" class="text-slate-500"><%= t("settings.llm.tokens") %></dt>
         <dd>in: <%= @activity.input_tokens %> · out: <%= @activity.output_tokens %></dd>
       <% end %>
     </dl>

@@ -19,7 +19,7 @@
           class="inline-block transition-transform rotate-90 text-slate-400">
       <%= icon "chevron_right" %>
     </span>
-    <span class="font-medium"><%= t("knowledge.list.replies.title") %></span>
+    <span data-i18n-key="knowledge.list.replies.title" class="font-medium"><%= t("knowledge.list.replies.title") %></span>
     <%# #232 (Hans, 2026-06-01): Count mit fester id, immer gerendert — der
         Reply-Live-Broadcast aktualisiert ihn gezielt. %>
     <span id="knowledge_replies_count_<%= item.uuid %>" class="text-slate-400">

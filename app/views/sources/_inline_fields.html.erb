@@ -45,7 +45,7 @@
     <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400">
       <%= icon "chevron_right" %>
     </span>
-    <span class="font-medium"><%= t("sources.inline.authors_creators") %></span>
+    <span data-i18n-key="sources.inline.authors_creators" class="font-medium"><%= t("sources.inline.authors_creators") %></span>
   <% end %>
 
   <%# Kompakt-Ansicht: sichtbar solange die Section zugeklappt ist
@@ -131,7 +131,7 @@
     <span data-tri-disclosure-target="icon" class="inline-block transition-transform text-slate-400">
       <%= icon "chevron_right" %>
     </span>
-    <span class="font-medium"><%= t("sources.inline.details") %></span>
+    <span data-i18n-key="sources.inline.details" class="font-medium"><%= t("sources.inline.details") %></span>
     <span data-tri-disclosure-target="label" class="text-slate-400"></span>
   <% end %>
   <div data-tri-disclosure-target="content"
@@ -142,7 +142,7 @@
     <%# #584: Voll-Edit in die Details verschmolzen — Titel + Slug sind
         jetzt hier inline editierbar, der Pencil zur Edit-Page entfällt. %>
     <label class="flex flex-col gap-0.5" data-empty="false">
-      <span class="text-slate-500"><%= t("sources.fields.title_label") %></span>
+      <span data-i18n-key="sources.fields.title_label" class="text-slate-500"><%= t("sources.fields.title_label") %></span>
       <%= form_with model: source, url: source_path(source.slug), method: :patch,
             local: false, class: "contents" do |f| %>
         <%= hidden_field_tag respond_target, "1" %>
@@ -152,7 +152,7 @@
       <% end %>
     </label>
     <label class="flex flex-col gap-0.5" data-empty="false">
-      <span class="text-slate-500"><%= t("sources.inline.slug_label_html") %></span>
+      <span data-i18n-key="sources.inline.slug_label_html" class="text-slate-500"><%= t("sources.inline.slug_label_html") %></span>
       <%= form_with model: source, url: source_path(source.slug), method: :patch,
             local: false, class: "contents" do |f| %>
         <%= hidden_field_tag respond_target, "1" %>
@@ -220,7 +220,7 @@
 
     <%# #584: Identifier editierbar statt read-only (gleiches Muster). %>
     <div class="border-t border-slate-100 pt-2" data-empty="<%= source.source_identifiers.none? %>">
-      <span class="text-slate-500 font-medium"><%= t("sources.fields.identifier") %></span>
+      <span data-i18n-key="sources.fields.identifier" class="text-slate-500 font-medium"><%= t("sources.fields.identifier") %></span>
       <%= form_with url: source_path(source.slug), method: :patch, local: false, class: "mt-1" do %>
         <%= hidden_field_tag respond_target, "1" %>
         <%# Sentinel wie bei den Creators — Löschen-auf-null funktioniert. %>
@@ -267,7 +267,7 @@
 
 <%# Abstract als Inline-Textarea. %>
 <div class="border-t border-slate-100 pt-2 space-y-1">
-  <span class="text-xs uppercase tracking-wider text-slate-500"><%= t("sources.fields.abstract") %></span>
+  <span data-i18n-key="sources.fields.abstract" class="text-xs uppercase tracking-wider text-slate-500"><%= t("sources.fields.abstract") %></span>
   <%= form_with model: source, url: source_path(source.slug), method: :patch,
         local: false, class: "contents" do |f| %>
     <%= hidden_field_tag respond_target, "1" %>

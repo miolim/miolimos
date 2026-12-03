@@ -25,7 +25,7 @@
     <div class="space-y-1 text-[13px]">
       <div class="text-xs text-slate-600"><%= t("topics.customer") %> <span class="text-slate-400">(macht das Thema zum Projekt — Portal, Meilensteine, Rechnungen)</span></div>
       <%= render "shared/entity_picker",
-            icon: "building", icon_only: true, placeholder: t("topics.person_org_placeholder"),
+            icon: "building", icon_only: true, placeholder: t("topics.person_org_placeholder"), i18n_key: "topics.person_org_placeholder",
             chips_first: true, close_after_pick: true,
             chips_id: "topic_customer_chip_#{topic.id}",
             chips_partial: "topics/customer_chip",
@@ -43,7 +43,7 @@
     <div class="space-y-1 text-[13px] pt-3 border-t border-slate-200">
       <div class="text-xs text-slate-600">
         <%= t("topics.default_agent") %>
-        <span class="text-slate-400"><%= t("topics.default_agent_hint") %></span>
+        <span data-i18n-key="topics.default_agent_hint" class="text-slate-400"><%= t("topics.default_agent_hint") %></span>
       </div>
       <%= form_with url: set_default_agent_topic_path(topic), method: :post,
                     data: { turbo_stream: true } do %>

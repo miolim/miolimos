@@ -117,7 +117,7 @@
     <%# ── Umsätze ────────────────────────────────────────────────────── %>
     <section class="space-y-2 text-[13px] pt-3 mt-3 border-t border-slate-300">
       <div class="flex items-center gap-2">
-        <span class="text-[15px] font-semibold text-slate-600"><%= t("bank.transactions.heading") %></span>
+        <span data-i18n-key="bank.transactions.heading" class="text-[15px] font-semibold text-slate-600"><%= t("bank.transactions.heading") %></span>
         <span class="text-xs text-slate-400 tabular-nums"><%= txs.size %></span>
         <%= ui_button_to :umsaetze_auto_zuordnen, auto_match_bank_ledger_path(ledger), method: :post,
               form: { class: "ml-auto inline", data: { turbo_stream: true } },

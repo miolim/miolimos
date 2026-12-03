@@ -3,13 +3,13 @@
     Locals: f %>
 <div class="grid grid-cols-2 gap-2 text-xs">
   <label class="block">
-    <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.first_name") %></span>
+    <span data-i18n-key="knowledge.form.first_name" class="text-slate-500 mb-1 block"><%= t("knowledge.form.first_name") %></span>
     <%= f.text_field :first_name,
           placeholder: t("knowledge.form.auto_from_title"),
           class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>
   </label>
   <label class="block">
-    <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.last_name") %></span>
+    <span data-i18n-key="knowledge.form.last_name" class="text-slate-500 mb-1 block"><%= t("knowledge.form.last_name") %></span>
     <%= f.text_field :last_name,
           placeholder: t("knowledge.form.auto_from_title"),
           class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>
@@ -18,7 +18,7 @@
 
 <%# #1615: Geburtsname (Freitext), auffindbar wie ein Alias. %>
 <label class="block text-xs">
-  <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.birth_name") %></span>
+  <span data-i18n-key="knowledge.form.birth_name" class="text-slate-500 mb-1 block"><%= t("knowledge.form.birth_name") %></span>
   <%= f.text_field :birth_name,
         placeholder: t("knowledge.detail.birth_name_placeholder"),
         class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>
@@ -28,14 +28,14 @@
     Anrede (Freitext-Override). Alles fakultativ; leer = neutrale Anrede. %>
 <div class="grid grid-cols-2 gap-2 text-xs">
   <label class="block">
-    <span class="text-slate-500 mb-1 block"><%= t("knowledge.salutations.gender_label") %></span>
+    <span data-i18n-key="knowledge.salutations.gender_label" class="text-slate-500 mb-1 block"><%= t("knowledge.salutations.gender_label") %></span>
     <%= f.select :gender,
           Salutations::GENDERS.map { |v| [t("knowledge.salutations.genders.#{v}"), v] },
           { include_blank: t("knowledge.salutations.gender_none") },
           class: "w-full text-sm border border-slate-200 rounded px-2 py-1 bg-white" %>
   </label>
   <label class="block">
-    <span class="text-slate-500 mb-1 block"><%= t("knowledge.salutations.academic_title_label") %></span>
+    <span data-i18n-key="knowledge.salutations.academic_title_label" class="text-slate-500 mb-1 block"><%= t("knowledge.salutations.academic_title_label") %></span>
     <%= f.text_field :academic_title,
           placeholder: t("knowledge.salutations.academic_title_placeholder"),
           class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>
@@ -43,14 +43,14 @@
 </div>
 
 <label class="block text-xs">
-  <span class="text-slate-500 mb-1 block"><%= t("knowledge.salutations.salutation_label") %></span>
+  <span data-i18n-key="knowledge.salutations.salutation_label" class="text-slate-500 mb-1 block"><%= t("knowledge.salutations.salutation_label") %></span>
   <%= f.text_field :salutation,
         placeholder: t("knowledge.salutations.salutation_placeholder"),
         class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>
 </label>
 
 <label class="block text-xs">
-  <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.aliases_comma") %></span>
+  <span data-i18n-key="knowledge.form.aliases_comma" class="text-slate-500 mb-1 block"><%= t("knowledge.form.aliases_comma") %></span>
   <%= f.text_field :aliases,
         placeholder: t("knowledge.form.aliases_placeholder_person"),
         class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>

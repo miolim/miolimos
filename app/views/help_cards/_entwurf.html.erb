@@ -12,7 +12,7 @@
 <div data-hilfe-entwurf class="space-y-2">
   <div class="rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-[12px] text-amber-900 space-y-1">
     <div class="flex items-center gap-2 flex-wrap">
-      <span class="font-semibold"><%= t("hilfe.entwurf.markierung") %></span>
+      <span data-i18n-key="hilfe.entwurf.markierung" class="font-semibold"><%= t("hilfe.entwurf.markierung") %></span>
       <% if wann %>
         <span class="text-amber-700 text-[11px]">
           <%= help.entwurf_actor ? t("hilfe.entwurf.von", wer: help.entwurf_actor.name, wann: wann)

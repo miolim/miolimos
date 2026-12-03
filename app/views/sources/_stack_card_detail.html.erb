@@ -37,7 +37,7 @@
     <% cited = source.knowledge_items.order(:title) %>
     <% if cited.any? %>
       <div class="border-t border-slate-100 pt-2">
-        <span class="text-xs uppercase tracking-wider text-slate-500"><%= t("sources.cited_in") %></span>
+        <span data-i18n-key="sources.cited_in" class="text-xs uppercase tracking-wider text-slate-500"><%= t("sources.cited_in") %></span>
         <ul class="text-[13px] mt-1 space-y-0.5">
           <% cited.each do |ki| %>
             <li class="flex items-center gap-2">

@@ -2,7 +2,7 @@
     Aliases. Body bleibt optional und prominent.
     Locals: f %>
 <label class="block text-xs">
-  <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.parent_org") %></span>
+  <span data-i18n-key="knowledge.form.parent_org" class="text-slate-500 mb-1 block"><%= t("knowledge.form.parent_org") %></span>
   <%= f.text_field :parent_org,
         list: "org-parent-suggestions-new",
         placeholder: t("knowledge.form.parent_org_placeholder"),
@@ -16,7 +16,7 @@
 
 <%# #1057 (aus immoos #1031): fakultative Rechtsform der Organisation. %>
 <label class="block text-xs">
-  <span class="text-slate-500 mb-1 block"><%= t("knowledge.legal_forms.label") %></span>
+  <span data-i18n-key="knowledge.legal_forms.label" class="text-slate-500 mb-1 block"><%= t("knowledge.legal_forms.label") %></span>
   <%= f.select :legal_form,
         LegalForms::OPTIONS.map { |v| [t("knowledge.legal_forms.#{v}"), v] },
         { include_blank: t("knowledge.legal_forms.none") },
@@ -24,7 +24,7 @@
 </label>
 
 <label class="block text-xs">
-  <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.aliases_comma") %></span>
+  <span data-i18n-key="knowledge.form.aliases_comma" class="text-slate-500 mb-1 block"><%= t("knowledge.form.aliases_comma") %></span>
   <%= f.text_field :aliases,
         placeholder: t("knowledge.form.aliases_placeholder_org"),
         class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>

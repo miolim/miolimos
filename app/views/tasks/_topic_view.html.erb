@@ -46,7 +46,8 @@
       <%= render "tasks/section_quickadd",
             section_key: "inbox",
             topic_id: topic&.id,
-            placeholder: t("tasks.topic_quickadd_placeholder", section: section_title) %>
+            placeholder: t("tasks.topic_quickadd_placeholder", section: section_title),
+            placeholder_key: "tasks.topic_quickadd_placeholder" %>
     </header>
 
     <div data-disclosure-target="content" <%= 'class=hidden'.html_safe unless expanded_default %>>

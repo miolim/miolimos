@@ -97,7 +97,7 @@
                 class="inline-block transition-transform rotate-90 text-slate-400">
             <%= icon "chevron_right", size: "w-3.5 h-3.5" %>
           </span>
-          <h3 class="text-xs font-medium text-slate-700"><%= t("dashboard.agent.open_tasks") %></h3>
+          <h3 data-i18n-key="dashboard.agent.open_tasks" class="text-xs font-medium text-slate-700"><%= t("dashboard.agent.open_tasks") %></h3>
         <% end %>
         <span class="text-xs text-slate-500"><%= bundle[:tasks].size %></span>
         <%= render "dashboard/agent_quickadd", agent_id: agent.id %>
@@ -144,7 +144,7 @@
                 class="inline-block transition-transform rotate-90 text-slate-400">
             <%= icon "chevron_right", size: "w-3.5 h-3.5" %>
           </span>
-          <h3 class="text-xs font-medium text-slate-700"><%= t("dashboard.agent.unread_comments") %></h3>
+          <h3 data-i18n-key="dashboard.agent.unread_comments" class="text-xs font-medium text-slate-700"><%= t("dashboard.agent.unread_comments") %></h3>
         <% end %>
         <span class="text-xs text-slate-500"><%= bundle[:unread].size %></span>
         <%# #393 (Hans, 2026-05-28): „Alle als gelesen"-Button. Schickt
@@ -231,7 +231,7 @@
                 class="inline-block transition-transform rotate-90 text-slate-400">
             <%= icon "chevron_right", size: "w-3.5 h-3.5" %>
           </span>
-          <h3 class="text-xs font-medium text-slate-700"><%= t("dashboard.agent.activity") %></h3>
+          <h3 data-i18n-key="dashboard.agent.activity" class="text-xs font-medium text-slate-700"><%= t("dashboard.agent.activity") %></h3>
         <% end %>
         <span class="text-xs text-slate-500"><%= bundle[:activity].size %></span>
       </header>

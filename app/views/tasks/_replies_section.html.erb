@@ -28,7 +28,7 @@
             class="inline-block transition-transform rotate-90 text-slate-400">
         <%= icon "chevron_right" %>
       </span>
-      <span class="font-medium"><%= t("tasks.replies") %></span>
+      <span data-i18n-key="tasks.replies" class="font-medium"><%= t("tasks.replies") %></span>
       <%# #232 (Hans, 2026-06-01): Count mit fester id, immer gerendert — der
           Reply-Live-Broadcast aktualisiert ihn gezielt (viewer-agnostisch =
           veroeffentlichte Anzahl). %>
@@ -75,7 +75,7 @@
     </div>
     <div data-antwort-ausgelagert class="hidden items-center gap-2 mt-2 text-xs text-slate-500">
       <%= icon "message_square", size: "w-3.5 h-3.5" %>
-      <span><%= t("tasks.antwort_card.ausgelagert") %></span>
+      <span data-i18n-key="tasks.antwort_card.ausgelagert"><%= t("tasks.antwort_card.ausgelagert") %></span>
       <%= ui_button :antwort_card_zeigen,
             data: { controller: "blade-link", action: "click->blade-link#append",
                     blade_link_kind_value: "antwort", blade_link_id_value: "task-#{task.id}",

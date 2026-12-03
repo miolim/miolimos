@@ -48,7 +48,7 @@
     <% local_cited = local_assigns[:cited_kis] %>
     <% if local_cited && local_cited.any? %>
       <section class="border-t border-slate-100 pt-2">
-        <h2 class="text-xs uppercase tracking-wider text-slate-500 mb-1"><%= t("sources.cited_in") %></h2>
+        <h2 data-i18n-key="sources.cited_in" class="text-xs uppercase tracking-wider text-slate-500 mb-1"><%= t("sources.cited_in") %></h2>
         <ul class="text-[13px] space-y-0.5">
           <% local_cited.each do |ki| %>
             <li class="flex items-center gap-2">

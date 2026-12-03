@@ -20,7 +20,7 @@
      data-controller="source-picker disclosure"
      data-source-picker-url-value="<%= suggest_sources_path %>">
   <label class="block relative">
-    <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.source_slug_or_search") %></span>
+    <span data-i18n-key="knowledge.form.source_slug_or_search" class="text-slate-500 mb-1 block"><%= t("knowledge.form.source_slug_or_search") %></span>
     <%= f.text_field :bib_source_slug, value: default_bib_source,
           placeholder: t("knowledge.form.source_slug_placeholder"),
           data: { source_picker_target: "input" },
@@ -45,27 +45,27 @@
       <%= t("knowledge.form.new_source_hint") %>
     </p>
     <label class="block">
-      <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.source_title") %></span>
+      <span data-i18n-key="knowledge.form.source_title" class="text-slate-500 mb-1 block"><%= t("knowledge.form.source_title") %></span>
       <%= text_field_tag "new_source[title]", nil,
             placeholder: t("knowledge.form.source_title_placeholder"),
             class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>
     </label>
     <div class="grid grid-cols-2 gap-2">
       <label class="block">
-        <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.csl_type") %></span>
+        <span data-i18n-key="knowledge.form.csl_type" class="text-slate-500 mb-1 block"><%= t("knowledge.form.csl_type") %></span>
         <%= select_tag "new_source[csl_type]",
               options_for_select(Source::CSL_TYPES.map { |t| [t, t] }, "book"),
               class: "w-full text-sm border border-slate-200 rounded px-2 py-1 bg-white" %>
       </label>
       <label class="block">
-        <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.year_date") %></span>
+        <span data-i18n-key="knowledge.form.year_date" class="text-slate-500 mb-1 block"><%= t("knowledge.form.year_date") %></span>
         <%= text_field_tag "new_source[issued_string]", nil,
               placeholder: "z.B. 2026",
               class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>
       </label>
     </div>
     <label class="block">
-      <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.url_optional") %></span>
+      <span data-i18n-key="knowledge.form.url_optional" class="text-slate-500 mb-1 block"><%= t("knowledge.form.url_optional") %></span>
       <%= text_field_tag "new_source[url]", nil,
             placeholder: "https://…",
             class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>

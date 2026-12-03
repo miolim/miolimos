@@ -47,7 +47,7 @@
           class="inline-block transition-transform text-slate-400">
       <%= icon "chevron_right" %>
     </span>
-    <span class="font-medium"><%= t("tasks.details") %></span>
+    <span data-i18n-key="tasks.details" class="font-medium"><%= t("tasks.details") %></span>
     <%# Kompaktes Summary: Feldwerte + Picker-Counts. Beide
         Stimulus-Controller updaten ihre Spans nach Änderung. %>
     <%= render "tasks/fields_summary", task: task %>
@@ -99,7 +99,7 @@
               add_url:        task_tags_path(task),
               param_name:     "tag_id",
               icon:           "bookmark",
-              label:          t("tasks.filter_tag"),
+              label:          t("tasks.filter_tag"), i18n_key: "tasks.filter_tag",
               placeholder:    t("tasks.tag_field_placeholder"),
               create_label:   t("tasks.create_tag") %>
       </div>

@@ -10,12 +10,12 @@
   <%= form_with url: create_awaiting_task_path(task), method: :post, local: true,
         class: "pl-6 space-y-2" do |f| %>
     <div>
-      <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.title_label") %></label>
+      <label data-i18n-key="awaitings.title_label" class="block text-xs text-slate-600 mb-1"><%= t("awaitings.title_label") %></label>
       <%= f.text_area :description, rows: 2, required: true,
             class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
     </div>
     <div>
-      <label class="block text-xs text-slate-600 mb-1"><%= t("awaitings.follow_up_at") %></label>
+      <label data-i18n-key="awaitings.follow_up_at" class="block text-xs text-slate-600 mb-1"><%= t("awaitings.follow_up_at") %></label>
       <%= f.date_field :follow_up_at, value: (Date.today + 7),
             class: "w-full rounded border border-slate-200 px-2 py-1 text-sm" %>
     </div>
@@ -30,7 +30,7 @@
       <span class="shrink-0 text-slate-400 [&_svg]:w-4 [&_svg]:h-4 group-hover/erow:text-slate-700">
         <%= icon "waiting" %>
       </span>
-      <span class="erow-hover-label hidden group-hover/erow:inline text-slate-400 select-none"><%= t("tasks.create_awaiting") %></span>
+      <span data-i18n-key="tasks.create_awaiting" class="erow-hover-label hidden group-hover/erow:inline text-slate-400 select-none"><%= t("tasks.create_awaiting") %></span>
     </div>
 <% end %>
 <div class="space-y-2">

@@ -100,7 +100,7 @@
         <%= turbo_frame_tag "icon_auswahl_#{bereich}_#{help.key.gsub(/[^a-z0-9_]/, "_")}",
               src: help_icons_path(bereich: HelpCard.basis_schluessel(help.key)),
               loading: "lazy", class: "block mt-1" do %>
-          <span class="text-[11px] text-slate-400"><%= t("hilfe.icons.laedt") %></span>
+          <span data-i18n-key="hilfe.icons.laedt" class="text-[11px] text-slate-400"><%= t("hilfe.icons.laedt") %></span>
         <% end %>
       </details>
     <% end %>

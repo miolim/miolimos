@@ -38,7 +38,7 @@
   <% if (att = local_assigns[:add_to_topic]) %>
     <% assigned = local_assigns[:assigned_source_ids] || [] %>
     <% if assigned.include?(source.id) %>
-      <span class="shrink-0 text-[10px] text-emerald-600" title="<%= t("sources.row.already_in_topic_title") %>"><%= t("sources.row.in_topic") %></span>
+      <span data-i18n-key="sources.row.in_topic" class="shrink-0 text-[10px] text-emerald-600" title="<%= t("sources.row.already_in_topic_title") %>"><%= t("sources.row.in_topic") %></span>
     <% else %>
       <%= ui_button_to :quelle_zu_thema, source_topics_path(source.slug),
             params: { topic_id: att.id, relevance: "relevant" },

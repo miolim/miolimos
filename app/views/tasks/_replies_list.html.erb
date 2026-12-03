@@ -27,7 +27,7 @@
   <% if abschnitte.any? %>
     <nav data-controller="abschnitte" aria-label="<%= t("shared.reply.umbau.gliederung") %>"
          class="flex flex-wrap items-center gap-1 mb-2 text-[11px]">
-      <span class="text-slate-400 uppercase tracking-wider"><%= t("shared.reply.umbau.gliederung") %></span>
+      <span data-i18n-key="shared.reply.umbau.gliederung" class="text-slate-400 uppercase tracking-wider"><%= t("shared.reply.umbau.gliederung") %></span>
       <% abschnitte.each do |r| %>
         <a href="#reply_<%= r.uuid %>"
            data-action="abschnitte#springen" data-abschnitte-ziel-param="reply_<%= r.uuid %>"

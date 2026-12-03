@@ -9,9 +9,10 @@
       suggest_url:    suggest_topics_path,
       add_url:        task_topics_path(task),
       param_name:     "topic_id",
-      label:          "Thema",
-      placeholder:    "Thema",
-      create_label:   "Thema anlegen" %>
+      label:          t("tasks.verknuepfen.topic"),
+      i18n_key:       "tasks.verknuepfen.topic",
+      placeholder:    t("tasks.verknuepfen.topic"),
+      create_label:   t("tasks.verknuepfen.create_topic") %>
 
 <%# #602 S3: Wer sieht diese Aufgabe? (privat / Mitglieder / intern öffentlich) %>
 <div class="mt-1"><%= visibility_badge(task) %></div>

@@ -13,9 +13,9 @@
 <div id="document_fields_<%= document.id %>" class="space-y-1.5 text-[13px]">
   <%# — Projekt — %>
   <div class="<%= rowcls %>">
-    <span class="text-slate-500"><%= t("documents.fields.project") %></span>
+    <span data-i18n-key="documents.fields.project" class="text-slate-500"><%= t("documents.fields.project") %></span>
     <%= render "shared/entity_picker",
-          icon: "folder", icon_only: true, placeholder: t("documents.fields.topic_placeholder"), chips_first: true, close_after_pick: true,
+          icon: "folder", icon_only: true, placeholder: t("documents.fields.topic_placeholder"), i18n_key: "documents.fields.project", chips_first: true, close_after_pick: true,
           chips_id: "document_topic_chip_#{document.id}", chips_partial: "printables/link_chip",
           chips_locals: { printable: document, field: "topic", record: document.topic },
           suggest_url: suggest_links_documents_path(kind: "topic"),
@@ -25,7 +25,7 @@
 
   <%# — Status — %>
   <div class="<%= rowcls %>">
-    <span class="text-slate-500"><%= t("documents.fields.status") %></span>
+    <span data-i18n-key="documents.fields.status" class="text-slate-500"><%= t("documents.fields.status") %></span>
     <%= form_with url: document_path(document), method: :patch, local: false, class: "contents" do |f| %>
       <%= f.select :status, Document.statuses.keys.map { |s| [s.capitalize, s] }, { selected: document.status },
             onchange: "this.form.requestSubmit()", class: inputcls %>
@@ -36,7 +36,7 @@
   <div class="<%= rowcls %>">
     <span class="text-slate-500"><%= issuer_label %></span>
     <%= render "shared/entity_picker",
-          icon: "building", icon_only: true, placeholder: t("documents.fields.issuer_placeholder"), chips_first: true, close_after_pick: true,
+          icon: "building", icon_only: true, placeholder: t("documents.fields.issuer_placeholder"), i18n_key: "documents.fields.issuer_placeholder", chips_first: true, close_after_pick: true,
           chips_id: "document_issuer_chip_#{document.id}", chips_partial: "printables/link_chip",
           chips_locals: { printable: document, field: "issuer", record: document.issuer },
           suggest_url: suggest_links_documents_path(kind: "issuer"),
@@ -50,9 +50,9 @@
       unterschreibt der Schuldner, nicht der Aussteller). %>
   <% if document.issuer && !document.lastschrift? %>
     <div class="<%= rowcls %>">
-      <span class="text-slate-500"><%= t("documents.fields.signer") %></span>
+      <span data-i18n-key="documents.fields.signer" class="text-slate-500"><%= t("documents.fields.signer") %></span>
       <%= render "shared/entity_picker",
-            icon: "user", icon_only: true, placeholder: t("documents.fields.signer_placeholder"), chips_first: true, close_after_pick: true,
+            icon: "user", icon_only: true, placeholder: t("documents.fields.signer_placeholder"), i18n_key: "documents.fields.signer", chips_first: true, close_after_pick: true,
             chips_id: "document_signer_chip_#{document.id}", chips_partial: "printables/link_chip",
             chips_locals: { printable: document, field: "signer", record: document.signer },
             suggest_url: suggest_links_documents_path(kind: "signer", document_id: document.id),
@@ -64,7 +64,7 @@
         kopiert, hier frei änderbar („i. V.", „ppa.", abweichende Bezeichnung). %>
     <% if document.signer %>
       <div id="document_signer_role_<%= document.id %>" class="<%= rowcls %>">
-        <span class="text-slate-500"><%= t("documents.fields.signer_role") %></span>
+        <span data-i18n-key="documents.fields.signer_role" class="text-slate-500"><%= t("documents.fields.signer_role") %></span>
         <%= form_with url: document_path(document), method: :patch, local: false, class: "contents" do %>
           <%= text_field_tag :signer_role, document.signer_role,
                 placeholder: t("documents.fields.signer_role_placeholder"),
@@ -78,7 +78,7 @@
   <div class="<%= rowcls %>">
     <span class="text-slate-500"><%= recipient_label %></span>
     <%= render "shared/entity_picker",
-          icon: "users", icon_only: true, placeholder: t("documents.fields.recipient_placeholder"), chips_first: true, close_after_pick: true,
+          icon: "users", icon_only: true, placeholder: t("documents.fields.recipient_placeholder"), i18n_key: "documents.fields.recipient_placeholder", chips_first: true, close_after_pick: true,
           chips_id: "document_recipient_chip_#{document.id}", chips_partial: "printables/link_chip",
           chips_locals: { printable: document, field: "recipient", record: document.recipient },
           suggest_url: suggest_links_documents_path(kind: "recipient"),
@@ -92,7 +92,7 @@
       die des Empfänger-KIs. %>
   <% if document.recipient %>
     <div class="<%= rowcls %>">
-      <span class="text-slate-500"><%= t("documents.fields.recipient_label") %></span>
+      <span data-i18n-key="documents.fields.recipient_label" class="text-slate-500"><%= t("documents.fields.recipient_label") %></span>
       <%= form_with url: document_path(document), method: :patch, local: false, class: "contents" do %>
         <%= text_field_tag :recipient_label, document.recipient_label,
               placeholder: t("documents.fields.recipient_label_placeholder", name: document.recipient.title),
@@ -110,7 +110,7 @@
         Eintrag bewusst KEINE — das sagt er hier auch, statt „Automatisch ()". %>
     <% auto_addr = document.recipient.mailing_address&.oneline.presence %>
     <div class="<%= rowcls %>">
-      <span class="text-slate-500"><%= t("documents.fields.address") %></span>
+      <span data-i18n-key="documents.fields.address" class="text-slate-500"><%= t("documents.fields.address") %></span>
       <%= form_with url: document_path(document), method: :patch, local: false, class: "contents" do |f| %>
         <%= f.select :recipient_address_id,
               recipient_addrs.map { |a| [a.oneline, a.id] },
@@ -128,7 +128,7 @@
     <% debtor_accounts = document.issuer&.bank_accounts&.ordered.to_a %>
     <% if debtor_accounts.size > 1 %>
       <div class="<%= rowcls %>">
-        <span class="text-slate-500"><%= t("documents.fields.debtor_account") %></span>
+        <span data-i18n-key="documents.fields.debtor_account" class="text-slate-500"><%= t("documents.fields.debtor_account") %></span>
         <%= form_with url: document_path(document), method: :patch, local: false, class: "contents" do |f| %>
           <%= f.select :debtor_bank_account_id,
                 debtor_accounts.map { |a| [a.display_label, a.id] },
@@ -142,7 +142,7 @@
 
   <%# — Datum — %>
   <div class="<%= rowcls %>">
-    <span class="text-slate-500"><%= t("documents.fields.date") %></span>
+    <span data-i18n-key="documents.fields.date" class="text-slate-500"><%= t("documents.fields.date") %></span>
     <%= form_with url: document_path(document), method: :patch, local: false, class: "contents" do |f| %>
       <%= f.date_field :document_date, value: document.document_date,
             onchange: "this.form.requestSubmit()", class: inputcls %>
@@ -153,7 +153,7 @@
       Position unter dem Datum (Hans-Spec v2). Rendert als din-subject. %>
   <% if document.brief? %>
     <div class="<%= rowcls %>">
-      <span class="text-slate-500"><%= t("documents.fields.subject") %></span>
+      <span data-i18n-key="documents.fields.subject" class="text-slate-500"><%= t("documents.fields.subject") %></span>
       <%= form_with url: document_path(document), method: :patch, local: false, class: "contents" do %>
         <%= text_field_tag :subject, document.subject,
               placeholder: t("documents.fields.subject_placeholder"),
@@ -174,10 +174,10 @@
       <% end %>
     </div>
     <div class="<%= rowcls %>">
-      <span class="text-slate-500"><%= t("documents.fields.text") %></span>
+      <span data-i18n-key="documents.fields.text" class="text-slate-500"><%= t("documents.fields.text") %></span>
       <div class="flex items-center gap-2 min-w-0">
         <%= render "shared/entity_picker",
-              icon: "file_text", icon_only: true, placeholder: t("documents.fields.text_ki_placeholder"), chips_first: true, close_after_pick: true,
+              icon: "file_text", icon_only: true, placeholder: t("documents.fields.text_ki_placeholder"), i18n_key: "documents.fields.text_ki_placeholder", chips_first: true, close_after_pick: true,
               chips_id: "document_body_chip_#{document.id}", chips_partial: "printables/link_chip",
               chips_locals: { printable: document, field: "body", record: document.body_ki },
               suggest_url: suggest_links_documents_path(kind: "body"),

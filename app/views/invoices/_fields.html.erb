@@ -7,9 +7,9 @@
 <div id="invoice_fields_<%= invoice.id %>" class="space-y-1.5 text-[13px]">
   <%# — Projekt — %>
   <div class="<%= rowcls %>">
-    <span class="text-slate-500"><%= t("documents.fields.project") %></span>
+    <span data-i18n-key="documents.fields.project" class="text-slate-500"><%= t("documents.fields.project") %></span>
     <%= render "shared/entity_picker",
-          icon: "folder", icon_only: true, placeholder: t("documents.fields.topic_placeholder"), chips_first: true, close_after_pick: true,
+          icon: "folder", icon_only: true, placeholder: t("documents.fields.topic_placeholder"), i18n_key: "documents.fields.project", chips_first: true, close_after_pick: true,
           chips_id: "invoice_topic_chip_#{invoice.id}", chips_partial: "printables/link_chip",
           chips_locals: { printable: invoice, field: "topic", record: invoice.topic },
           suggest_url: suggest_links_invoices_path(kind: "topic"),
@@ -22,7 +22,7 @@
       einfach da (Original hängt als Artefakt). %>
   <% if invoice.ausgehend? %>
     <div class="<%= rowcls %>">
-      <span class="text-slate-500"><%= t("documents.fields.status") %></span>
+      <span data-i18n-key="documents.fields.status" class="text-slate-500"><%= t("documents.fields.status") %></span>
       <%= form_with url: invoice_path(invoice), method: :patch, local: false, class: "contents" do |f| %>
         <%= f.select :status, Invoice.statuses.keys.map { |s| [s.capitalize, s] }, { selected: invoice.status },
               onchange: "this.form.requestSubmit()", class: inputcls %>
@@ -33,9 +33,9 @@
   <%# — Aussteller — #946: Richtung im suggest_url — bei Eingangsrechnungen
       schlägt der Picker fremde Personen/Orgs vor statt der eigenen Firmen. %>
   <div class="<%= rowcls %>">
-    <span class="text-slate-500"><%= t("documents.fields.issuer") %></span>
+    <span data-i18n-key="documents.fields.issuer" class="text-slate-500"><%= t("documents.fields.issuer") %></span>
     <%= render "shared/entity_picker",
-          icon: "building", icon_only: true, placeholder: t("documents.fields.issuer_placeholder"), chips_first: true, close_after_pick: true,
+          icon: "building", icon_only: true, placeholder: t("documents.fields.issuer_placeholder"), i18n_key: "documents.fields.issuer", chips_first: true, close_after_pick: true,
           chips_id: "invoice_issuer_chip_#{invoice.id}", chips_partial: "printables/link_chip",
           chips_locals: { printable: invoice, field: "issuer", record: invoice.issuer },
           suggest_url: suggest_links_invoices_path(kind: "issuer", direction: invoice.direction),
@@ -46,9 +46,9 @@
 
   <%# — Empfänger — %>
   <div class="<%= rowcls %>">
-    <span class="text-slate-500"><%= t("documents.fields.recipient") %></span>
+    <span data-i18n-key="documents.fields.recipient" class="text-slate-500"><%= t("documents.fields.recipient") %></span>
     <%= render "shared/entity_picker",
-          icon: "users", icon_only: true, placeholder: t("documents.fields.recipient_placeholder"), chips_first: true, close_after_pick: true,
+          icon: "users", icon_only: true, placeholder: t("documents.fields.recipient_placeholder"), i18n_key: "documents.fields.recipient", chips_first: true, close_after_pick: true,
           chips_id: "invoice_recipient_chip_#{invoice.id}", chips_partial: "printables/link_chip",
           chips_locals: { printable: invoice, field: "recipient", record: invoice.recipient },
           suggest_url: suggest_links_invoices_path(kind: "recipient"),
@@ -64,7 +64,7 @@
     <%# #1073: keine am Stichtag gueltige Adresse → Automatik waehlt bewusst keine. %>
     <% auto_addr = invoice.recipient.mailing_address&.oneline.presence %>
     <div class="<%= rowcls %>">
-      <span class="text-slate-500"><%= t("documents.fields.address") %></span>
+      <span data-i18n-key="documents.fields.address" class="text-slate-500"><%= t("documents.fields.address") %></span>
       <%= form_with url: invoice_path(invoice), method: :patch, local: false, class: "contents" do |f| %>
         <%= f.select :recipient_address_id,
               recipient_addrs.map { |a| [a.oneline, a.id] },
@@ -78,7 +78,7 @@
 
   <%# — Datum — %>
   <div class="<%= rowcls %>">
-    <span class="text-slate-500"><%= t("documents.fields.date") %></span>
+    <span data-i18n-key="documents.fields.date" class="text-slate-500"><%= t("documents.fields.date") %></span>
     <%= form_with url: invoice_path(invoice), method: :patch, local: false, class: "contents" do |f| %>
       <%= f.date_field :document_date, value: invoice.document_date,
             onchange: "this.form.requestSubmit()", class: inputcls %>
@@ -88,7 +88,7 @@
   <%# — Betreff — #623 (Hans): nur Angebot (Rechnungen brauchen ihn nicht). %>
   <% if invoice.angebot? %>
     <div class="<%= rowcls %>">
-      <span class="text-slate-500"><%= t("documents.fields.subject") %></span>
+      <span data-i18n-key="documents.fields.subject" class="text-slate-500"><%= t("documents.fields.subject") %></span>
       <%= form_with url: invoice_path(invoice), method: :patch, local: false, class: "contents" do %>
         <%= text_field_tag :subject, invoice.subject,
               placeholder: t("documents.fields.subject_placeholder"),
@@ -100,14 +100,14 @@
 
   <%# #541 — Rechnungsnummer + Leistungszeitraum (§ 14 UStG). %>
   <div class="<%= rowcls %>">
-    <span class="text-slate-500"><%= t("documents.fields.invoice_number") %></span>
+    <span data-i18n-key="documents.fields.invoice_number" class="text-slate-500"><%= t("documents.fields.invoice_number") %></span>
     <%= form_with url: invoice_path(invoice), method: :patch, local: false, class: "contents" do |f| %>
       <%= text_field_tag :number, invoice.number, placeholder: t("documents.fields.invoice_number_placeholder"),
             onblur: "if (this.value !== this.defaultValue) this.form.requestSubmit()", class: inputcls %>
     <% end %>
   </div>
   <div class="<%= rowcls %>">
-    <span class="text-slate-500"><%= t("documents.fields.service_period") %></span>
+    <span data-i18n-key="documents.fields.service_period" class="text-slate-500"><%= t("documents.fields.service_period") %></span>
     <div class="grid grid-cols-2 gap-2">
       <%= form_with url: invoice_path(invoice), method: :patch, local: false, class: "contents" do %>
         <%= date_field_tag :service_start, invoice.service_start, onchange: "this.form.requestSubmit()", class: inputcls %>
@@ -123,7 +123,7 @@
     <%# #1336 Stufe 1: Belegart — was für ein Schriftstück das ist. Beim
         Import vorbelegt, hier korrigierbar; leer = nicht erfasst. %>
     <div class="<%= rowcls %>">
-      <span class="text-slate-500"><%= t("invoices.fields.document_type") %></span>
+      <span data-i18n-key="invoices.fields.document_type" class="text-slate-500"><%= t("invoices.fields.document_type") %></span>
       <%= form_with url: invoice_path(invoice), method: :patch, local: false, class: "contents" do |f| %>
         <%= f.select :document_type,
               Invoice.document_types.keys.map { |d| [t("invoices.fields.document_types.#{d}"), d] },

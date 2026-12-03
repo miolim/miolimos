@@ -12,7 +12,7 @@
 %>
 <%= turbo_frame_tag "agent_usage_blade_frame" do %>
   <div class="bg-white rounded border border-slate-200 px-3 py-2 flex flex-wrap items-center gap-3 text-sm">
-    <span class="font-semibold"><%= t("settings.agent_usage.title") %></span>
+    <span data-i18n-key="settings.agent_usage.title" class="font-semibold"><%= t("settings.agent_usage.title") %></span>
     <nav class="flex items-center gap-0.5 text-xs">
       <% [7, 30, 90, 365].each do |n| %>
         <%= ui_link :agent_zeitraum_waehlen, settings_blade_path("agent_usage", tage: n),
@@ -49,10 +49,10 @@
       <table class="w-full mt-2 text-xs">
         <thead class="text-slate-500 text-left">
           <tr>
-            <th class="py-1"><%= t("settings.agent_usage.kind") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.tokens") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.cost") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.share") %></th>
+            <th data-i18n-key="settings.agent_usage.kind" class="py-1"><%= t("settings.agent_usage.kind") %></th>
+            <th data-i18n-key="settings.agent_usage.tokens" class="py-1 text-right"><%= t("settings.agent_usage.tokens") %></th>
+            <th data-i18n-key="settings.agent_usage.cost" class="py-1 text-right"><%= t("settings.agent_usage.cost") %></th>
+            <th data-i18n-key="settings.agent_usage.share" class="py-1 text-right"><%= t("settings.agent_usage.share") %></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -102,11 +102,11 @@
       <table class="w-full text-xs">
         <thead class="text-slate-500 text-left">
           <tr>
-            <th class="py-1"><%= t("settings.agent_usage.day") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.arten.ein") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.arten.aus") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.cache_short") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.cost") %></th>
+            <th data-i18n-key="settings.agent_usage.day" class="py-1"><%= t("settings.agent_usage.day") %></th>
+            <th data-i18n-key="settings.agent_usage.arten.ein" class="py-1 text-right"><%= t("settings.agent_usage.arten.ein") %></th>
+            <th data-i18n-key="settings.agent_usage.arten.aus" class="py-1 text-right"><%= t("settings.agent_usage.arten.aus") %></th>
+            <th data-i18n-key="settings.agent_usage.cache_short" class="py-1 text-right"><%= t("settings.agent_usage.cache_short") %></th>
+            <th data-i18n-key="settings.agent_usage.cost" class="py-1 text-right"><%= t("settings.agent_usage.cost") %></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -129,10 +129,10 @@
       <table class="w-full text-xs">
         <thead class="text-slate-500 text-left">
           <tr>
-            <th class="py-1"><%= t("settings.agent_usage.task") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.responses_short") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.cache_short") %></th>
-            <th class="py-1 text-right"><%= t("settings.agent_usage.cost") %></th>
+            <th data-i18n-key="settings.agent_usage.task" class="py-1"><%= t("settings.agent_usage.task") %></th>
+            <th data-i18n-key="settings.agent_usage.responses_short" class="py-1 text-right"><%= t("settings.agent_usage.responses_short") %></th>
+            <th data-i18n-key="settings.agent_usage.cache_short" class="py-1 text-right"><%= t("settings.agent_usage.cache_short") %></th>
+            <th data-i18n-key="settings.agent_usage.cost" class="py-1 text-right"><%= t("settings.agent_usage.cost") %></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -147,7 +147,7 @@
                                 blade_link_kind_value: "task", blade_link_id_value: nummer },
                         class: "bg-transparent border-0 p-0 text-left cursor-pointer text-sky-700 hover:underline" do %>#<%= nummer %><% if titel.present? %> <span class="text-slate-700"><%= titel %></span><% end %><% end %>
                 <% else %>
-                  <span class="text-slate-400"><%= t("settings.agent_usage.without_task") %></span>
+                  <span data-i18n-key="settings.agent_usage.without_task" class="text-slate-400"><%= t("settings.agent_usage.without_task") %></span>
                 <% end %>
                 <span class="text-slate-400 ml-1"><%= projekt %></span>
               </td>

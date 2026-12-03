@@ -97,7 +97,7 @@
       <% if is_draft %>
         <%# #767 (Hans, 2026-06-23): Nur der Entwurf-Hinweis bleibt im Titel;
             der Veröffentlichen-Button wandert nach unten (rechts, grün). %>
-        <span class="inline-flex items-center px-1.5 py-0 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] uppercase tracking-wider">
+        <span data-i18n-key="shared.reply.draft" class="inline-flex items-center px-1.5 py-0 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] uppercase tracking-wider">
           <%= t("shared.reply.draft") %>
         </span>
       <% end %>

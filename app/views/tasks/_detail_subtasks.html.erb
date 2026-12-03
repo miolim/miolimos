@@ -12,6 +12,7 @@
       add_url:        task_subtasks_path(task),
       param_name:     "child_id",
       chips_below:    task.subtasks.size > 1,   # #603 R5: linksbündig untereinander
-      label:          "Unteraufgabe",
-      placeholder:    "Unteraufgabe",
-      create_label:   "Aufgabe anlegen" %>
+      label:          t("tasks.verknuepfen.subtask"),
+      i18n_key:       "tasks.verknuepfen.subtask",
+      placeholder:    t("tasks.verknuepfen.subtask"),
+      create_label:   t("tasks.verknuepfen.create_task") %>

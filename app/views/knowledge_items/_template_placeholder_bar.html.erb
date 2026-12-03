@@ -14,7 +14,7 @@
 %>
 <% if placeholder_keys %>
   <div class="mb-2 flex flex-wrap items-center gap-1.5 text-xs" data-ui-label="Platzhalter-Chips">
-    <span class="text-slate-500"><%= t("knowledge.template_placeholders.label") %></span>
+    <span data-i18n-key="knowledge.template_placeholders.label" class="text-slate-500"><%= t("knowledge.template_placeholders.label") %></span>
     <% placeholder_keys.each do |key| %>
       <%= ui_button :platzhalter_kopieren,
             data: { controller: "copy-clipboard", action: "click->copy-clipboard#copy",
@@ -23,7 +23,7 @@
             class: "px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-slate-700 font-mono cursor-pointer" do %>{{<%= key %>}}<% end %>
     <% end %>
     <% unless template_kind == "email" %>
-      <span class="text-slate-400"><%= t("knowledge.template_placeholders.infoblock_hint") %></span>
+      <span data-i18n-key="knowledge.template_placeholders.infoblock_hint" class="text-slate-400"><%= t("knowledge.template_placeholders.infoblock_hint") %></span>
     <% end %>
   </div>
 <% end %>

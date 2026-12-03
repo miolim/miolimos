@@ -18,10 +18,10 @@
     <table class="doc-table">
       <thead>
         <tr>
-          <th><%= t("documents.render.col_position") %></th>
-          <th class="num"><%= t("documents.render.col_quantity") %></th>
-          <th class="num"><%= t("documents.render.col_unit_price") %></th>
-          <th class="num"><%= t("documents.render.col_amount") %></th>
+          <th data-i18n-key="documents.render.col_position"><%= t("documents.render.col_position") %></th>
+          <th data-i18n-key="documents.render.col_quantity" class="num"><%= t("documents.render.col_quantity") %></th>
+          <th data-i18n-key="documents.render.col_unit_price" class="num"><%= t("documents.render.col_unit_price") %></th>
+          <th data-i18n-key="documents.render.col_amount" class="num"><%= t("documents.render.col_amount") %></th>
         </tr>
       </thead>
       <tbody>
@@ -37,11 +37,11 @@
     </table>
 
     <div class="doc-totals">
-      <div class="row"><span><%= t("documents.render.net_total") %></span><span><%= document_euro(invoice.net_total) %></span></div>
+      <div class="row"><span data-i18n-key="documents.render.net_total"><%= t("documents.render.net_total") %></span><span><%= document_euro(invoice.net_total) %></span></div>
       <% invoice.tax_breakdown.each do |g| %>
         <div class="row"><span><%= t("documents.render.plus_vat", rate: number_with_precision(g[:rate], precision: (g[:rate].to_i == g[:rate] ? 0 : 1), strip_insignificant_zeros: true)) %></span><span><%= document_euro(g[:tax]) %></span></div>
       <% end %>
-      <div class="row grand"><span><%= t("documents.render.gross_total") %></span><span><%= document_euro(invoice.gross_total) %></span></div>
+      <div class="row grand"><span data-i18n-key="documents.render.gross_total"><%= t("documents.render.gross_total") %></span><span><%= document_euro(invoice.gross_total) %></span></div>
     </div>
 
     <% if invoice.vat_exempt? %>

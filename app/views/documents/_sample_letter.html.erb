@@ -23,10 +23,10 @@
   <div class="din-divider"></div>
 
   <div class="din-info">
-    <div class="row"><span class="k"><%= t("documents.render.your_ref") %></span><span>—</span></div>
-    <div class="row"><span class="k"><%= t("documents.render.our_ref") %></span><span>HG-2026</span></div>
-    <div class="row"><span class="k"><%= t("documents.letter.contact_person") %></span><span><%= @issuer&.title.presence || "—" %></span></div>
-    <div class="row"><span class="k"><%= t("documents.render.date") %></span><span>8. Juni 2026</span></div>
+    <div class="row"><span data-i18n-key="documents.render.your_ref" class="k"><%= t("documents.render.your_ref") %></span><span>—</span></div>
+    <div class="row"><span data-i18n-key="documents.render.our_ref" class="k"><%= t("documents.render.our_ref") %></span><span>HG-2026</span></div>
+    <div class="row"><span data-i18n-key="documents.letter.contact_person" class="k"><%= t("documents.letter.contact_person") %></span><span><%= @issuer&.title.presence || "—" %></span></div>
+    <div class="row"><span data-i18n-key="documents.render.date" class="k"><%= t("documents.render.date") %></span><span>8. Juni 2026</span></div>
   </div>
 
   <div class="din-spacer"></div>

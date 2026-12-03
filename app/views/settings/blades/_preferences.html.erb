@@ -11,7 +11,7 @@
         ist die einzige Angabe hier, die sagt, WER man ist; alles andere sagt,
         wie es aussehen soll. %>
     <section class="px-4 py-3">
-      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.self_ki_title") %></h2>
+      <h2 data-i18n-key="preferences.self_ki_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.self_ki_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.self_ki_help") %></p>
       <input type="text" name="preferences[person_ki_title]" list="self-ki-persons"
              value="<%= current_actor.person_ki&.title %>"
@@ -29,7 +29,7 @@
 
     <%# #619 (Hans): UI-Sprache pro Nutzer (DE/EN). %>
     <section class="px-4 py-3">
-      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.language_title") %></h2>
+      <h2 data-i18n-key="preferences.language_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.language_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.language_help") %></p>
       <select name="preferences[locale]"
               class="text-sm border border-slate-300 rounded px-2 py-1 focus:outline-none focus:border-emerald-400">
@@ -43,7 +43,7 @@
         der Standard-Mail-Client (mailto:). "auto" wählt Gmail nur, wenn ein
         eigenes Google-Konto verbunden ist. %>
     <section class="px-4 py-3">
-      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.mail_compose_title") %></h2>
+      <h2 data-i18n-key="preferences.mail_compose_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.mail_compose_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.mail_compose_help") %></p>
       <% stored = ActorPreferences::MAIL_COMPOSE_TARGETS.include?(current_actor.preferences["mail_compose"].to_s) ? current_actor.preferences["mail_compose"] : "auto" %>
       <div class="flex flex-col gap-1 text-sm">
@@ -60,7 +60,7 @@
     <%# #1582 (Hans): welcher Stack beim Programmstart zuerst erscheint —
         Dashboard, leer oder eine Seite aus der Seitenleiste. %>
     <section class="px-4 py-3">
-      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.start_stack_title") %></h2>
+      <h2 data-i18n-key="preferences.start_stack_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.start_stack_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.start_stack_help") %></p>
       <select name="preferences[start_stack]"
               class="text-sm border border-slate-300 rounded px-2 py-1 focus:outline-none focus:border-emerald-400">
@@ -72,7 +72,7 @@
     </section>
 
     <section class="px-4 py-3">
-      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.card_widths_title") %></h2>
+      <h2 data-i18n-key="preferences.card_widths_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.card_widths_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.card_widths_help") %></p>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
         <% current_actor.pref_card_widths.each do |kind, width| %>
@@ -93,7 +93,7 @@
                    <%= "checked" if current_actor.card_full_width?(kind) %>
                    title="<%= t("preferences.card_full_width_hint") %>"
                    class="ml-auto">
-            <span class="text-xs text-slate-400"><%= t("preferences.card_full_width_short") %></span>
+            <span data-i18n-key="preferences.card_full_width_short" class="text-xs text-slate-400"><%= t("preferences.card_full_width_short") %></span>
           </label>
         <% end %>
       </div>
@@ -104,18 +104,18 @@
         und weil die Kästchen Geschmackssache sind. Das versteckte Feld sorgt
         dafür, dass ein abgewähltes Häkchen auch ankommt. %>
     <section class="px-4 py-3">
-      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.tastenmarken_title") %></h2>
+      <h2 data-i18n-key="preferences.tastenmarken_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.tastenmarken_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.tastenmarken_help") %></p>
       <label class="flex items-center gap-2 text-sm">
         <%= hidden_field_tag "preferences[stack_tastenmarken]", "0", id: nil %>
         <input type="checkbox" name="preferences[stack_tastenmarken]" value="1"
                <%= "checked" if current_actor.pref_stack_tastenmarken %>>
-        <span><%= t("preferences.tastenmarken_label") %></span>
+        <span data-i18n-key="preferences.tastenmarken_label"><%= t("preferences.tastenmarken_label") %></span>
       </label>
     </section>
 
     <section class="px-4 py-3">
-      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.wheel_title") %></h2>
+      <h2 data-i18n-key="preferences.wheel_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.wheel_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.wheel_help") %></p>
       <div class="flex gap-4 text-sm">
         <% ActorPreferences::WHEEL_PRESETS.keys.each do |preset| %>
@@ -130,7 +130,7 @@
 
     <%# #435 (Hans, 2026-06-01): Anzahl der zuletzt geoeffneten Themen in der Sidebar. %>
     <section class="px-4 py-3">
-      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.recent_topics_title") %></h2>
+      <h2 data-i18n-key="preferences.recent_topics_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.recent_topics_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.recent_topics_help_html") %></p>
       <input type="number" name="preferences[sidebar_recent_topics_count]"
              min="0" max="20" step="1"
@@ -157,7 +157,7 @@
              data-sidebar-layout-editor-recent-remove-value="<%= t("preferences.sidebar_recent_remove") %>"
              data-sidebar-layout-editor-recent-max-value="<%= ActorPreferences::SIDEBAR_RECENT_MAX %>">
       <div class="flex items-center justify-between mb-1">
-        <h2 class="text-sm font-semibold text-slate-900"><%= t("preferences.sidebar_layout_title") %></h2>
+        <h2 data-i18n-key="preferences.sidebar_layout_title" class="text-sm font-semibold text-slate-900"><%= t("preferences.sidebar_layout_title") %></h2>
         <div class="flex items-center gap-3">
           <%# #1612 (Hans): freie Überschriften für die Sidebar. %>
           <%= ui_button :sidebar_ueberschrift_hinzufuegen,
@@ -254,7 +254,7 @@
              data-sidebar-layout-editor-labels-value="<%= topbar_item_labels.to_json %>"
              data-sidebar-layout-editor-icons-value="<%= topbar_item_icons_svg.to_json %>">
       <div class="flex items-center justify-between mb-1">
-        <h2 class="text-sm font-semibold text-slate-900"><%= t("preferences.topbar_layout_title") %></h2>
+        <h2 data-i18n-key="preferences.topbar_layout_title" class="text-sm font-semibold text-slate-900"><%= t("preferences.topbar_layout_title") %></h2>
         <%= ui_button :topbar_layout_zuruecksetzen,
               data: { action: "sidebar-layout-editor#reset" },
               class: "text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer" %>
@@ -311,7 +311,7 @@
   <% if AccessGate.can?(actor: current_actor, resource_type: "Actor", action: "create") %>
     <% vorgabe = Actor.global_defaults %>
     <section class="mt-4 bg-white rounded border border-slate-200 px-4 py-3">
-      <h2 class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.default_title") %></h2>
+      <h2 data-i18n-key="preferences.default_title" class="text-sm font-semibold text-slate-900 mb-1"><%= t("preferences.default_title") %></h2>
       <p class="text-xs text-slate-500 mb-3"><%= t("preferences.default_help") %></p>
 
       <p class="text-xs mb-3 <%= vorgabe.any? ? "text-slate-600" : "text-slate-400" %>">

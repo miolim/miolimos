@@ -6,13 +6,13 @@
 
 <div class="grid grid-cols-3 gap-2 text-xs">
   <label class="block">
-    <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.locator_label") %></span>
+    <span data-i18n-key="knowledge.form.locator_label" class="text-slate-500 mb-1 block"><%= t("knowledge.form.locator_label") %></span>
     <%= f.text_field :locator_label,
           placeholder: t("knowledge.form.locator_label_placeholder"),
           class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>
   </label>
   <label class="block col-span-2">
-    <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.locator_value") %></span>
+    <span data-i18n-key="knowledge.form.locator_value" class="text-slate-500 mb-1 block"><%= t("knowledge.form.locator_value") %></span>
     <%= f.text_field :locator_value,
           placeholder: t("knowledge.form.locator_value_placeholder"),
           class: "w-full text-sm border border-slate-200 rounded px-2 py-1" %>

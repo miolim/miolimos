@@ -35,7 +35,7 @@
             class="inline-block transition-transform rotate-90 text-slate-400">
         <%= icon "chevron_right" %>
       </span>
-      <span class="font-medium"><%= t("tasks.description_label") %></span>
+      <span data-i18n-key="tasks.description_label" class="font-medium"><%= t("tasks.description_label") %></span>
     <% end %>
     <%# #685 (Hans): Single-Section-Fokus — nur diese Beschreibung. %>
     <%= ui_button :abschnitt_fokussieren,

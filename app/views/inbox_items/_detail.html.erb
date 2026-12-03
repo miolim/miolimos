@@ -50,7 +50,7 @@
     <% if (comm_id = item.payload["communication_id"]) && (comm = Communication.find_by(id: comm_id)) %>
       <div class="flex items-center gap-1.5 text-xs text-slate-500 -mt-2">
         <span class="shrink-0"><%= icon "mail", size: "w-3.5 h-3.5" %></span>
-        <span><%= t("inbox_items.from_email") %></span>
+        <span data-i18n-key="inbox_items.from_email"><%= t("inbox_items.from_email") %></span>
         <%= ui_button :posteingang_mail_oeffnen,
               data: { controller: "blade-link", action: "click->blade-link#append",
                       blade_link_kind_value: "communication", blade_link_id_value: comm.id },
@@ -93,7 +93,7 @@
                 method: :post,
                 form: { class: "inline m-0 p-0", data: { turbo_frame: "_top" } },
                 class: "text-xs px-3 py-1 rounded bg-amber-600 text-white hover:bg-amber-700 cursor-pointer" %>
-          <span class="text-xs text-amber-700 ml-1"><%= t("inbox_items.archive_as_duplicate_hint") %></span>
+          <span data-i18n-key="inbox_items.archive_as_duplicate_hint" class="text-xs text-amber-700 ml-1"><%= t("inbox_items.archive_as_duplicate_hint") %></span>
         </div>
       </section>
     <% end %>
@@ -111,7 +111,7 @@
               suggest_url:   suggest_topics_path,
               add_url:       inbox_item_topics_path(item),
               param_name:    "topic_id",
-              placeholder:   t("inbox_items.topic_search_placeholder"),
+              placeholder:   t("inbox_items.topic_search_placeholder"), i18n_key: "inbox_items.topic_search_placeholder",
               create_label:  t("inbox_items.topic_create_label") %>
       </div>
     <% end %>
@@ -133,7 +133,7 @@
                data-inbox-status-poller-url-value="<%= poll_inbox_item_path(item) %>"
                data-inbox-status-poller-interval-value="4000">
         <span class="inline-block w-3 h-3 rounded-full bg-blue-500 animate-pulse"></span>
-        <span class="text-sm text-blue-900"><%= t("inbox_items.processing") %></span>
+        <span data-i18n-key="inbox_items.processing" class="text-sm text-blue-900"><%= t("inbox_items.processing") %></span>
         <%= link_to t("inbox_items.refresh_now"), inbox_item_path(item),
               class: "ml-auto text-xs text-blue-700 hover:text-blue-900 underline" %>
       </section>

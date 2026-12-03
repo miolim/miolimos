@@ -31,7 +31,7 @@
     <% } %>
 
     <div class="flex items-center gap-2">
-      <span class="font-semibold text-sm flex-1 min-w-0 truncate"><%= t("documents.invoice.line_title") %></span>
+      <span data-i18n-key="documents.invoice.line_title" class="font-semibold text-sm flex-1 min-w-0 truncate"><%= t("documents.invoice.line_title") %></span>
     </div>
 
     <% if locked %>
@@ -43,7 +43,7 @@
     <% else %>
       <%# — Beschreibung — %>
       <label class="flex flex-col gap-0.5">
-        <span class="text-slate-500"><%= t("documents.invoice.description") %></span>
+        <span data-i18n-key="documents.invoice.description" class="text-slate-500"><%= t("documents.invoice.description") %></span>
         <%= form_with url: invoice_line_path(line), method: :patch, local: false, class: "contents" do %>
           <%= text_field_tag :description, line.description, placeholder: t("documents.invoice.description_placeholder"),
                 onblur: "if (this.value !== this.defaultValue) this.form.requestSubmit()",
@@ -72,7 +72,7 @@
         </label>
         <%# — Einzelpreis — %>
         <label class="flex flex-col gap-0.5">
-          <span class="text-slate-500"><%= t("documents.invoice.unit_price_eur") %></span>
+          <span data-i18n-key="documents.invoice.unit_price_eur" class="text-slate-500"><%= t("documents.invoice.unit_price_eur") %></span>
           <%= form_with url: invoice_line_path(line), method: :patch, local: false, class: "contents" do %>
             <%= text_field_tag :unit_price, number_with_precision(line.unit_price, precision: 2, separator: ",", delimiter: ""),
                   inputmode: "decimal", onchange: "this.form.requestSubmit()",
@@ -84,7 +84,7 @@
       <%# — USt — (entfällt bei Befreiung) — %>
       <% unless exempt %>
         <label class="flex flex-col gap-0.5">
-          <span class="text-slate-500"><%= t("documents.invoice.vat_percent") %></span>
+          <span data-i18n-key="documents.invoice.vat_percent" class="text-slate-500"><%= t("documents.invoice.vat_percent") %></span>
           <%= form_with url: invoice_line_path(line), method: :patch, local: false, class: "contents" do %>
             <%= text_field_tag :tax_rate, number_with_precision(line.tax_rate, precision: 1, separator: ",", delimiter: "", strip_insignificant_zeros: true),
                   inputmode: "decimal", onchange: "this.form.requestSubmit()",
@@ -96,10 +96,10 @@
 
     <%# — Beträge der Position — %>
     <div class="flex justify-between pt-2 border-t border-slate-100">
-      <span class="text-slate-500"><%= t("documents.invoice.net") %></span><span class="tabular-nums"><%= document_euro(line.net) %></span>
+      <span data-i18n-key="documents.invoice.net" class="text-slate-500"><%= t("documents.invoice.net") %></span><span class="tabular-nums"><%= document_euro(line.net) %></span>
     </div>
     <% unless exempt %>
-      <div class="flex justify-between"><span class="text-slate-500"><%= t("documents.invoice.gross") %></span><span class="tabular-nums font-medium"><%= document_euro(line.gross) %></span></div>
+      <div class="flex justify-between"><span data-i18n-key="documents.invoice.gross" class="text-slate-500"><%= t("documents.invoice.gross") %></span><span class="tabular-nums font-medium"><%= document_euro(line.gross) %></span></div>
     <% end %>
 
     <%# — Zugeordnete Zeiten — #968 (Hans): nur bei AUSGEHENDEN Rechnungen.

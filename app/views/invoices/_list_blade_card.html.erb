@@ -37,7 +37,7 @@
     <div class="sticky -top-3 -mx-3 -mt-3 px-3 pt-3 pb-2 bg-white/95 backdrop-blur z-20
                 border-b border-slate-100 flex items-center gap-2">
       <span class="text-slate-500"><%= icon "file_text" %></span>
-      <span class="font-semibold text-sm"><%= t("invoices.list.title") %></span>
+      <span data-i18n-key="invoices.list.title" class="font-semibold text-sm"><%= t("invoices.list.title") %></span>
       <span class="text-xs text-slate-400 tabular-nums shrink-0"><%= invoices.size %></span>
       <div class="flex-1 min-w-0">
         <%= render "shared/list_search", i18n_key: "invoices.list.search_placeholder" %>
@@ -52,7 +52,7 @@
              class="hidden absolute right-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded shadow-lg p-3 w-64">
           <%= form_with url: list_card_invoices_path, method: :get, data: { turbo_frame: "invoices_list_frame" }, class: "space-y-2 text-xs" do %>
             <label class="flex flex-col gap-0.5">
-              <span class="text-slate-500"><%= t("documents.list.filter_kind") %></span>
+              <span data-i18n-key="documents.list.filter_kind" class="text-slate-500"><%= t("documents.list.filter_kind") %></span>
               <select name="kind" class="border border-slate-200 rounded px-2 py-1 bg-white">
                 <option value=""><%= t("documents.list.filter_all") %></option>
                 <% labels.each do |k, lbl| %>
@@ -61,7 +61,7 @@
               </select>
             </label>
             <label class="flex flex-col gap-0.5">
-              <span class="text-slate-500"><%= t("invoices.list.filter_direction") %></span>
+              <span data-i18n-key="invoices.list.filter_direction" class="text-slate-500"><%= t("invoices.list.filter_direction") %></span>
               <select name="direction" class="border border-slate-200 rounded px-2 py-1 bg-white">
                 <option value=""><%= t("documents.list.filter_all") %></option>
                 <% Invoice.directions.keys.each do |d| %>
@@ -70,12 +70,12 @@
               </select>
             </label>
             <label class="flex flex-col gap-0.5">
-              <span class="text-slate-500"><%= t("documents.list.filter_issuer") %></span>
+              <span data-i18n-key="documents.list.filter_issuer" class="text-slate-500"><%= t("documents.list.filter_issuer") %></span>
               <input type="text" name="f_issuer" value="<%= params[:f_issuer] %>" list="invoice-filter-issuers"
                      class="border border-slate-200 rounded px-2 py-1 bg-white">
             </label>
             <label class="flex flex-col gap-0.5">
-              <span class="text-slate-500"><%= t("documents.list.filter_recipient") %></span>
+              <span data-i18n-key="documents.list.filter_recipient" class="text-slate-500"><%= t("documents.list.filter_recipient") %></span>
               <input type="text" name="f_recipient" value="<%= params[:f_recipient] %>" list="invoice-filter-recipients"
                      class="border border-slate-200 rounded px-2 py-1 bg-white">
             </label>
@@ -136,12 +136,12 @@
               data-blade-link-id-value="<%= invoice.id %>" data-action="click->blade-link#append">
             <div class="flex items-center gap-2">
               <span class="shrink-0 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-100 text-slate-600"><%= labels[invoice.kind] %></span>
-              <% if invoice.eingehend? %><span class="shrink-0 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200"><%= t("invoices.list.incoming") %></span><% end %>
+              <% if invoice.eingehend? %><span data-i18n-key="invoices.list.incoming" class="shrink-0 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200"><%= t("invoices.list.incoming") %></span><% end %>
               <%# #1336 Stufe 1: Belegart, wenn sie vom Kind-Badge abweicht. %>
               <% if invoice.document_type.present? && !invoice.document_type_rechnung? %><span class="shrink-0 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200"><%= t("invoices.fields.document_types.#{invoice.document_type}") %></span><% end %>
               <span class="font-medium text-slate-800 truncate"><%= invoice.display_name || t("documents.list.unnamed") %></span>
               <%# #946 (Hans): Eingangsrechnungen haben keinen Status — kein Entwurf-Badge. %>
-              <% if invoice.entwurf? && invoice.ausgehend? %><span class="ml-auto shrink-0 text-[10px] text-amber-600"><%= t("documents.list.draft") %></span><% end %>
+              <% if invoice.entwurf? && invoice.ausgehend? %><span data-i18n-key="documents.list.draft" class="ml-auto shrink-0 text-[10px] text-amber-600"><%= t("documents.list.draft") %></span><% end %>
             </div>
             <div class="text-xs text-slate-500 truncate mt-0.5">
               <% if invoice.document_date %><span class="text-slate-600 tabular-nums"><%= l(invoice.document_date, format: :default) %></span> <span class="text-slate-300">·</span> <% end %><%= invoice.issuer&.title || "—" %> <span class="text-slate-300">|</span> <%= invoice.recipient&.title || "—" %>

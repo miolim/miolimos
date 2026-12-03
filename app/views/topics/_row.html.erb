@@ -10,7 +10,7 @@
                 turbo_frame: "_top" },
         class: "text-slate-900 hover:underline flex-1 truncate" %>
   <% if topic.template? %>
-    <span class="text-xs text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded"><%= t("topics.template") %></span>
+    <span data-i18n-key="topics.template" class="text-xs text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded"><%= t("topics.template") %></span>
   <% else %>
     <%= status_badge topic.status, labels: { "active" => t("topics.status.active"), "inactive" => t("topics.status.inactive") } %>
   <% end %>

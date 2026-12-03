@@ -6,6 +6,8 @@
       - topic_id    (optional, Int): in Topic-View wird der Task direkt
                     diesem Topic zugeordnet
       - placeholder (optional, String): überschreibt Default-Text
+      - placeholder_key (optional, String): sein Übersetzungsschlüssel
+                    (#2692, für den Beschriftungs-Modus)
       - autofocus   (Bool, optional): nach Submit setzen, damit man in
                     Reihe weiter eintippen kann
 
@@ -21,13 +23,14 @@
   form_id  = "section_quickadd_#{key}_#{topic_id || 'none'}"
   title_id = "#{form_id}_title"
   desc_id  = "#{form_id}_description"
-  default_label = case key
-                  when "today" then "Aufgabe für heute …"
-                  when "soon"  then "Aufgabe für demnächst …"
-                  when "later" then "Aufgabe für später …"
-                  else              "Aufgabe hinzufügen …"
-                  end
-  label = local_assigns[:placeholder].presence || default_label
+  # #2692 (Hans: „Die Felder zum Hinzufügen von Aufgaben in der Aufgabenliste
+  # … haben noch keinen Marker, nur Hauptfenster > Karte"): Der Platzhalter
+  # stand als fester Text hier; der Beschriftungs-Modus fand ihn in keiner
+  # Übersetzung. Jetzt trägt das Feld seinen Schlüssel. Wer einen eigenen
+  # Platzhalter mitgibt, gibt dessen Schlüssel als `placeholder_key` mit.
+  label_key = local_assigns[:placeholder_key].presence ||
+              "tasks.quickadd.#{%w[today soon later].include?(key) ? key : "inbox"}"
+  label = local_assigns[:placeholder].presence || t(label_key)
 %>
 <div data-controller="task-template-picker"
      data-task-template-picker-title-target-id-value="<%= title_id %>"
@@ -54,6 +57,7 @@
           autocomplete: "off",
           data: {
             "task-template-picker-target": "input",
+            "i18n-key": label_key,
             action: "input->task-template-picker#fetch focus->task-template-picker#fetch keydown->task-template-picker#keydown blur->task-template-picker#blur"
           },
           class: "flex-1 md:w-56 rounded border border-slate-200 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400" %>

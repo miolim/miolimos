@@ -59,7 +59,7 @@
     <div class="flex items-center gap-2">
       <span class="shrink-0 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-100 text-slate-600"><%= labels[invoice.kind] %></span>
       <% if invoice.eingehend? %>
-        <span class="shrink-0 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200"><%= t("invoices.list.incoming") %></span>
+        <span data-i18n-key="invoices.list.incoming" class="shrink-0 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200"><%= t("invoices.list.incoming") %></span>
         <%# #1336 Stufe 1: Belegart nur zeigen, wenn sie etwas anderes sagt als
             das Kind-Badge ohnehin — sonst stünde zweimal „Rechnung". %>
         <% if invoice.document_type.present? && !invoice.document_type_rechnung? %>
@@ -69,7 +69,7 @@
             Zahlungspflichten, nicht über den Beleg. Ein Beleg ohne Pflicht
             kann nicht mehr überfällig sein — genau darum ging es. %>
         <% if invoice.overdue? %>
-          <span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200"><%= t("invoices.list.overdue") %></span>
+          <span data-i18n-key="invoices.list.overdue" class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200"><%= t("invoices.list.overdue") %></span>
         <% end %>
       <% end %>
       <span class="font-semibold text-sm truncate"><%= name || t("documents.list.unnamed") %></span>

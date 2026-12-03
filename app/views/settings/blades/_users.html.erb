@@ -20,17 +20,17 @@
       <table class="w-full text-[13px]">
         <thead class="text-[11px] uppercase tracking-wider text-slate-500">
           <tr class="border-b border-slate-200">
-            <th class="text-left px-4 py-1.5"><%= t("settings.users.col_name") %></th>
-            <th class="text-left px-4 py-1.5"><%= t("settings.users.col_email") %></th>
-            <th class="text-left px-4 py-1.5"><%= t("settings.users.col_role") %></th>
-            <th class="text-left px-4 py-1.5"><%= t("settings.users.col_active") %></th>
+            <th data-i18n-key="settings.users.col_name" class="text-left px-4 py-1.5"><%= t("settings.users.col_name") %></th>
+            <th data-i18n-key="settings.users.col_email" class="text-left px-4 py-1.5"><%= t("settings.users.col_email") %></th>
+            <th data-i18n-key="settings.users.col_role" class="text-left px-4 py-1.5"><%= t("settings.users.col_role") %></th>
+            <th data-i18n-key="settings.users.col_active" class="text-left px-4 py-1.5"><%= t("settings.users.col_active") %></th>
             <th class="text-right px-4 py-1.5"></th>
           </tr>
         </thead>
         <tbody>
           <% @users.each do |u| %>
             <tr class="border-b border-slate-100 <%= 'bg-emerald-50/30' if u == current_actor %>">
-              <td class="px-4 py-2"><%= u.name %><% if u == current_actor %> <span class="text-xs text-emerald-700"><%= t("settings.users.you") %></span><% end %></td>
+              <td class="px-4 py-2"><%= u.name %><% if u == current_actor %> <span data-i18n-key="settings.users.you" class="text-xs text-emerald-700"><%= t("settings.users.you") %></span><% end %></td>
               <td class="px-4 py-2 font-mono text-xs"><%= u.email %></td>
               <td class="px-4 py-2"><%= t("settings.users.role_#{u.role}", default: u.role.to_s.humanize) %></td>
               <td class="px-4 py-2"><%= u.active? ? "✓" : "✗" %></td>

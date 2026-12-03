@@ -162,4 +162,9 @@ test("ohneZusatz: Auslassung und Doppelpunkt fallen weg", () => {
   assert.equal(ohneZusatz("Rechnung zuordnen …"), "Rechnung zuordnen")
   assert.equal(ohneZusatz("Betrag:"), "Betrag")
   assert.equal(ohneZusatz("Notiz (optional)"), "Notiz (optional)")
+  // #2692 (aus immoOS #2389): angehängte Einheiten
+  assert.equal(ohneZusatz("Stundensatz €"), "Stundensatz")
+  assert.equal(ohneZusatz("Betrag (€)"), "Betrag")
+  assert.equal(ohneZusatz("Anteil %:"), "Anteil")
+  assert.equal(ohneZusatz("Kappungsgrenze (+20 %)"), "Kappungsgrenze (+20 %)")
 })

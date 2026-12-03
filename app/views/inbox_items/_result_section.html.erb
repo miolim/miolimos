@@ -60,7 +60,7 @@
                 data: { controller: "blade-link", action: "click->blade-link#append",
                         blade_link_kind_value: "invoice", blade_link_id_value: inv["id"] },
                 class: "hover:underline text-emerald-900 truncate" %>
-          <span class="text-[11px] text-emerald-700"><%= t("inbox_items.document_review.created_invoice") %></span>
+          <span data-i18n-key="inbox_items.document_review.created_invoice" class="text-[11px] text-emerald-700"><%= t("inbox_items.document_review.created_invoice") %></span>
         </li>
       <% end %>
       <% if source %>

@@ -57,7 +57,7 @@
   <section class="border border-slate-200 rounded px-3 py-2 text-[13px] space-y-1">
     <% if item.parent_org %>
       <div class="text-xs text-slate-600">
-        <span class="text-slate-400"><%= t("knowledge.detail.part_of") %></span>
+        <span data-i18n-key="knowledge.detail.part_of" class="text-slate-400"><%= t("knowledge.detail.part_of") %></span>
         <%= link_to item.parent_org.title, knowledge_item_path(item.parent_org.uuid),
               data: { action: "click->blade-stack#openInStack", target_uuid: item.parent_org.uuid },
               class: "wikilink text-emerald-700 hover:underline" %>

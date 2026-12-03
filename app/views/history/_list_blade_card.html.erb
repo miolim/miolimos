@@ -41,7 +41,7 @@
                 border-b border-slate-100 flex flex-col gap-1.5">
       <div class="flex items-center gap-2">
         <span class="text-slate-500"><%= icon "history" %></span>
-        <span class="flex-1 min-w-0 truncate font-semibold text-sm"><%= t("history.title") %></span>
+        <span data-i18n-key="history.title" class="flex-1 min-w-0 truncate font-semibold text-sm"><%= t("history.title") %></span>
         <span class="text-xs text-slate-400 tabular-nums shrink-0"><%= views.size %></span>
         <%# #1049: Dashboard-Anhängen (#1005) sitzt jetzt in der Card-Werkzeugleiste. %>
         <%# #631: Expand-Link raus — das Blade IST die Verlaufs-Seite. %>

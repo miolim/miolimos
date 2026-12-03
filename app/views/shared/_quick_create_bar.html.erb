@@ -43,7 +43,7 @@
             Klick aktiviert, Select-Änderungen speichern ins aktive Preset,
             das zuletzt aktive wird beim nächsten Aufruf wiederhergestellt. %>
         <div class="flex items-center gap-1 pt-1">
-          <span class="text-[11px] text-slate-500 mr-1"><%= t("quick_create.fields.preset") %></span>
+          <span data-i18n-key="quick_create.fields.preset" class="text-[11px] text-slate-500 mr-1"><%= t("quick_create.fields.preset") %></span>
           <%# #2085 (Hans): Ganz links die Kontext-Vorauswahl. Der aeussere
               <span> haelt den Platz auch dann frei, wenn der Knopf verborgen
               ist — sonst wanderten die vier Tiere je nach Stapel-Inhalt um
@@ -67,7 +67,7 @@
         </div>
         <%# Topic-Preset. Toplevel `topic_id`-Param wird vom Quickadd-Pfad
             in tasks#create gelesen (params[:topic_id]). %>
-        <label class="block text-[11px] text-slate-500 mt-1"><%= t("quick_create.fields.topic") %></label>
+        <label data-i18n-key="quick_create.fields.topic" class="block text-[11px] text-slate-500 mt-1"><%= t("quick_create.fields.topic") %></label>
         <%# #2085: Jede Option traegt ihr Kuerzel und — wenn vorhanden und
             AKTIV — den Agenten des Themas. Damit kann der Browser aus einer
             Stapel-Kennung den Agenten nachschlagen, ohne eine einzige
@@ -90,7 +90,7 @@
               class: "w-full rounded border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" %>
         <%# Assignee-Preset. Toplevel `assignee_id` ist im task_params-
             Quickadd-Branch erlaubt. %>
-        <label class="block text-[11px] text-slate-500 mt-1"><%= t("quick_create.fields.assignee") %></label>
+        <label data-i18n-key="quick_create.fields.assignee" class="block text-[11px] text-slate-500 mt-1"><%= t("quick_create.fields.assignee") %></label>
         <%= select_tag :assignee_id,
               options_for_select([[t("quick_create.fields.assignee_default"), ""]] +
                 quickadd_assignees.map { |a| [a.name, a.id.to_s] }),
@@ -217,7 +217,7 @@
                 class: "w-full rounded border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400" %>
           <%# #1267 (Hans): Geschlecht schon bei der Schnellanlage. Fakultativ;
               leer bleibt „keine Angabe" und damit die neutrale Briefanrede. %>
-          <label class="block text-[11px] text-slate-500"><%= t("knowledge.salutations.gender_label") %></label>
+          <label data-i18n-key="knowledge.salutations.gender_label" class="block text-[11px] text-slate-500"><%= t("knowledge.salutations.gender_label") %></label>
           <%= f.select :gender,
                 Salutations::GENDERS.map { |v| [t("knowledge.salutations.genders.#{v}"), v] },
                 { include_blank: t("knowledge.salutations.gender_none") },
@@ -236,7 +236,7 @@
                 placeholder: t("quick_create.fields.org_placeholder"),
                 autocomplete: "off",
                 class: "w-full rounded border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400" %>
-          <label class="block text-[11px] text-slate-500"><%= t("knowledge.legal_forms.label") %></label>
+          <label data-i18n-key="knowledge.legal_forms.label" class="block text-[11px] text-slate-500"><%= t("knowledge.legal_forms.label") %></label>
           <%= f.select :legal_form,
                 LegalForms::OPTIONS.map { |v| [t("knowledge.legal_forms.#{v}"), v] },
                 { include_blank: t("knowledge.legal_forms.none") },

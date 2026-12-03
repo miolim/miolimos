@@ -35,7 +35,7 @@
           class="inline-block transition-transform text-slate-400">
       <%= icon "chevron_right" %>
     </span>
-    <span class="font-medium"><%= t("knowledge.detail.details") %></span>
+    <span data-i18n-key="knowledge.detail.details" class="font-medium"><%= t("knowledge.detail.details") %></span>
     <span class="text-slate-400 truncate">·
       <%= t("knowledge.item_types.#{item.item_type}") %><%
         %><%# #458: konkrete Themen mit Farbmarkierer statt Anzahl. %><%
@@ -78,7 +78,7 @@
       <%# #389 (Hans, 2026-05-28): Typ-Label + Select in einer Zeile,
           Select etwas groesser. %>
       <div class="flex items-center gap-2">
-        <span class="shrink-0 text-slate-500 font-medium"><%= t("knowledge.detail.type") %></span>
+        <span data-i18n-key="knowledge.detail.type" class="shrink-0 text-slate-500 font-medium"><%= t("knowledge.detail.type") %></span>
         <%= form_with url: knowledge_item_path(item.uuid), method: :patch, local: false, class: "contents" do |f| %>
           <% if in_stack %><%= f.hidden_field :in_stack, value: "1" %><% end %>
           <%# #681 (Hans): bei Person/Organisation die Typ-Auswahl auf genau
@@ -101,7 +101,7 @@
             nach, weil kein Re-Render mehr kommt. %>
         <div class="grid grid-cols-2 gap-2">
           <label class="flex flex-col gap-0.5" data-empty="<%= item.first_name.blank? %>">
-            <span class="text-slate-500"><%= t("knowledge.detail.first_name") %></span>
+            <span data-i18n-key="knowledge.detail.first_name" class="text-slate-500"><%= t("knowledge.detail.first_name") %></span>
             <%= form_with url: knowledge_item_path(item.uuid), method: :patch, local: false, class: "contents" do |f| %>
               <% if in_stack %><%= f.hidden_field :in_stack, value: "1" %><% end %>
               <%= f.hidden_field :inline, value: "1" %>
@@ -111,7 +111,7 @@
             <% end %>
           </label>
           <label class="flex flex-col gap-0.5" data-empty="<%= item.last_name.blank? %>">
-            <span class="text-slate-500"><%= t("knowledge.detail.last_name") %></span>
+            <span data-i18n-key="knowledge.detail.last_name" class="text-slate-500"><%= t("knowledge.detail.last_name") %></span>
             <%= form_with url: knowledge_item_path(item.uuid), method: :patch, local: false, class: "contents" do |f| %>
               <% if in_stack %><%= f.hidden_field :in_stack, value: "1" %><% end %>
               <%= f.hidden_field :inline, value: "1" %>
@@ -123,7 +123,7 @@
           <%# #1615 (Hans): Geburtsname als eigenes Feld — genauer als ein Alias,
               und trotzdem über die Suche auffindbar (Suchvektor, Gewicht A). %>
           <label class="flex flex-col gap-0.5" data-empty="<%= item.birth_name.blank? %>">
-            <span class="text-slate-500"><%= t("knowledge.detail.birth_name") %></span>
+            <span data-i18n-key="knowledge.detail.birth_name" class="text-slate-500"><%= t("knowledge.detail.birth_name") %></span>
             <%= form_with url: knowledge_item_path(item.uuid), method: :patch, local: false, class: "contents" do |f| %>
               <% if in_stack %><%= f.hidden_field :in_stack, value: "1" %><% end %>
               <%= f.hidden_field :inline, value: "1" %>
@@ -140,7 +140,7 @@
             inline=1 wie bei Vor-/Nachname (#827) — 204 statt Detail-Replace. %>
         <div class="grid grid-cols-2 gap-2">
           <label class="flex flex-col gap-0.5" data-empty="<%= item.gender.blank? %>">
-            <span class="text-slate-500"><%= t("knowledge.salutations.gender_label") %></span>
+            <span data-i18n-key="knowledge.salutations.gender_label" class="text-slate-500"><%= t("knowledge.salutations.gender_label") %></span>
             <%= form_with url: knowledge_item_path(item.uuid), method: :patch, local: false, class: "contents" do |f| %>
               <% if in_stack %><%= f.hidden_field :in_stack, value: "1" %><% end %>
               <%= f.hidden_field :inline, value: "1" %>
@@ -152,7 +152,7 @@
             <% end %>
           </label>
           <label class="flex flex-col gap-0.5" data-empty="<%= item.academic_title.blank? %>">
-            <span class="text-slate-500"><%= t("knowledge.salutations.academic_title_label") %></span>
+            <span data-i18n-key="knowledge.salutations.academic_title_label" class="text-slate-500"><%= t("knowledge.salutations.academic_title_label") %></span>
             <%= form_with url: knowledge_item_path(item.uuid), method: :patch, local: false, class: "contents" do |f| %>
               <% if in_stack %><%= f.hidden_field :in_stack, value: "1" %><% end %>
               <%= f.hidden_field :inline, value: "1" %>
@@ -180,7 +180,7 @@
 
       <% if item.item_type == "organization" %>
         <label class="flex flex-col gap-0.5" data-empty="<%= item.parent_org_uuid.blank? %>">
-          <span class="text-slate-500"><%= t("knowledge.detail.parent_org_label_html") %></span>
+          <span data-i18n-key="knowledge.detail.parent_org_label_html" class="text-slate-500"><%= t("knowledge.detail.parent_org_label_html") %></span>
           <%= form_with url: knowledge_item_path(item.uuid), method: :patch, local: false, class: "contents" do |f| %>
             <% if in_stack %><%= f.hidden_field :in_stack, value: "1" %><% end %>
             <%= f.text_field :parent_org,
@@ -201,7 +201,7 @@
         <%# #1057 (aus immoos #1031): fakultative Rechtsform. inline=1 wie bei
             Vor-/Nachname (#827) — 204 statt Detail-Replace. %>
         <label class="flex flex-col gap-0.5" data-empty="<%= item.legal_form.blank? %>">
-          <span class="text-slate-500"><%= t("knowledge.legal_forms.label") %></span>
+          <span data-i18n-key="knowledge.legal_forms.label" class="text-slate-500"><%= t("knowledge.legal_forms.label") %></span>
           <%= form_with url: knowledge_item_path(item.uuid), method: :patch, local: false, class: "contents" do |f| %>
             <% if in_stack %><%= f.hidden_field :in_stack, value: "1" %><% end %>
             <%= f.hidden_field :inline, value: "1" %>
@@ -223,7 +223,7 @@
             <%= f.check_box :issuer, checked: item.issuer?,
                   onchange: "this.form.requestSubmit()",
                   class: "rounded border-slate-300" %>
-            <span class="text-slate-600"><%= t("knowledge.detail.issuer_label_html") %></span>
+            <span data-i18n-key="knowledge.detail.issuer_label_html" class="text-slate-600"><%= t("knowledge.detail.issuer_label_html") %></span>
           <% end %>
         </label>
         <%# #541: USt-Befreiung (z.B. Kleinunternehmer §19 UStG) — DB-direkt.
@@ -233,7 +233,7 @@
             <input type="hidden" name="vat_exempt" value="0">
             <input type="checkbox" name="vat_exempt" value="1" <%= "checked" if item.vat_exempt? %>
                    onchange="this.form.requestSubmit()" class="rounded border-slate-300">
-            <span class="text-slate-600"><%= t("knowledge.detail.vat_exempt_label_html") %></span>
+            <span data-i18n-key="knowledge.detail.vat_exempt_label_html" class="text-slate-600"><%= t("knowledge.detail.vat_exempt_label_html") %></span>
           <% end %>
         </label>
         <%# #1168: Logo (für Briefkopf/Dokumente) — eigenes Widget, wird
@@ -261,7 +261,7 @@
               "aria-label": t("knowledge.detail.change_source"),
               data: { action: "click->picker-toggle#open" },
               class: "shrink-0 text-slate-400 hover:text-slate-700 cursor-pointer bg-transparent border-0 p-0 leading-none" %>
-        <span class="erow-hover-label hidden group-hover/erow:inline text-slate-400 shrink-0 select-none"><%= t("knowledge.detail.source") %></span>
+        <span data-i18n-key="knowledge.detail.source" class="erow-hover-label hidden group-hover/erow:inline text-slate-400 shrink-0 select-none"><%= t("knowledge.detail.source") %></span>
         <%# #603 R3: Text-Trigger entfernt — nur Icon. Verstecktes
             trigger-Target bleibt für die picker-toggle-Mechanik. %>
         <%= ui_button :ki_quelle_auswahl_oeffnen, hidden: true,
@@ -298,7 +298,7 @@
               suggest_url:    suggest_tags_knowledge_items_path,
               add_url:        knowledge_item_tags_path(knowledge_item_uuid: item.uuid),
               param_name:     "tag_id",
-              label:          t("knowledge.detail.tag"),
+              label:          t("knowledge.detail.tag"), i18n_key: "knowledge.detail.tag",
               placeholder:    t("knowledge.detail.tag_placeholder"),
               create_label:   t("knowledge.detail.create_tag") %>
       </div>
@@ -319,7 +319,7 @@
             suggest_url:   suggest_knowledge_items_path(id_as_uuid: 1, exclude: item.uuid),
             add_url:       supersede_knowledge_item_path(item.uuid),
             param_name:    "successor_uuid",
-            label:         t("knowledge.detail.superseded_by_label"),
+            label:         t("knowledge.detail.superseded_by_label"), i18n_key: "knowledge.detail.superseded_by_label",
             placeholder:   t("knowledge.detail.successor_placeholder"),
             create_label:  "—",
             allow_create:  false %>
@@ -341,7 +341,7 @@
                                                           item_type: "person,organization"),
               add_url:       merge_preview_knowledge_item_path(item.uuid),
               param_name:    "target_uuid",
-              label:         t("knowledge.detail.merge_label"),
+              label:         t("knowledge.detail.merge_label"), i18n_key: "knowledge.detail.merge_label",
               placeholder:   t("knowledge.detail.merge_placeholder"),
               create_label:  "—",
               allow_create:  false %>
@@ -381,7 +381,7 @@
           <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400">
             <%= icon "chevron_right" %>
           </span>
-          <span class="font-medium"><%= t("knowledge.detail.frontmatter_yaml") %></span>
+          <span data-i18n-key="knowledge.detail.frontmatter_yaml" class="font-medium"><%= t("knowledge.detail.frontmatter_yaml") %></span>
         <% end %>
         <div data-disclosure-target="content" class="hidden border-t border-slate-100">
           <%# #500 (Hans, 2026-06-04): Zwei Frontmatter — der vom Autor im Text

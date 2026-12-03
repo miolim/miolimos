@@ -8,7 +8,7 @@
   <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
     <section class="md:col-span-2 bg-white rounded border border-slate-200 divide-y divide-slate-100">
       <header class="px-4 py-3 flex items-center gap-3">
-        <h2 class="text-sm font-semibold text-slate-900"><%= t("settings.ki_templates.existing") %></h2>
+        <h2 data-i18n-key="settings.ki_templates.existing" class="text-sm font-semibold text-slate-900"><%= t("settings.ki_templates.existing") %></h2>
         <span class="text-xs text-slate-500"><%= @ki_templates.size %></span>
       </header>
       <% if @ki_templates.any? %>
@@ -54,24 +54,24 @@
           <div class="text-xs text-rose-700"><%= @new_ki_template.errors.full_messages.to_sentence %></div>
         <% end %>
         <label class="block">
-          <span class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.ki_templates.field_name") %></span>
+          <span data-i18n-key="settings.ki_templates.field_name" class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.ki_templates.field_name") %></span>
           <%= f.text_field :name, required: true, autofocus: true,
                 class: "w-full text-sm rounded border border-slate-200 px-2 py-1 focus:border-slate-400 focus:outline-none" %>
         </label>
         <label class="block">
-          <span class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.ki_templates.field_type") %></span>
+          <span data-i18n-key="settings.ki_templates.field_type" class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.ki_templates.field_type") %></span>
           <%= f.select :item_type,
                 KnowledgeItem.item_types.keys.map { |k| [t("knowledge.item_types.#{k}", default: k.humanize), k] },
                 {},
                 class: "w-full text-sm rounded border border-slate-200 px-2 py-1 focus:border-slate-400 focus:outline-none" %>
         </label>
         <label class="block">
-          <span class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.ki_templates.field_default_title") %></span>
+          <span data-i18n-key="settings.ki_templates.field_default_title" class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.ki_templates.field_default_title") %></span>
           <%= f.text_field :title,
                 class: "w-full text-sm rounded border border-slate-200 px-2 py-1 focus:border-slate-400 focus:outline-none" %>
         </label>
         <label class="block">
-          <span class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.ki_templates.field_default_body") %></span>
+          <span data-i18n-key="settings.ki_templates.field_default_body" class="block text-xs font-medium text-slate-700 mb-0.5"><%= t("settings.ki_templates.field_default_body") %></span>
           <%= f.text_area :body, rows: 6,
                 class: "w-full text-sm rounded border border-slate-200 px-2 py-1 focus:border-slate-400 focus:outline-none font-mono [field-sizing:content]" %>
         </label>

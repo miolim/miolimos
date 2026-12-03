@@ -151,6 +151,12 @@ en:
       quickadd_placeholder: "Task or template …"
 
   topics:
+    # #2692
+    tab_filter: "Filter %{title} …"
+    tab_quickadd:
+      add:    "Add …"
+      person: "New person …"
+      note:   "New knowledge …"
     portal_email_placeholder: "customer@company.com"
     export_zip: "Export (ZIP)"
     tree_name_placeholder: "Name of the tree … (Enter)"
@@ -291,6 +297,25 @@ en:
     source_placeholder: "Add source …"
 
   tasks:
+    # #2692
+    quickadd:
+      inbox: "Add task …"
+      today: "Task for today …"
+      soon:  "Task for soon …"
+      later: "Task for later …"
+    verknuepfen:
+      person_org:        "Person/Org"
+      subtask:           "Subtask"
+      topic:             "Topic"
+      knowledge:         "Knowledge"
+      knowledge_placeholder: "Knowledge/notes"
+      source:            "Source"
+      blocking:          "Blocking task"
+      create_person:     "Create person"
+      create_task:       "Create task"
+      create_topic:      "Create topic"
+      create_note:       "Create note"
+      create_source:     "create"
     trash:
       title: "Trash"
       back_to_tasks: "Back to tasks"

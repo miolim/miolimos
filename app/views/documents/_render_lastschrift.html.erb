@@ -14,7 +14,7 @@
 
   <%# Gläubiger — zweispaltig: links Bezeichnung (zweizeilig), rechts Angaben. %>
   <div class="ls-party">
-    <div class="ls-party-label"><%= t("documents.lastschrift.creditor_label") %><span class="sub"><%= t("documents.lastschrift.creditor_sub") %></span></div>
+    <div class="ls-party-label"><%= t("documents.lastschrift.creditor_label") %><span data-i18n-key="documents.lastschrift.creditor_sub" class="sub"><%= t("documents.lastschrift.creditor_sub") %></span></div>
     <div class="ls-party-data">
       <strong><%= glaeubiger&.title.presence || "—" %></strong>
       <% document_address_lines(glaeubiger, override: document.chosen_recipient_address).each do |l| %><br><%= l %><% end %>
@@ -36,7 +36,7 @@
 
   <%# Zahlungspflichtiger — zweispaltig. %>
   <div class="ls-party">
-    <div class="ls-party-label"><%= t("documents.lastschrift.debtor_label") %><span class="sub"><%= t("documents.lastschrift.debtor_sub") %></span></div>
+    <div class="ls-party-label"><%= t("documents.lastschrift.debtor_label") %><span data-i18n-key="documents.lastschrift.debtor_sub" class="sub"><%= t("documents.lastschrift.debtor_sub") %></span></div>
     <div class="ls-party-data">
       <strong><%= schuldner&.title.presence || "—" %></strong>
       <% document_address_lines(schuldner).each do |l| %><br><%= l %><% end %>

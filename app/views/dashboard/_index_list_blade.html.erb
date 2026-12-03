@@ -53,7 +53,7 @@
               <%= icon "chevron_right" %>
             </span>
             <span class="text-slate-400"><%= icon "inbox", size: "w-4 h-4" %></span>
-            <h2 class="font-semibold"><%= t("dashboard.inbox") %></h2>
+            <h2 data-i18n-key="dashboard.inbox" class="font-semibold"><%= t("dashboard.inbox") %></h2>
           <% end %>
           <span class="text-xs text-slate-500"><%= @inbox_tasks.size %></span>
         </header>
@@ -85,7 +85,7 @@
                   class="inline-block transition-transform rotate-90 text-slate-400">
               <%= icon "chevron_right" %>
             </span>
-            <h2 class="font-semibold"><%= t("dashboard.today") %></h2>
+            <h2 data-i18n-key="dashboard.today" class="font-semibold"><%= t("dashboard.today") %></h2>
           <% end %>
           <span class="text-xs text-slate-500"><%= @today_tasks.size %></span>
           <span class="ml-auto">
@@ -121,7 +121,7 @@
                   class="inline-block transition-transform rotate-90 text-slate-400">
               <%= icon "chevron_right" %>
             </span>
-            <h2 class="font-semibold"><%= t("dashboard.upcoming") %></h2>
+            <h2 data-i18n-key="dashboard.upcoming" class="font-semibold"><%= t("dashboard.upcoming") %></h2>
           <% end %>
           <span class="text-xs text-slate-500"><%= @soon_tasks.size %></span>
         </header>
@@ -153,7 +153,7 @@
                   class="inline-block transition-transform rotate-90 text-slate-400">
               <%= icon "chevron_right" %>
             </span>
-            <h2 class="font-semibold"><%= t("dashboard.process_edge_title") %></h2>
+            <h2 data-i18n-key="dashboard.process_edge_title" class="font-semibold"><%= t("dashboard.process_edge_title") %></h2>
           <% end %>
           <span class="text-xs text-slate-500"><%= t("dashboard.topics_count", count: @process_edge_by_topic.size) %></span>
           <span class="ml-auto">
@@ -236,7 +236,7 @@
                   class="inline-block transition-transform rotate-90 text-slate-400">
               <%= icon "chevron_right" %>
             </span>
-            <h2 class="font-semibold"><%= t("dashboard.recent_communications") %></h2>
+            <h2 data-i18n-key="dashboard.recent_communications" class="font-semibold"><%= t("dashboard.recent_communications") %></h2>
           <% end %>
         </header>
         <div data-disclosure-target="content">
@@ -258,7 +258,7 @@
                   </a>
                 </span>
                 <% if comm.topics.empty? %>
-                  <span class="text-xs text-amber-600"><%= t("communications.no_topic") %></span>
+                  <span data-i18n-key="communications.no_topic" class="text-xs text-amber-600"><%= t("communications.no_topic") %></span>
                 <% else %>
                   <span class="flex items-center gap-1">
                     <% comm.topics.each do |topic| %>

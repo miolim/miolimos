@@ -9,7 +9,7 @@
 
   <%# — Status (editierbar zum Entsperren) — %>
   <label class="flex flex-col gap-0.5">
-    <span class="text-slate-500"><%= t("documents.fields.status") %></span>
+    <span data-i18n-key="documents.fields.status" class="text-slate-500"><%= t("documents.fields.status") %></span>
     <%= form_with url: document_path(document), method: :patch, local: false, class: "contents" do |f| %>
       <%= f.select :status, Document.statuses.keys.map { |s| [s.capitalize, s] }, { selected: document.status },
             onchange: "this.form.requestSubmit()",

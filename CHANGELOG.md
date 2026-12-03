@@ -17,6 +17,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Label mode (Cmd/Ctrl+.) names every labelled field by its translation key:
+  356 labels gained `data-i18n-key`, the quick-add fields of the task list,
+  the link pickers of a task card and the topic tabs now read their
+  placeholders from the translations and carry their key, and trailing units
+  ("€", "%", "m²") no longer block the lookup. A guard test keeps new labels
+  from losing their key (#2692, ported from immoOS).
 - Cards can be moved within the stack by dragging their spine with the mouse
   (the counterpart to Ctrl/Cmd+Shift+←/→). While dragging, all spines line up
   as a row that stays in place; the starting slot is kept free as a grey

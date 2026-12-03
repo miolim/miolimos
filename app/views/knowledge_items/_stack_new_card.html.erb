@@ -110,13 +110,13 @@
           <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400">
             <%= icon "chevron_right" %>
           </span>
-          <span class="font-medium"><%= t("knowledge.form.details") %></span>
+          <span data-i18n-key="knowledge.form.details" class="font-medium"><%= t("knowledge.form.details") %></span>
           <span class="text-slate-400 truncate">· <%= spine_label %></span>
         <% end %>
         <div data-disclosure-target="content"
              class="hidden px-3 pb-3 space-y-3 border-t border-slate-100 pt-3">
           <label class="block text-xs">
-            <span class="text-slate-500 mb-1 block"><%= t("knowledge.form.topics_comma") %></span>
+            <span data-i18n-key="knowledge.form.topics_comma" class="text-slate-500 mb-1 block"><%= t("knowledge.form.topics_comma") %></span>
             <%= f.text_field :topics, value: topic_slugs,
                   placeholder: "patent-ring, mpg-solar …",
                   class: "w-full font-mono text-xs border border-slate-200 rounded px-2 py-1" %>

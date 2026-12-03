@@ -3,9 +3,11 @@
     Treffers weist dem KI das Topic zu; „Neu anlegen" / Enter ohne Auswahl
     legt ein neues KI an (bekommt automatisch das Topic). Beides prependet
     die frische Row in die Liste; form-reset leert den Schlitz danach.
-    Locals: topic, item_type ("note"/"person"), placeholder (optional),
+    Locals: topic, item_type ("note"/"person"), placeholder_key (optional),
             list_id (optional, default "knowledge_list") %>
 <% _list_id = local_assigns.fetch(:list_id, "knowledge_list") %>
+<%# #2692: Platzhalter aus der Übersetzung, Schlüssel am Feld (Beschriftungs-Modus). %>
+<% _platzhalter_key = local_assigns.fetch(:placeholder_key, "topics.tab_quickadd.add") %>
 <div class="relative"
      data-controller="topic-item-picker"
      data-topic-item-picker-url-value="<%= suggest_knowledge_items_path %>"
@@ -22,10 +24,11 @@
     <%= f.hidden_field :tab_list,     value: _list_id %>
     <%= f.hidden_field :tab_topic,    value: topic.slug %>
     <%= f.text_field :title,
-          placeholder: local_assigns.fetch(:placeholder, "Hinzufügen …"),
+          placeholder: t(_platzhalter_key),
           autocomplete: "off",
           data: {
             "topic-item-picker-target": "input",
+            "i18n-key": _platzhalter_key,
             action: "input->topic-item-picker#fetch focus->topic-item-picker#fetch keydown->topic-item-picker#keydown blur->topic-item-picker#blur"
           },
           class: "flex-1 min-w-0 rounded border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" %>

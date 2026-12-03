@@ -12,9 +12,10 @@
         suggest_url:    suggest_tasks_path(exclude_ids: excluded_ids),
         add_url:        task_dependencies_path(task),
         param_name:     "predecessor_id",
-        label:          "Blockierende Aufgabe",
-        placeholder:    "Blockierende Aufgabe",
-        create_label:   "Aufgabe anlegen",
+        label:          t("tasks.verknuepfen.blocking"),
+        i18n_key:       "tasks.verknuepfen.blocking",
+        placeholder:    t("tasks.verknuepfen.blocking"),
+        create_label:   t("tasks.verknuepfen.create_task"),
         allow_create:   false %>
 
   <% if task.successors.any? %>

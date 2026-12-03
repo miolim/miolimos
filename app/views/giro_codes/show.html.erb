@@ -22,7 +22,7 @@
         <%# Modus B: fixer Empfänger aus dem Personen-/Org-Blade. %>
         <%= f.hidden_field :contact_uuid, value: @contact_uuid %>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1"><%= t("giro_codes.recipient") %></label>
+          <label data-i18n-key="giro_codes.recipient" class="block text-xs font-medium text-slate-600 mb-1"><%= t("giro_codes.recipient") %></label>
           <div class="flex items-center gap-2">
             <span class="text-sm font-medium text-slate-800"><%= @name %></span>
             <%= link_to t("giro_codes.choose_other"), giro_code_path,
@@ -46,7 +46,7 @@
       <% else %>
         <%# Modus A: Dropdown der Kontakte mit hinterlegter IBAN. %>
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1"><%= t("giro_codes.recipient") %></label>
+          <label data-i18n-key="giro_codes.recipient" class="block text-xs font-medium text-slate-600 mb-1"><%= t("giro_codes.recipient") %></label>
           <% if @contacts.any? %>
             <%= f.select :contact_uuid,
                   options_for_select(@contacts.map { |c| [c.title, c.uuid] }, @contact_uuid),
@@ -66,7 +66,7 @@
 
       <div class="flex gap-3">
         <div class="w-40">
-          <label class="block text-xs font-medium text-slate-600 mb-1"><%= t("giro_codes.amount") %></label>
+          <label data-i18n-key="giro_codes.amount" class="block text-xs font-medium text-slate-600 mb-1"><%= t("giro_codes.amount") %></label>
           <%= f.text_field :amount, value: @amount,
                 inputmode: "decimal", placeholder: t("giro_codes.amount_placeholder"),
                 onchange: "this.form.requestSubmit()",
@@ -74,7 +74,7 @@
           <p class="text-[11px] text-slate-400 mt-1"><%= t("giro_codes.amount_hint") %></p>
         </div>
         <div class="flex-1">
-          <label class="block text-xs font-medium text-slate-600 mb-1"><%= t("giro_codes.purpose") %></label>
+          <label data-i18n-key="giro_codes.purpose" class="block text-xs font-medium text-slate-600 mb-1"><%= t("giro_codes.purpose") %></label>
           <%= f.text_field :purpose, value: @purpose,
                 maxlength: 140, placeholder: t("giro_codes.purpose_placeholder"),
                 onchange: "this.form.requestSubmit()",
@@ -107,7 +107,7 @@
           <%= raw @svg %>
         </div>
         <dl class="text-sm text-slate-700 space-y-1.5 min-w-0">
-          <div><dt class="text-[11px] uppercase tracking-wide text-slate-400"><%= t("giro_codes.recipient") %></dt>
+          <div><dt data-i18n-key="giro_codes.recipient" class="text-[11px] uppercase tracking-wide text-slate-400"><%= t("giro_codes.recipient") %></dt>
                <dd class="font-medium"><%= @name %></dd></div>
           <div><dt class="text-[11px] uppercase tracking-wide text-slate-400">IBAN</dt>
                <dd class="font-mono break-all"><%= @iban %></dd></div>
@@ -116,11 +116,11 @@
                  <dd class="font-mono"><%= @bic %></dd></div>
           <% end %>
           <% if @amount.present? %>
-            <div><dt class="text-[11px] uppercase tracking-wide text-slate-400"><%= t("giro_codes.amount") %></dt>
+            <div><dt data-i18n-key="giro_codes.amount" class="text-[11px] uppercase tracking-wide text-slate-400"><%= t("giro_codes.amount") %></dt>
                  <dd class="tabular-nums"><%= @amount %> €</dd></div>
           <% end %>
           <% if @purpose.present? %>
-            <div><dt class="text-[11px] uppercase tracking-wide text-slate-400"><%= t("giro_codes.purpose") %></dt>
+            <div><dt data-i18n-key="giro_codes.purpose" class="text-[11px] uppercase tracking-wide text-slate-400"><%= t("giro_codes.purpose") %></dt>
                  <dd><%= @purpose %></dd></div>
           <% end %>
           <p class="text-[11px] text-slate-400 pt-2">

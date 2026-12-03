@@ -9,7 +9,7 @@
 <% cols = "grid grid-cols-[1fr_6.5rem_6rem_2rem_1.5rem] gap-1 items-center" %>
 <section id="invoice_payment_obligations_<%= invoice.id %>" class="space-y-2 text-[13px] pt-3 mt-3 border-t border-slate-300">
   <div class="flex items-center gap-2">
-    <span class="text-[15px] font-semibold text-slate-600"><%= t("invoices.obligations.heading") %></span>
+    <span data-i18n-key="invoices.obligations.heading" class="text-[15px] font-semibold text-slate-600"><%= t("invoices.obligations.heading") %></span>
     <% unless invoice.locked? %>
       <%= ui_button_to :zahlungspflicht_hinzufuegen, add_payment_obligation_invoice_path(invoice), method: :post,
             form: { class: "ml-auto inline", data: { turbo_stream: true } },
@@ -19,9 +19,9 @@
 
   <% if obligations.any? %>
     <div class="<%= cols %> text-[11px] text-slate-400 px-1">
-      <span><%= t("invoices.obligations.label") %></span>
-      <span><%= t("invoices.obligations.due_on") %></span>
-      <span class="text-right"><%= t("invoices.obligations.amount") %></span>
+      <span data-i18n-key="invoices.obligations.label"><%= t("invoices.obligations.label") %></span>
+      <span data-i18n-key="invoices.obligations.due_on"><%= t("invoices.obligations.due_on") %></span>
+      <span data-i18n-key="invoices.obligations.amount" class="text-right"><%= t("invoices.obligations.amount") %></span>
       <span class="text-center" title="<%= t("invoices.obligations.settled") %>">✓</span>
       <span></span>
     </div>
@@ -71,12 +71,12 @@
     <div class="pt-2 mt-2 border-t border-slate-200 space-y-0.5 text-xs">
       <% if invoice.next_due_on %>
         <div class="flex justify-between">
-          <span class="text-slate-500"><%= t("invoices.obligations.next_due") %></span>
+          <span data-i18n-key="invoices.obligations.next_due" class="text-slate-500"><%= t("invoices.obligations.next_due") %></span>
           <span class="tabular-nums <%= "text-rose-700 font-semibold" if invoice.overdue? %>"><%= l(invoice.next_due_on, format: :long) %></span>
         </div>
       <% end %>
       <div class="flex justify-between">
-        <span class="text-slate-500"><%= t("invoices.fields.payment_status") %></span>
+        <span data-i18n-key="invoices.fields.payment_status" class="text-slate-500"><%= t("invoices.fields.payment_status") %></span>
         <span><%= t("invoices.fields.payment_statuses.#{invoice.payment_status}") %></span>
       </div>
     </div>

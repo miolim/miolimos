@@ -25,7 +25,7 @@
       <span class="shrink-0 text-slate-400 [&_svg]:w-4 [&_svg]:h-4 group-hover/erow:text-slate-700">
         <%= icon "paperclip" %>
       </span>
-      <span class="erow-hover-label hidden group-hover/erow:inline text-slate-400 select-none"><%= t("tasks.attachment") %></span>
+      <span data-i18n-key="tasks.attachment" class="erow-hover-label hidden group-hover/erow:inline text-slate-400 select-none"><%= t("tasks.attachment") %></span>
       <%= f.file_field :file,
             onchange: "this.form.requestSubmit()",
             class: "sr-only" %>

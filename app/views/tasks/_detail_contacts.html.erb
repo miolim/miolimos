@@ -8,6 +8,7 @@
       suggest_url:    suggest_knowledge_items_path(item_type: "person,organization"),
       add_url:        task_mentions_path(task),
       param_name:     "mentioned_uuid",
-      label:          "Person/Org",
-      placeholder:    "Person/Org",
-      create_label:   "Person anlegen" %>
+      label:          t("tasks.verknuepfen.person_org"),
+      i18n_key:       "tasks.verknuepfen.person_org",
+      placeholder:    t("tasks.verknuepfen.person_org"),
+      create_label:   t("tasks.verknuepfen.create_person") %>

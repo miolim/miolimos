@@ -21,10 +21,10 @@
   <div class="din-divider"></div>
 
   <div class="din-info">
-    <div class="row"><span class="k"><%= t("documents.invoice.invoice_number") %></span><span>2026-0001</span></div>
-    <div class="row"><span class="k"><%= t("documents.invoice.invoice_date") %></span><span>8. Juni 2026</span></div>
-    <div class="row"><span class="k"><%= t("documents.invoice.service_period") %></span><span>01.–31.05.2026</span></div>
-    <div class="row"><span class="k"><%= t("documents.invoice.customer_number") %></span><span>K-0042</span></div>
+    <div class="row"><span data-i18n-key="documents.invoice.invoice_number" class="k"><%= t("documents.invoice.invoice_number") %></span><span>2026-0001</span></div>
+    <div class="row"><span data-i18n-key="documents.invoice.invoice_date" class="k"><%= t("documents.invoice.invoice_date") %></span><span>8. Juni 2026</span></div>
+    <div class="row"><span data-i18n-key="documents.invoice.service_period" class="k"><%= t("documents.invoice.service_period") %></span><span>01.–31.05.2026</span></div>
+    <div class="row"><span data-i18n-key="documents.invoice.customer_number" class="k"><%= t("documents.invoice.customer_number") %></span><span>K-0042</span></div>
   </div>
 
   <div class="din-spacer"></div>
@@ -35,10 +35,10 @@
       <table class="doc-table">
         <thead>
           <tr>
-            <th><%= t("documents.invoice.col_position") %></th>
-            <th class="num"><%= t("documents.invoice.col_quantity") %></th>
-            <th class="num"><%= t("documents.invoice.col_unit_price") %></th>
-            <th class="num"><%= t("documents.invoice.col_amount") %></th>
+            <th data-i18n-key="documents.invoice.col_position"><%= t("documents.invoice.col_position") %></th>
+            <th data-i18n-key="documents.invoice.col_quantity" class="num"><%= t("documents.invoice.col_quantity") %></th>
+            <th data-i18n-key="documents.invoice.col_unit_price" class="num"><%= t("documents.invoice.col_unit_price") %></th>
+            <th data-i18n-key="documents.invoice.col_amount" class="num"><%= t("documents.invoice.col_amount") %></th>
           </tr>
         </thead>
         <tbody>
@@ -64,9 +64,9 @@
       </table>
 
       <div class="doc-totals">
-        <div class="row"><span><%= t("documents.invoice.net_amount") %></span><span>1.949,90 €</span></div>
+        <div class="row"><span data-i18n-key="documents.invoice.net_amount"><%= t("documents.invoice.net_amount") %></span><span>1.949,90 €</span></div>
         <div class="row"><span><%= t("documents.invoice.plus_vat", rate: "19") %></span><span>370,48 €</span></div>
-        <div class="row grand"><span><%= t("documents.invoice.total_amount") %></span><span>2.320,38 €</span></div>
+        <div class="row grand"><span data-i18n-key="documents.invoice.total_amount"><%= t("documents.invoice.total_amount") %></span><span>2.320,38 €</span></div>
       </div>
 
       <p style="margin-top:10mm; font-size:9pt; color:#4b5563;">

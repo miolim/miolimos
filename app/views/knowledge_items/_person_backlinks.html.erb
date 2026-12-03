@@ -41,7 +41,7 @@
       <span data-disclosure-target="icon" class="inline-block transition-transform rotate-90 text-slate-400">
         <%= icon "chevron_right" %>
       </span>
-      <span class="font-medium"><%= t("knowledge.list.backlinks.title") %></span>
+      <span data-i18n-key="knowledge.list.backlinks.title" class="font-medium"><%= t("knowledge.list.backlinks.title") %></span>
       <span class="text-slate-400">· <%= total %></span>
       <span class="text-slate-400 ml-2 truncate text-[11px]">
         <% [[t("knowledge.list.backlinks.summary_kis"), related_kis.size], [t("knowledge.list.backlinks.summary_tasks"), tasks.size], [t("knowledge.list.backlinks.summary_emails"), comms.size], [t("knowledge.list.backlinks.summary_awaiting"), awaitings_open.size]].each do |label, n| %>
@@ -56,7 +56,7 @@
         <details<%= ' open'.html_safe if related_kis.size <= 5 %>>
           <%= ui_button :ki_verweis_abschnitt_klappen, tag: :summary,
                 class: "text-xs text-slate-500 cursor-pointer hover:text-slate-900 flex items-center gap-1" do %>
-            <span class="font-medium"><%= t("knowledge.list.backlinks.section_knowledge") %></span>
+            <span data-i18n-key="knowledge.list.backlinks.section_knowledge" class="font-medium"><%= t("knowledge.list.backlinks.section_knowledge") %></span>
             <span>· <%= related_kis.size %></span>
           <% end %>
           <div class="mt-1 space-y-0.5">
@@ -86,7 +86,7 @@
         <details<%= ' open'.html_safe if tasks.size <= 5 %>>
           <%= ui_button :ki_verweis_abschnitt_klappen, tag: :summary,
                 class: "text-xs text-slate-500 cursor-pointer hover:text-slate-900 flex items-center gap-1" do %>
-            <span class="font-medium"><%= t("knowledge.list.backlinks.section_tasks") %></span>
+            <span data-i18n-key="knowledge.list.backlinks.section_tasks" class="font-medium"><%= t("knowledge.list.backlinks.section_tasks") %></span>
             <span>· <%= tasks.size %></span>
           <% end %>
           <div class="mt-1 space-y-0.5">
@@ -111,7 +111,7 @@
         <details<%= ' open'.html_safe if comms.size <= 5 %>>
           <%= ui_button :ki_verweis_abschnitt_klappen, tag: :summary,
                 class: "text-xs text-slate-500 cursor-pointer hover:text-slate-900 flex items-center gap-1" do %>
-            <span class="font-medium"><%= t("knowledge.list.backlinks.section_emails") %></span>
+            <span data-i18n-key="knowledge.list.backlinks.section_emails" class="font-medium"><%= t("knowledge.list.backlinks.section_emails") %></span>
             <span>· <%= comms.size %></span>
           <% end %>
           <div class="mt-1 space-y-0.5">
@@ -139,7 +139,7 @@
         <details<%= ' open'.html_safe if awaitings_open.size <= 5 %>>
           <%= ui_button :ki_verweis_abschnitt_klappen, tag: :summary,
                 class: "text-xs text-slate-500 cursor-pointer hover:text-slate-900 flex items-center gap-1" do %>
-            <span class="font-medium"><%= t("knowledge.list.backlinks.section_awaiting") %></span>
+            <span data-i18n-key="knowledge.list.backlinks.section_awaiting" class="font-medium"><%= t("knowledge.list.backlinks.section_awaiting") %></span>
             <span>· <%= awaitings_open.size %></span>
           <% end %>
           <div class="mt-1 space-y-0.5">

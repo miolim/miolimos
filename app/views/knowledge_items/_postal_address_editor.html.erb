@@ -73,9 +73,9 @@
               </div>
               <%# #1073: Gueltigkeitszeitraum — leer = unbefristet. %>
               <div class="flex items-center gap-1 text-xs text-slate-500">
-                <span class="shrink-0"><%= t("knowledge.editors.address.valid_from") %></span>
+                <span data-i18n-key="knowledge.editors.address.valid_from" class="shrink-0"><%= t("knowledge.editors.address.valid_from") %></span>
                 <input type="date" name="addresses[][valid_from]" class="border border-slate-200 rounded px-1 py-0.5 text-xs">
-                <span class="shrink-0"><%= t("knowledge.editors.address.valid_until") %></span>
+                <span data-i18n-key="knowledge.editors.address.valid_until" class="shrink-0"><%= t("knowledge.editors.address.valid_until") %></span>
                 <input type="date" name="addresses[][valid_until]" class="border border-slate-200 rounded px-1 py-0.5 text-xs">
               </div>
             </div>
@@ -104,9 +104,9 @@
                 </div>
                 <%# #1073: Gueltigkeitszeitraum — leer = unbefristet. %>
                 <div class="flex items-center gap-1 text-xs text-slate-500">
-                  <span class="shrink-0"><%= t("knowledge.editors.address.valid_from") %></span>
+                  <span data-i18n-key="knowledge.editors.address.valid_from" class="shrink-0"><%= t("knowledge.editors.address.valid_from") %></span>
                   <input type="date" name="addresses[][valid_from]" value="<%= a.valid_from %>" class="border border-slate-200 rounded px-1 py-0.5 text-xs">
-                  <span class="shrink-0"><%= t("knowledge.editors.address.valid_until") %></span>
+                  <span data-i18n-key="knowledge.editors.address.valid_until" class="shrink-0"><%= t("knowledge.editors.address.valid_until") %></span>
                   <input type="date" name="addresses[][valid_until]" value="<%= a.valid_until %>" class="border border-slate-200 rounded px-1 py-0.5 text-xs">
                 </div>
               </div>

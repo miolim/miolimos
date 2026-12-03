@@ -58,7 +58,7 @@
     Die eigene 2FA richtet man unter Einstellungen → Sicherheit ein. %>
 <% if user.persisted? && user.otp_enabled? %>
   <div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-600">
-    <span><%= t("settings.two_factor.user_enabled_badge") %></span>
+    <span data-i18n-key="settings.two_factor.user_enabled_badge"><%= t("settings.two_factor.user_enabled_badge") %></span>
     <% if current_actor&.admin? %>
       <%= ui_button_to :zweitfaktor_zuruecksetzen, reset_two_factor_settings_user_path(user),
             method: :post,

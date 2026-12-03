@@ -152,6 +152,15 @@ function textOhneFelder(el) {
 
 // „Eingangsrechnung zuordnen …", „Betrag:" — die Beschriftung ohne Auslassung
 // und Doppelpunkt, so wie sie in der Übersetzung steht.
+//
+// immoOS #2389 (Hans: „… haben nicht alle Felder Marker"): Auch eine
+// angehängte Einheit fällt weg — „Kaltmiete €", „Fläche m²", „Anteil %",
+// „Betrag (€)". Die Übersetzung heißt „Kaltmiete"; mit Einheit fand der
+// Server nichts, und das Feld blieb ohne Marker.
 export function ohneZusatz(text) {
-  return String(text || "").replace(/\s*(…|\.\.\.|:)\s*$/, "").trim()
+  return String(text || "")
+    .replace(/\s*(…|\.\.\.|:)\s*$/, "")
+    .replace(/\s*(\((€|%|m²|m³|kWh)\)|€|%|m²|m³|kWh)\s*$/, "")
+    .trim()
 }
+

@@ -17,8 +17,8 @@
                  <%= "checked" if Setting.sync_exclude_internal_team? %>
                  onchange="this.form.requestSubmit()">
           <span>
-            <span class="font-medium"><%= t("settings.accounts.exclude_internal") %></span>
-            <span class="block text-xs text-slate-500"><%= t("settings.accounts.exclude_internal_help") %></span>
+            <span data-i18n-key="settings.accounts.exclude_internal" class="font-medium"><%= t("settings.accounts.exclude_internal") %></span>
+            <span data-i18n-key="settings.accounts.exclude_internal_help" class="block text-xs text-slate-500"><%= t("settings.accounts.exclude_internal_help") %></span>
           </span>
         </label>
       <% end %>
@@ -35,11 +35,11 @@
       <table class="w-full text-[13px]">
         <thead class="text-[11px] uppercase tracking-wider text-slate-500">
           <tr class="border-b border-slate-200">
-            <th class="text-left px-4 py-1.5"><%= t("settings.accounts.col_email") %></th>
-            <th class="text-left px-4 py-1.5"><%= t("settings.accounts.col_owner") %></th>
-            <th class="text-left px-4 py-1.5"><%= t("settings.accounts.col_active") %></th>
-            <th class="text-left px-4 py-1.5"><%= t("settings.accounts.col_expires") %></th>
-            <th class="text-left px-4 py-1.5"><%= t("settings.accounts.col_gcal") %></th>
+            <th data-i18n-key="settings.accounts.col_email" class="text-left px-4 py-1.5"><%= t("settings.accounts.col_email") %></th>
+            <th data-i18n-key="settings.accounts.col_owner" class="text-left px-4 py-1.5"><%= t("settings.accounts.col_owner") %></th>
+            <th data-i18n-key="settings.accounts.col_active" class="text-left px-4 py-1.5"><%= t("settings.accounts.col_active") %></th>
+            <th data-i18n-key="settings.accounts.col_expires" class="text-left px-4 py-1.5"><%= t("settings.accounts.col_expires") %></th>
+            <th data-i18n-key="settings.accounts.col_gcal" class="text-left px-4 py-1.5"><%= t("settings.accounts.col_gcal") %></th>
             <th class="text-right px-4 py-1.5"></th>
           </tr>
         </thead>

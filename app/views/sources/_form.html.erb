@@ -32,7 +32,7 @@
   <%# Creators (Person/Org-KI-uuid + Rolle) — bewusst vor dem Titel,
       damit man die Quelle erst „verortet". %>
   <fieldset class="border border-slate-200 rounded p-3">
-    <legend class="text-xs uppercase tracking-wider text-slate-500 px-1"><%= t("sources.form.creators_legend") %></legend>
+    <legend data-i18n-key="sources.form.creators_legend" class="text-xs uppercase tracking-wider text-slate-500 px-1"><%= t("sources.form.creators_legend") %></legend>
     <div data-controller="rows-editor">
       <% existing_creators = source.persisted? ? source.source_creators.includes(:knowledge_item).to_a : [] %>
       <template data-rows-editor-target="template">
@@ -88,7 +88,7 @@
   <%# Identifiers direkt hinter dem Titel — sind oft das, was man
       noch zur Hand hat (DOI, ISBN, ECLI etc.). %>
   <fieldset class="border border-slate-200 rounded p-3">
-    <legend class="text-xs uppercase tracking-wider text-slate-500 px-1"><%= t("sources.fields.identifier") %></legend>
+    <legend data-i18n-key="sources.fields.identifier" class="text-xs uppercase tracking-wider text-slate-500 px-1"><%= t("sources.fields.identifier") %></legend>
     <div data-controller="rows-editor">
       <template data-rows-editor-target="template">
         <div data-row class="grid grid-cols-[8rem_1fr_auto] gap-2 items-center mb-1">

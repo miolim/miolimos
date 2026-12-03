@@ -152,6 +152,12 @@ de:
       quickadd_placeholder: "Aufgabe oder Vorlage …"
 
   topics:
+    # #2692: Feldnamen für den Beschriftungs-Modus (vorher fester Text)
+    tab_filter: "%{title} filtern …"
+    tab_quickadd:
+      add:    "Hinzufügen …"
+      person: "Neue Person …"
+      note:   "Neues Wissen …"
     portal_email_placeholder: "kunde@firma.de"
     export_zip: "Export (ZIP)"
     tree_name_placeholder: "Name des Baums … (Enter)"
@@ -293,6 +299,26 @@ de:
     source_placeholder: "Quelle aufnehmen …"
 
   tasks:
+    # #2692: Feldnamen der Verknüpfungs-Felder und der Schnellanlage, damit der
+    # Beschriftungs-Modus sie per data-i18n-key nennen kann (vorher fester Text).
+    quickadd:
+      inbox: "Aufgabe hinzufügen …"
+      today: "Aufgabe für heute …"
+      soon:  "Aufgabe für demnächst …"
+      later: "Aufgabe für später …"
+    verknuepfen:
+      person_org:        "Person/Org"
+      subtask:           "Unteraufgabe"
+      topic:             "Thema"
+      knowledge:         "Wissen"
+      knowledge_placeholder: "Wissen/Notizen"
+      source:            "Quelle"
+      blocking:          "Blockierende Aufgabe"
+      create_person:     "Person anlegen"
+      create_task:       "Aufgabe anlegen"
+      create_topic:      "Thema anlegen"
+      create_note:       "Notiz anlegen"
+      create_source:     "anlegen"
     trash:
       title: "Papierkorb"
       back_to_tasks: "Zurück zu Aufgaben"

@@ -33,7 +33,7 @@
               class: "text-xs px-3 py-1.5 rounded border border-slate-200 hover:bg-slate-50 cursor-pointer" %>
         <%= ui_button :tag_symbole_speichern, type: :submit,
               class: "text-sm px-3 py-1.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer" %>
-        <span class="text-xs text-slate-500 ml-2">
+        <span data-i18n-key="settings.tag_icons.empty_hint" class="text-xs text-slate-500 ml-2">
           <%= t("settings.tag_icons.empty_hint") %>
         </span>
       </div>
@@ -41,7 +41,7 @@
 
     <% if @mapping.any? %>
       <section class="border-t border-slate-100 pt-3 mt-3">
-        <h2 class="text-sm font-medium text-slate-700 mb-2"><%= t("settings.tag_icons.preview") %></h2>
+        <h2 data-i18n-key="settings.tag_icons.preview" class="text-sm font-medium text-slate-700 mb-2"><%= t("settings.tag_icons.preview") %></h2>
         <div class="flex flex-wrap gap-2">
           <% @mapping.each do |tag, icon_name| %>
             <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-xs">

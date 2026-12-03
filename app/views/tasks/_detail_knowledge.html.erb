@@ -10,6 +10,7 @@
       suggest_url:    suggest_knowledge_items_path(item_type: "note,abstract,transcript,direct_quote,indirect_quote,doc,comment"),
       add_url:        task_mentions_path(task, kind: :knowledge),
       param_name:     "mentioned_uuid",
-      label:          "Wissen",
-      placeholder:    "Wissen/Notizen",
-      create_label:   "Notiz anlegen" %>
+      label:          t("tasks.verknuepfen.knowledge"),
+      i18n_key:       "tasks.verknuepfen.knowledge",
+      placeholder:    t("tasks.verknuepfen.knowledge_placeholder"),
+      create_label:   t("tasks.verknuepfen.create_note") %>

@@ -144,6 +144,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Numbered lists keep the number written in the text: a list continued after
+  a paragraph starts at its own number ("3.") instead of 1; non-consecutive
+  numbers ("4." and "7.") are shown as written; "1. 1. 1." still counts up.
+  The same holds for a)/(1) outlines, and an indented continuation line under
+  a) no longer ends the outline, so b) stays b) (#2744).
+
 - Markdown tables written directly below a line of text (no blank line, as
   GitHub allows) now render as tables instead of running into the paragraph
   above — in knowledge items, replies and task comments. Paragraph anchors

@@ -26,12 +26,15 @@ module MarkdownHelper
     wl_re = Regexp.union(KnowledgeMarkdown::Wikilinks::ANCHOR_ONLY_RE,
                          KnowledgeMarkdown::Wikilinks::WIKILINK_RE)
     # #2742: Tabelle direkt unter Text braucht die Leerzeile davor.
-    md = KnowledgeMarkdown::TabellenVorlauf.leerzeile_davor(text.to_s).gsub(wl_re) do
+    # #2744: Nummer aus dem Rohtext (Marke hier, Attribut nach dem Rendern).
+    md = KnowledgeMarkdown::ListenNummern.markieren(
+      KnowledgeMarkdown::TabellenVorlauf.leerzeile_davor(text.to_s)).gsub(wl_re) do
       i = placeholders.size
       placeholders << Regexp.last_match[0]
       "MIOLIMWIKILINK#{i}END"
     end
     html = @inline_md_renderer.render(md)
+    html = KnowledgeMarkdown::ListenNummern.anwenden(html)
     placeholders.each_with_index do |original, i|
       html = html.sub("MIOLIMWIKILINK#{i}END",
                       KnowledgeMarkdown::Wikilinks.resolve(original))
@@ -60,7 +63,7 @@ module MarkdownHelper
     # optionalem Anker-id) ueberleben.
     clean = sanitize html,
              tags: %w[p br strong em del code pre ul ol li a span mark blockquote h1 h2 h3 h4 h5 h6 table thead tbody tr th td],
-             attributes: %w[href target rel class id data-source-url data-turbo-frame data-action data-target-uuid data-target-title data-target-anchor data-actor-id title]
+             attributes: %w[href target rel class id data-source-url data-turbo-frame data-action data-target-uuid data-target-title data-target-anchor data-actor-id title start value]
     # #1835: Auch im Kommentar-Markdown: ein Link auf die eigene Anwendung
     # öffnet als Card bzw. im neuen Tab, statt im Frame zu landen.
     clean = KnowledgeMarkdown::InternalLinks.annotate(clean)

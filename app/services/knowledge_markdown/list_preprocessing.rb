@@ -72,6 +72,7 @@ class KnowledgeMarkdown
       in_fence = false      # innerhalb ```/~~~ Code-Fence
       dec_n = 0
       alpha_n = 0
+      einzug = "   "         # #2744: Einzug für Folgezeilen des letzten Punkts
       md.each_line do |raw|
         line = raw.chomp
         was_enum = in_dec || in_alpha_top
@@ -83,19 +84,30 @@ class KnowledgeMarkdown
         elsif in_fence
           out << line
         elsif (m = line.match(/\A\((\d{1,3})\)\s+(.+)\z/))
-          in_dec = true; in_alpha_top = false; dec_n += 1; alpha_n = 0
+          # #2744: die Nummer aus dem Rohtext, nicht mitgezählt — ListenNummern
+          # setzt daraus start/value (Redcarpet würde sonst bei 1 beginnen).
+          in_dec = true; in_alpha_top = false; dec_n = m[1].to_i; alpha_n = 0
+          einzug = "   "
           out << "#{dec_n}. #{LEGAL_TOKEN_LP}#{m[2]}"
-        elsif (m = line.match(/\A([a-z]{1,2})\)\s+(.+)\z/i))
+        # #2744: unter einem (n)-Punkt darf a) auch eingerückt stehen — sonst
+        # zöge die Folgezeilen-Regel unten es als Text in den Punkt.
+        elsif (m = line.match(/\A([a-z]{1,2})\)\s+(.+)\z/i) ||
+                   (in_dec && line.match(/\A {1,4}([a-z]{1,2})\)\s+(.+)\z/i)))
+          alpha_n = buchstaben_nummer(m[1])
           if in_dec
-            alpha_n += 1
+            einzug = "      "
             out << "   #{alpha_n}. #{LEGAL_TOKEN_LA}#{m[2]}"   # 3 Spaces → unter (n)
           else
-            in_alpha_top = true; alpha_n += 1
+            in_alpha_top = true; einzug = "   "
             out << "#{alpha_n}. #{LEGAL_TOKEN_LA}#{m[2]}"      # top-level a)-Liste
           end
         elsif in_dec && line.match?(/\A\s*[-*+]\s+/)
           alpha_n = 0
           out << "   #{line.lstrip}"                            # Bullet 3 Spaces
+        elsif was_enum && line.match?(/\A {2,}\S/)
+          # #2744 (B): eingerückte Folgezeile gehört zum Punkt darüber — vorher
+          # beendete sie die Liste, und b) begann als neue Liste bei „a)“.
+          out << "#{einzug}#{line.lstrip}"
         elsif line.strip.empty?
           out << line unless was_enum
         elsif line.match?(/\A\s*(\#|---|\*\*\*|___)/)
@@ -109,6 +121,11 @@ class KnowledgeMarkdown
         end
       end
       out.join("\n")
+    end
+
+    # a → 1, b → 2, …, z → 26, aa → 27 (#2744: Startwert aus dem Rohtext).
+    def buchstaben_nummer(zeichen)
+      zeichen.downcase.each_char.reduce(0) { |n, c| n * 26 + (c.ord - 96) }
     end
 
     def apply_legal_list_classes(html)

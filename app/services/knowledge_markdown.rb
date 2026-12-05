@@ -131,6 +131,7 @@ class KnowledgeMarkdown
     md = ensure_blank_line_before_lists(md)
     md = ensure_blank_line_before_hr(md)
     md = TabellenVorlauf.leerzeile_davor(md)   # #2742
+    md = ListenNummern.markieren(md)          # #2744
     md = md.gsub(ANCHOR_RE) { %( <span data-anchor="#{Regexp.last_match(1)}"></span>) }
 
     # #179: Wikilinks VOR Redcarpet zu Platzhaltern stempeln. Redcarpets
@@ -142,6 +143,7 @@ class KnowledgeMarkdown
 
     html = redcarpet.render(md)
     html = apply_legal_list_classes(html)   # #561
+    html = ListenNummern.anwenden(html)     # #2744: Nummer aus dem Rohtext
     backlink_data = @item ? backlink_data_for(@item) : {}
     html = inject_block_ids(html, backlink_data)
     html = apply_highlights(html, backlink_data)

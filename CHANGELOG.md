@@ -144,6 +144,11 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Markdown tables written directly below a line of text (no blank line, as
+  GitHub allows) now render as tables instead of running into the paragraph
+  above — in knowledge items, replies and task comments. Paragraph anchors
+  count the table as its own block, so they stay aligned (#2742).
+
 - NDA signature line names the place without the postal code ("Bargenstedt,
   den 3. Dezember 2026"); for a foreign address it no longer shows the
   country (#2702, ported from immoOS).

@@ -130,6 +130,7 @@ class KnowledgeMarkdown
     md = normalize_list_indent(md)
     md = ensure_blank_line_before_lists(md)
     md = ensure_blank_line_before_hr(md)
+    md = TabellenVorlauf.leerzeile_davor(md)   # #2742
     md = md.gsub(ANCHOR_RE) { %( <span data-anchor="#{Regexp.last_match(1)}"></span>) }
 
     # #179: Wikilinks VOR Redcarpet zu Platzhaltern stempeln. Redcarpets

@@ -90,7 +90,8 @@ class KnowledgeBlockAnchor
     current = nil
     in_code_block = false
     in_frontmatter = false
-    body.lines.each_with_index do |line, i|
+    zeilen = body.lines
+    zeilen.each_with_index do |line, i|
       stripped = line.strip
 
       # #500 (Hans, 2026-06-04): Leading-Frontmatter (`---`…`---` ganz oben)
@@ -144,6 +145,12 @@ class KnowledgeBlockAnchor
         current = nil
       elsif line =~ LIST_MARKER
         blocks << current if current
+        current = [i]
+      elsif current && !zeilen[i - 1].include?("|") &&
+            KnowledgeMarkdown::TabellenVorlauf.beginnt_tabelle?(zeilen, i)
+        # #2742: Eine Tabelle direkt unter Text ist ein eigener Block — der
+        # Render fügt die Leerzeile davor ein (KnowledgeMarkdown::TabellenVorlauf).
+        blocks << current
         current = [i]
       else
         current ||= []

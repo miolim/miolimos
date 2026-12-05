@@ -25,7 +25,8 @@ module MarkdownHelper
     # ueber Wikilinks.resolve aufgeloest wird (sonst roher Text).
     wl_re = Regexp.union(KnowledgeMarkdown::Wikilinks::ANCHOR_ONLY_RE,
                          KnowledgeMarkdown::Wikilinks::WIKILINK_RE)
-    md = text.to_s.gsub(wl_re) do
+    # #2742: Tabelle direkt unter Text braucht die Leerzeile davor.
+    md = KnowledgeMarkdown::TabellenVorlauf.leerzeile_davor(text.to_s).gsub(wl_re) do
       i = placeholders.size
       placeholders << Regexp.last_match[0]
       "MIOLIMWIKILINK#{i}END"

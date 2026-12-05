@@ -65,7 +65,13 @@ class KnowledgeMarkdown
     # a) auch top-level (§ 3); Bullets unter (n) ebenfalls 3 Spaces. Leerzeilen
     # INNERHALB einer Aufzählung werden übersprungen (tight list), sonst
     # Originalzeilen unverändert. Code-Fences bleiben unangetastet.
-    def convert_legal_enumerations(md)
+    #
+    # #2746: Mit Block bekommt der Aufrufer den Index jeder Rohzeile, an der
+    # die Umwandlung einen neuen Absatz beginnt (Punkt-Zeile, oder Text nach
+    # dem Listenende, vor den hier eine Leerzeile kommt). Die Anker-Zählung
+    # (KnowledgeBlockAnchor) nutzt genau diese Regel, statt sie nachzubauen.
+    def convert_legal_enumerations(md, &neuer_block)
+      neuer_block ||= ->(_i) {}
       out = []
       in_dec = false        # innerhalb einer (n)-Liste
       in_alpha_top = false  # innerhalb einer top-level a)-Liste (#561: § 3)
@@ -73,7 +79,7 @@ class KnowledgeMarkdown
       dec_n = 0
       alpha_n = 0
       einzug = "   "         # #2744: Einzug für Folgezeilen des letzten Punkts
-      md.each_line do |raw|
+      md.each_line.with_index do |raw, idx|
         line = raw.chomp
         was_enum = in_dec || in_alpha_top
         if line.match?(/\A\s*(```|~~~)/)
@@ -88,12 +94,14 @@ class KnowledgeMarkdown
           # setzt daraus start/value (Redcarpet würde sonst bei 1 beginnen).
           in_dec = true; in_alpha_top = false; dec_n = m[1].to_i; alpha_n = 0
           einzug = "   "
+          neuer_block.call(idx)
           out << "#{dec_n}. #{LEGAL_TOKEN_LP}#{m[2]}"
         # #2744: unter einem (n)-Punkt darf a) auch eingerückt stehen — sonst
         # zöge die Folgezeilen-Regel unten es als Text in den Punkt.
         elsif (m = line.match(/\A([a-z]{1,2})\)\s+(.+)\z/i) ||
                    (in_dec && line.match(/\A {1,4}([a-z]{1,2})\)\s+(.+)\z/i)))
           alpha_n = buchstaben_nummer(m[1])
+          neuer_block.call(idx)
           if in_dec
             einzug = "      "
             out << "   #{alpha_n}. #{LEGAL_TOKEN_LA}#{m[2]}"   # 3 Spaces → unter (n)
@@ -103,6 +111,7 @@ class KnowledgeMarkdown
           end
         elsif in_dec && line.match?(/\A\s*[-*+]\s+/)
           alpha_n = 0
+          neuer_block.call(idx)
           out << "   #{line.lstrip}"                            # Bullet 3 Spaces
         elsif was_enum && line.match?(/\A {2,}\S/)
           # #2744 (B): eingerückte Folgezeile gehört zum Punkt darüber — vorher
@@ -116,11 +125,20 @@ class KnowledgeMarkdown
           out << line
         else
           in_dec = in_alpha_top = false; dec_n = alpha_n = 0
+          neuer_block.call(idx) if was_enum
           out << "" if was_enum && out.last && !out.last.empty?  # Liste trennen
           out << line
         end
       end
       out.join("\n")
+    end
+
+    # #2746: Rohzeilen-Indizes, an denen die juristische Gliederung einen
+    # neuen Absatz beginnt (siehe convert_legal_enumerations).
+    def self.legal_blockanfaenge(md)
+      anfaenge = Set.new
+      KnowledgeMarkdown.allocate.send(:convert_legal_enumerations, md.to_s) { |i| anfaenge << i }
+      anfaenge
     end
 
     # a → 1, b → 2, …, z → 26, aa → 27 (#2744: Startwert aus dem Rohtext).

@@ -144,6 +144,9 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Paragraph anchors (highlights, anchor links) no longer shift after an
+  a)/(1) outline that follows a text line without a blank line: anchor
+  counting now uses the same rule as the renderer (#2746).
 - Numbered lists keep the number written in the text: a list continued after
   a paragraph starts at its own number ("3.") instead of 1; non-consecutive
   numbers ("4." and "7.") are shown as written; "1. 1. 1." still counts up.

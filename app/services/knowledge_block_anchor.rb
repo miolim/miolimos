@@ -91,6 +91,9 @@ class KnowledgeBlockAnchor
     in_code_block = false
     in_frontmatter = false
     zeilen = body.lines
+    # #2746: Wo die juristische Gliederung (a), (1) …) einen Absatz beginnt,
+    # beginnt auch hier einer — dieselbe Regel wie im Render.
+    legal = KnowledgeMarkdown::ListPreprocessing.legal_blockanfaenge(body)
     zeilen.each_with_index do |line, i|
       stripped = line.strip
 
@@ -143,7 +146,7 @@ class KnowledgeBlockAnchor
       if stripped.empty? || stripped == ">"
         blocks << current if current
         current = nil
-      elsif line =~ LIST_MARKER
+      elsif line =~ LIST_MARKER || legal.include?(i)
         blocks << current if current
         current = [i]
       elsif current && !zeilen[i - 1].include?("|") &&

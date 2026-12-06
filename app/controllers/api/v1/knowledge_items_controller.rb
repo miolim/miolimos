@@ -88,6 +88,7 @@ module Api
       end
 
       def create
+        return create_bild if params.key?(:file)
         # #2588: render_mode VOR dem Anlegen prüfen — ein Tippfehler soll kein
         # halbes KI hinterlassen.
         modus = gewuenschter_render_mode
@@ -110,6 +111,35 @@ module Api
       rescue ArgumentError => e
         render json: { error: e.message, code: "invalid" }, status: :unprocessable_entity
       end
+
+      # #2765 (cca_builder): Bild-KI per multipart anlegen — derselbe Weg wie
+      # das Einfügen im Editor (paste_image) und ImageToKi: FileProxy.
+      # create_with_file mit item_type image, einbettbar per ![[Titel]].
+      # Felder: file (image/*), title, optional topics[], item_type (nur
+      # "image"). Anders als im Editor wird ein vergebener Titel NICHT still
+      # durchnummeriert: Der Agent bettet per Titel ein, ein „(2)" wäre ein
+      # stiller Bruch → 409, er wählt selbst.
+      def create_bild
+        file = params[:file]
+        unless file.respond_to?(:content_type) && file.content_type.to_s.start_with?("image/")
+          return render(json: { error: "file must be an image upload (multipart, Content-Type image/*)",
+                                code: "unsupported_media_type" }, status: :unsupported_media_type)
+        end
+        if params[:item_type].present? && params[:item_type].to_s != "image"
+          return render(json: { error: "with a file upload item_type must be image (or omitted)", code: "invalid" },
+                        status: :unprocessable_entity)
+        end
+        title = params[:title].to_s.strip
+        return render(json: { error: "title required", code: "invalid" }, status: :unprocessable_entity) if title.empty?
+        if KnowledgeItem.where(deleted_at: nil).by_title_ci(title).exists?
+          return render(json: { error: "an item titled \"#{title}\" already exists — choose another title",
+                                code: "title_taken" }, status: :conflict)
+        end
+        item = FileProxy.create_with_file(actor: current_actor, title: title, uploaded_io: file,
+                                          item_type: :image, topics: Array(params[:topics]).reject(&:blank?))
+        render_one(item.reload, serializer: ITEM_SERIALIZER, status: :created)
+      end
+      private :create_bild
 
       # #2755 (cca_builder): Person/Organisation finden, ins eigene Thema
       # holen oder anlegen — gegen Dubletten. Regel in PersonOrgFinden.

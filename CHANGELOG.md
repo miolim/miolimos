@@ -17,6 +17,10 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- API: `POST /api/v1/knowledge_items` with a multipart `file` (image/*),
+  `title` and optional `topics[]` creates an image item, embeddable with
+  `![[Title]]` like a pasted image. A taken title answers 409 `title_taken`
+  instead of being numbered silently (#2765).
 - Inbox: Word, Excel and PowerPoint files (`.docx`, `.xlsx`, `.xls`,
   `.pptx`) are converted to Markdown with Microsoft's MarkItDown and stored
   as a note (new processor "Office-Datei als Wissens-KI anlegen", suggested

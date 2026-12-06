@@ -272,7 +272,7 @@
           sich um Ablage, der Processor entscheidet anhand der Endung. %>
       <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
         <span class="text-slate-500 [&_svg]:w-4 [&_svg]:h-4"><%= icon "paperclip" %></span>
-        <%= f.file_field :file, accept: "application/pdf,image/*,.md,.markdown,text/markdown",
+        <%= f.file_field :file, accept: InboxItem::UPLOAD_ACCEPT,
               class: "text-xs flex-1 min-w-0" %>
       </label>
       <div class="flex justify-end">

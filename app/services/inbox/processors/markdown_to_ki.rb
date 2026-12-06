@@ -30,6 +30,8 @@ module Inbox
         # #609 v2: Bild-Uploads gehören zu ImageToKi — der Markdown-Pfad
         # würde das Binärfile als Text lesen (invalid byte sequence).
         return false if item.source_kind == "upload" && ImageToKi.image?(item)
+        # #2759: Office-Dateien sind ebenfalls binär → OfficeToKi.
+        return false if item.source_kind == "upload" && OfficeToKi.office?(item)
         item.source_kind.in?(%w[markdown text upload]) ||
           (item.source_kind == "web_url" && item.raw_content.present?)
       end

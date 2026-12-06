@@ -101,7 +101,7 @@
                     class: "w-full rounded border border-slate-200 px-2 py-1 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-400 [field-sizing:content] resize-y" %>
               <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
                 <span class="text-slate-500 [&_svg]:w-4 [&_svg]:h-4"><%= icon "paperclip" %></span>
-                <%= f.file_field :file, accept: "application/pdf,image/*,.md,.markdown,text/markdown",
+                <%= f.file_field :file, accept: InboxItem::UPLOAD_ACCEPT,
                       class: "text-xs flex-1 min-w-0" %>
               </label>
               <%= select_tag "topic_ids[]",

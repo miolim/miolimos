@@ -17,6 +17,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Inbox: Word, Excel and PowerPoint files (`.docx`, `.xlsx`, `.xls`,
+  `.pptx`) are converted to Markdown with Microsoft's MarkItDown and stored
+  as a note (new processor "Office-Datei als Wissens-KI anlegen", suggested
+  automatically). MarkItDown is an optional external tool: install it into
+  `~/.local/share/markitdown` or set `MARKITDOWN_BIN`; without it the item
+  fails with a clear message. PDFs keep their current path (#2759).
 - API: person and organization knowledge items take `parent_org`,
   `affiliations` and `relationships` on create and update, and return them
   (plus `members` for organizations) on show (#2755).

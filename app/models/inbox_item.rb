@@ -3,6 +3,10 @@
 # ist, wählt einen Processor (oder bestätigt den Auto-Vorschlag) und
 # löst die Verarbeitung aus.
 class InboxItem < ApplicationRecord
+  # Dateiauswahl aller Eingangs-Uploads (Eingang, Schnellanlage, Thema).
+  # #2759: Office-Dateien dazu — eine Liste statt drei Kopien im Markup.
+  UPLOAD_ACCEPT = (%w[application/pdf image/* .md .markdown text/markdown] + OfficeMarkdown::ENDUNGEN).join(",").freeze
+
   # #602 S1: sichtbar = eigene Inbox-Items + Items an sichtbaren Topics.
   include VisibleVia
   visible_via join: "InboxItemTopic", join_fk: :inbox_item_id
@@ -55,7 +59,10 @@ class InboxItem < ApplicationRecord
     when "upload"
       # #609 v2: Bilder → Bild-KI (vorher fraß der Markdown-Processor
       # das Binärfile und starb an invalid byte sequence).
-      Inbox::Processors::ImageToKi.image?(self) ? "image_to_ki" : nil
+      # #2759: Word/Excel/PowerPoint → Markdown-KI (MarkItDown).
+      if Inbox::Processors::ImageToKi.image?(self)       then "image_to_ki"
+      elsif Inbox::Processors::OfficeToKi.office?(self)  then "office_to_ki"
+      end
     end
   end
 

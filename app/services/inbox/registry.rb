@@ -6,6 +6,7 @@ module Inbox
       [
         Processors::MarkdownToKi,
         Processors::ImageToKi,      # #609 v2: Bild-Upload → Bild-KI
+        Processors::OfficeToKi,     # #2759: Word/Excel/PowerPoint → Markdown-KI
         Processors::PdfBibImport,
         Processors::YoutubeTranscribe,
         Processors::AudioTranscribe,  # #1492: MP3/M4A hinter einer Adresse (Podcast-Folge)

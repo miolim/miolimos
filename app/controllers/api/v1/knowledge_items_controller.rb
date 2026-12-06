@@ -31,7 +31,11 @@ module Api
           bank_accounts: k.bank_accounts.map { |b|
             { label: b.label.presence, iban: b.iban, bic: b.bic.presence,
               bank_name: b.bank_name.presence, holder: b.holder.presence } }
-        }
+        }.merge(
+          # #2773: Stammdaten (Vorname, Nachname, Geschlecht, Titel …) bei
+          # Personen/Organisationen — dieselbe Liste, die geschrieben wird.
+          %w[person organization].include?(k.item_type) ? KnowledgeItem::Stammdaten::NAMEN.to_h { |n| [n, k[n]] } : {}
+        )
       end
 
       # #2755 (cca_builder): Beziehungen einer Person/Organisation — nur in
@@ -94,6 +98,7 @@ module Api
         modus = gewuenschter_render_mode
         return render(json: { error: "render_mode must be one of: #{KnowledgeItem.render_modes.keys.join(', ')}",
                               code: "invalid" }, status: :unprocessable_entity) if modus == :ungueltig
+        stammdaten = KnowledgeItem::Stammdaten.aus_api(params)   # #2773: vor dem Anlegen prüfen
         item = FileProxy.create(
           actor:     current_actor,
           title:     params.require(:title),
@@ -105,8 +110,8 @@ module Api
         )
         item.update!(render_mode: modus) if modus
         # #2755: Beziehungen kann FileProxy.create nicht — gleich nachziehen.
-        beziehungen = beziehungs_args
-        FileProxy.update(actor: current_actor, knowledge_item: item, **beziehungen) if beziehungen.any?
+        nachtrag = beziehungs_args.merge(stammdaten.compact_blank)
+        FileProxy.update(actor: current_actor, knowledge_item: item, **nachtrag) if nachtrag.any?
         render_one(item.reload, serializer: DETAIL_SERIALIZER, status: :created)
       rescue ArgumentError => e
         render json: { error: e.message, code: "invalid" }, status: :unprocessable_entity
@@ -149,7 +154,8 @@ module Api
         thema = Topic.find_by(slug: params[:topic].to_s)
         ergebnis = PersonOrgFinden.new(
           actor: current_actor, title: params[:title], item_type: params[:item_type],
-          topic: thema, aliases: Array(params[:aliases]), content: params[:content]
+          topic: thema, aliases: Array(params[:aliases]), content: params[:content],
+          stammdaten: KnowledgeItem::Stammdaten.aus_api(params).compact_blank   # #2773: nur beim Anlegen
         ).call
         case ergebnis.status
         when :mehrdeutig
@@ -161,7 +167,7 @@ module Api
                          result: { gefunden: "found", uebernommen: "taken_over", angelegt: "created" }[ergebnis.status] },
                  status: status
         end
-      rescue PersonOrgFinden::Ungueltig => e
+      rescue PersonOrgFinden::Ungueltig, ArgumentError => e
         render json: { error: e.message, code: "invalid" }, status: :unprocessable_entity
       end
 
@@ -176,6 +182,7 @@ module Api
         # #2588: vor jeder Änderung prüfen, sonst bliebe ein halbes Update.
         modus = gewuenschter_render_mode
         raise ArgumentError, "render_mode must be one of: #{KnowledgeItem.render_modes.keys.join(', ')}" if modus == :ungueltig
+        stammdaten = KnowledgeItem::Stammdaten.aus_api(params)   # #2773: Katalogfehler vor jeder Änderung
 
         # #460: Supersession (Achse B) — superseded_by_uuid setzen/leeren.
         # Erst die Spalte, dann (über FileProxy.update unten) re-exportieren
@@ -199,7 +206,7 @@ module Api
         args[:tags]      = Array(params[:tags])     if params.key?(:tags)
         args[:contacts]  = Array(params[:contacts]) if params.key?(:contacts)
         args[:aliases]   = Array(params[:aliases])  if params.key?(:aliases)
-        args[:orcid]     = params[:orcid]           if params.key?(:orcid)   # #516
+        args.merge!(stammdaten)   # #2773: alle Stammdaten (vorher nur orcid, #516); "" räumt ab
         args.merge!(beziehungs_args)                                          # #2755
 
         # #708 (Hans): Personen-Kontaktdaten (Adresse/Telefon/IDs) pflegen.

@@ -17,6 +17,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- API: person and organization master data (`first_name`, `last_name`,
+  `gender`, `salutation`, `academic_title`, `birth_name`, `legal_form`,
+  `orcid`) can be written on create, update and `find_or_create` (only when
+  newly created) and is returned for persons and organizations. Only sent
+  fields change, `""` clears; an invalid catalog value (gender, legal form)
+  answers 422 with the allowed values instead of being dropped (#2773).
 - API: `POST /api/v1/knowledge_items` with a multipart `file` (image/*),
   `title` and optional `topics[]` creates an image item, embeddable with
   `![[Title]]` like a pasted image. A taken title answers 409 `title_taken`

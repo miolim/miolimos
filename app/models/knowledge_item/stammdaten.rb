@@ -19,10 +19,11 @@ class KnowledgeItem
   module Stammdaten
     # name:    Spalte und Frontmatter-Key
     # gueltig: optionaler Katalog-Prüfer — alles andere (auch "") räumt das Feld ab
+    # katalog: die erlaubten Werte (für Fehlermeldungen, #2773)
     # typ:     an welchem item_type das Feld beim ANLEGEN angenommen wird
     #          (nil = kein typgebundenes Anlege-Feld)
     # index:   liest der KnowledgeIndexer das Feld aus der Datei zurück?
-    Feld = Struct.new(:name, :gueltig, :typ, :index, keyword_init: true) do
+    Feld = Struct.new(:name, :gueltig, :typ, :index, :katalog, keyword_init: true) do
       def key = name.to_s
 
       # Der Wert, wie er in Frontmatter und Datenbank stehen darf: leer → nil,
@@ -43,9 +44,9 @@ class KnowledgeItem
       # auch an der Datei vorbei gesetzt; ein Rücklesen räumte sie dort ab.
       Feld.new(name: :orcid,          index: false),
       # #1057 (aus immoos #1031): Rechtsform — nur Katalogwerte.
-      Feld.new(name: :legal_form,     index: true, typ: "organization", gueltig: ->(w) { LegalForms.valid?(w) }),
+      Feld.new(name: :legal_form,     index: true, typ: "organization", gueltig: ->(w) { LegalForms.valid?(w) }, katalog: -> { LegalForms::OPTIONS }),
       # #1090: Geschlecht nur als Katalogwert; die Anrede ist bewusst Freitext.
-      Feld.new(name: :gender,         index: true, typ: "person", gueltig: ->(w) { Salutations.valid_gender?(w) }),
+      Feld.new(name: :gender,         index: true, typ: "person", gueltig: ->(w) { Salutations.valid_gender?(w) }, katalog: -> { Salutations::GENDERS }),
       Feld.new(name: :salutation,     index: true, typ: "person"),
       Feld.new(name: :academic_title, index: true, typ: "person"),
       # #1615: Geburtsname, Freitext.
@@ -83,6 +84,20 @@ class KnowledgeItem
     # KnowledgeIndexer: Datei → Datensatz, nur die rücklesbaren Felder.
     def indexieren!(item, fm)
       FELDER.select(&:index).each { |feld| item[feld.name] = feld.bereinigt(fm[feld.key]) }
+    end
+
+    # #2773 (cca_builder): API — nur die GESENDETEN Felder, "" räumt ab.
+    # Anders als `bereinigt` (still verwerfen) wird ein falscher Katalogwert
+    # hier abgewiesen: Ein Agent soll merken, dass „weiblich" nicht ankam.
+    def aus_api(params)
+      FELDER.each_with_object({}) do |feld, h|
+        next unless params.key?(feld.key)
+        wert = params[feld.key].to_s.strip
+        if wert.present? && feld.gueltig && !feld.gueltig.call(wert)
+          raise ArgumentError, "#{feld.key} must be one of: #{feld.katalog.call.join(', ')} (or \"\" to clear)"
+        end
+        h[feld.name] = wert
+      end
     end
 
     # Controller, Anlege-Pfad: die typgebundenen Felder aus den Params.

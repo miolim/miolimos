@@ -29,13 +29,14 @@ class PersonOrgFinden
 
   class Ungueltig < StandardError; end
 
-  def initialize(actor:, title:, item_type:, topic:, aliases: [], content: nil)
+  def initialize(actor:, title:, item_type:, topic:, aliases: [], content: nil, stammdaten: {})
     @actor     = actor
     @title     = title.to_s.strip
     @item_type = item_type.to_s
     @topic     = topic
     @aliases   = Array(aliases).map { |a| a.to_s.strip }.reject(&:empty?)
     @content   = content
+    @stammdaten = stammdaten.to_h   # #2773: nur beim Anlegen; Vorhandenes bleibt
   end
 
   def call
@@ -69,7 +70,8 @@ class PersonOrgFinden
   def anlegen
     item = FileProxy.create(actor: @actor, title: @title, item_type: @item_type,
                             content: @content.to_s, topics: [@topic.slug])
-    FileProxy.update(actor: @actor, knowledge_item: item, aliases: @aliases) if @aliases.any?
+    nachtrag = @stammdaten.merge(@aliases.any? ? { aliases: @aliases } : {})
+    FileProxy.update(actor: @actor, knowledge_item: item, **nachtrag) if nachtrag.any?
     Ergebnis.new(status: :angelegt, item: item)
   end
 

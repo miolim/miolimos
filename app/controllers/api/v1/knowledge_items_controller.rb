@@ -125,10 +125,6 @@ module Api
         when :mehrdeutig
           render json: { error: "#{ergebnis.anzahl} existing items match this title or alias; ask a human which one is meant",
                          code: "ambiguous" }, status: :conflict
-        when :nicht_uebernehmbar
-          render json: { error: "an item with this title exists outside your topics and cannot be taken over " \
-                                "(it belongs to another topic or holds contact data or relationships); ask a human",
-                         code: "exists_not_visible" }, status: :conflict
         else
           status = ergebnis.status == :angelegt ? :created : :ok
           render json: { data: DETAIL_SERIALIZER.call(ergebnis.item.reload),

@@ -21,9 +21,8 @@ release is cut, this section is renamed to the new version and a fresh
   `affiliations` and `relationships` on create and update, and return them
   (plus `members` for organizations) on show (#2755).
 - API: `POST /knowledge_items/find_or_create` finds a person or organization
-  by title or alias before creating one. Restricted agents may take over a
-  match outside their topics only if it has no topic, no contact data and no
-  person relationships; otherwise they get a conflict without content (#2755).
+  by title or alias across all topics before creating one and adds it to the
+  caller's topic; people and organizations are shared master data (#2755).
 - Label mode (Cmd/Ctrl+.) names every labelled field by its translation key:
   356 labels gained `data-i18n-key`, the quick-add fields of the task list,
   the link pickers of a task card and the topic tabs now read their

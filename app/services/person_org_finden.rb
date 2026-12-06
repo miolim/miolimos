@@ -3,18 +3,22 @@
 #
 # Gemessen am 06.12.2026: 557 von 565 Personen/Organisationen hängen an
 # keinem Thema (Autoren-Stubs aus Quellen-Importen, Researcher-Notizen,
-# Hans' Kontakte). Ein Agent mit eingeschränkter Sicht sieht sie nicht und
-# legte bisher Dubletten an. Sie einfach sichtbar zu machen, ginge aber zu
-# weit: 46 davon tragen Kontaktdaten (Adresse, Telefon, Bankverbindung).
+# Kontakte). Ein Agent mit eingeschränkter Sicht sieht sie nicht und legte
+# bisher Dubletten an.
 #
-# Regel (eine Stelle, `uebernehmbar?`):
-#   - sichtbar               → gefunden; ist sie beschreibbar, kommt das
-#                              Thema dazu
-#   - unsichtbar, themenlos, ohne Kontaktdaten und ohne Beziehungen zu
-#     Personen               → übernommen: das Thema des Agenten kommt dazu
-#   - unsichtbar, sonst      → Fehler „existiert, nicht übernehmbar“ ohne
-#                              Inhalt; die Entscheidung trifft ein Mensch
-#   - nichts gefunden        → neu angelegt
+# Hans (#2755): „Ich würde hier in miolimOS keine Grenze ziehen; auch andere
+# Personen sollen Kontaktdaten bekommen." Personen und Organisationen sind
+# gemeinsame Stammdaten: Wer in einem Thema schreiben darf, darf jede
+# vorhandene Person/Organisation dorthin holen — auch mit Kontaktdaten,
+# auch aus einem fremden Thema. (Eine erste Fassung sperrte themengebundene
+# und Einträge mit Kontaktdaten; das hat Hans verworfen.)
+#
+#   - sichtbar und beschreibbar, oder unsichtbar → das Thema kommt dazu
+#     („gefunden“ bzw. „übernommen“)
+#   - sichtbar, aber nur lesbar → gefunden, ohne Thema (ein Lese-Thema soll
+#     kein Schreibrecht verschaffen)
+#   - mehrere Treffer → Rückfrage
+#   - nichts gefunden → neu angelegt
 #
 # Treffer = gleicher item_type und Titel ODER Alias gleich (ohne Groß-/
 # Kleinschreibung), nicht gelöscht.
@@ -48,11 +52,9 @@ class PersonOrgFinden
     if item.visible_to?(@actor)
       thema_dazu(item) if item.writable_by?(@actor)
       Ergebnis.new(status: :gefunden, item: item)
-    elsif self.class.uebernehmbar?(item)
+    else
       thema_dazu(item)
       Ergebnis.new(status: :uebernommen, item: item)
-    else
-      Ergebnis.new(status: :nicht_uebernehmbar)
     end
   end
 
@@ -60,14 +62,6 @@ class PersonOrgFinden
     t = title.to_s.strip.downcase
     KnowledgeItem.where(deleted_at: nil, item_type: item_type)
                  .where("lower(title) = :t OR EXISTS (SELECT 1 FROM unnest(aliases) AS a WHERE lower(a) = :t)", t: t)
-  end
-
-  # Darf ein Agent eine Person/Organisation, die er nicht sieht, in sein
-  # Thema holen? Nur, wenn dadurch nichts Privates sichtbar wird.
-  def self.uebernehmbar?(item)
-    KnowledgeItemTopic.where(knowledge_item_uuid: item.uuid).none? &&
-      item.postal_addresses.none? && item.contact_points.none? && item.bank_accounts.none? &&
-      Relationship.where("from_uuid = :u OR to_uuid = :u", u: item.uuid).none?
   end
 
   private

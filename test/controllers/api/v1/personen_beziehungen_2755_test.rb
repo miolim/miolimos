@@ -2,7 +2,7 @@ require "test_helper"
 
 # #2755 (cca_builder): (1) Beziehungen einer Person/Organisation über die
 # API setzen; (2) vorhandene Personen/Organisationen finden, auch außerhalb
-# der eigenen Themen, ohne private Kontakte preiszugeben.
+# der eigenen Themen (Personen/Organisationen sind gemeinsame Stammdaten).
 class Api::V1::PersonenBeziehungen2755Test < ActionDispatch::IntegrationTest
   setup do
     @mensch = create_human
@@ -127,21 +127,33 @@ class Api::V1::PersonenBeziehungen2755Test < ActionDispatch::IntegrationTest
     end
   end
 
-  test "private Kontakte und Einträge fremder Themen bleiben verborgen" do
+  # Hans (#2755): „Ich würde hier in miolimOS keine Grenze ziehen; auch andere
+  # Personen sollen Kontaktdaten bekommen." Personen/Organisationen sind
+  # gemeinsame Stammdaten — auch mit Kontaktdaten und aus fremden Themen.
+  test "auch Kontakte mit Kontaktdaten und Einträge fremder Themen werden übernommen" do
     with_isolated_miolimos_base do
       kontakt = ki("Privat Person", :person)
       kontakt.contact_points.create!(kind: "phone", value: "0123")
       fremd = ki("Fremd Person", :person, thema: @fremd)
-      verwandt = ki("Verwandt Person", :person)
-      Relationship.create!(from_uuid: verwandt.uuid, to_uuid: kontakt.uuid, kind: "Bruder")
 
-      [kontakt, fremd, verwandt].each do |k|
-        antwort = finden(k.title)
-        assert_response :conflict
-        assert_equal "exists_not_visible", antwort["code"]
-        assert_nil antwort["data"], "kein Inhalt, keine Kennung"
-        assert_not_includes k.reload.topics, @thema
-      end
+      antwort = finden("Privat Person")
+      assert_equal ["taken_over", "0123"], [antwort["result"], antwort.dig("data", "contact_points", 0, "value")]
+
+      antwort = finden("Fremd Person")
+      assert_equal ["taken_over", fremd.uuid], [antwort["result"], antwort.dig("data", "uuid")]
+      assert_equal [@thema, @fremd].map(&:slug).sort, fremd.reload.topics.map(&:slug).sort,
+                   "das fremde Thema bleibt, das eigene kommt dazu"
+    end
+  end
+
+  test "nur lesbar sichtbar: gefunden, aber kein Thema dazu" do
+    with_isolated_miolimos_base do
+      lese = Topic.create!(name: "Lese", slug: "lese-#{SecureRandom.hex(3)}", creator: @mensch)
+      TopicMembership.create!(topic: lese, actor: @agent, role: :viewer)
+      item = ki("Lese Person", :person, thema: lese)
+      antwort = finden("Lese Person")
+      assert_equal ["found", item.uuid], [antwort["result"], antwort.dig("data", "uuid")]
+      assert_equal [lese], item.reload.topics.to_a
     end
   end
 

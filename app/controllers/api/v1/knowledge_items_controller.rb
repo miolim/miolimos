@@ -34,6 +34,27 @@ module Api
         }
       end
 
+      # #2755 (cca_builder): Beziehungen einer Person/Organisation — nur in
+      # show/create/update, nicht in der Liste (dort wären es N+1 Abfragen).
+      # Feldnamen wie beim Schreiben, damit der Agent lesen, ändern und
+      # zurückschreiben kann.
+      DETAIL_SERIALIZER = ->(k) do
+        daten = ITEM_SERIALIZER.call(k)
+        return daten unless k.item_type.in?(%w[person organization])
+        titel = ->(uuid) { KnowledgeItem.where(uuid: uuid).pick(:title) }
+        daten.merge(
+          parent_org: k.parent_org_uuid,
+          affiliations: k.affiliations_as_person.order(:position).map { |a|
+            { org: a.organization_uuid, org_title: titel.(a.organization_uuid), role: a.role.presence,
+              from: a.start_at, to: a.end_at, primary: a.primary } },
+          members: k.affiliations_as_organization.order(:position).map { |a|
+            { person: a.person_uuid, person_title: titel.(a.person_uuid), role: a.role.presence,
+              from: a.start_at, to: a.end_at, primary: a.primary } },
+          relationships: k.outgoing_relationships.map { |r|
+            { to: r.to_uuid, to_title: titel.(r.to_uuid), kind: r.kind, from: r.start_at, until: r.end_at } }
+        )
+      end
+
       # #325 (Hans, 2026-05-24): `q` (case-insensitive Title-Substring)
       # + `title` (exakter Match) ergaenzt, damit der Builder-Agent
       # einem Wikilink `[[Title]]` folgen kann ohne Pagination-Bingo.
@@ -59,7 +80,7 @@ module Api
       # ist.
       def show
         item = visible(KnowledgeItem).find(params[:uuid])
-        payload = ITEM_SERIALIZER.call(item)
+        payload = DETAIL_SERIALIZER.call(item)
         if params[:include].to_s.include?("body")
           payload[:body] = item.body
         end
@@ -82,7 +103,40 @@ module Api
           tags:      Array(params[:tags])
         )
         item.update!(render_mode: modus) if modus
-        render_one(item, serializer: ITEM_SERIALIZER, status: :created)
+        # #2755: Beziehungen kann FileProxy.create nicht — gleich nachziehen.
+        beziehungen = beziehungs_args
+        FileProxy.update(actor: current_actor, knowledge_item: item, **beziehungen) if beziehungen.any?
+        render_one(item.reload, serializer: DETAIL_SERIALIZER, status: :created)
+      rescue ArgumentError => e
+        render json: { error: e.message, code: "invalid" }, status: :unprocessable_entity
+      end
+
+      # #2755 (cca_builder): Person/Organisation finden, ins eigene Thema
+      # holen oder anlegen — gegen Dubletten. Regel in PersonOrgFinden.
+      # Body flach: title, item_type (person|organization), topic (Slug),
+      # optional aliases, content (nur beim Anlegen).
+      def find_or_create
+        thema = Topic.find_by(slug: params[:topic].to_s)
+        ergebnis = PersonOrgFinden.new(
+          actor: current_actor, title: params[:title], item_type: params[:item_type],
+          topic: thema, aliases: Array(params[:aliases]), content: params[:content]
+        ).call
+        case ergebnis.status
+        when :mehrdeutig
+          render json: { error: "#{ergebnis.anzahl} existing items match this title or alias; ask a human which one is meant",
+                         code: "ambiguous" }, status: :conflict
+        when :nicht_uebernehmbar
+          render json: { error: "an item with this title exists outside your topics and cannot be taken over " \
+                                "(it belongs to another topic or holds contact data or relationships); ask a human",
+                         code: "exists_not_visible" }, status: :conflict
+        else
+          status = ergebnis.status == :angelegt ? :created : :ok
+          render json: { data: DETAIL_SERIALIZER.call(ergebnis.item.reload),
+                         result: { gefunden: "found", uebernommen: "taken_over", angelegt: "created" }[ergebnis.status] },
+                 status: status
+        end
+      rescue PersonOrgFinden::Ungueltig => e
+        render json: { error: e.message, code: "invalid" }, status: :unprocessable_entity
       end
 
       # #460 (Hans, 2026-06-04): KI-Update via API. Bislang konnte ein
@@ -120,6 +174,7 @@ module Api
         args[:contacts]  = Array(params[:contacts]) if params.key?(:contacts)
         args[:aliases]   = Array(params[:aliases])  if params.key?(:aliases)
         args[:orcid]     = params[:orcid]           if params.key?(:orcid)   # #516
+        args.merge!(beziehungs_args)                                          # #2755
 
         # #708 (Hans): Personen-Kontaktdaten (Adresse/Telefon/IDs) pflegen.
         apply_contact_data!(item)
@@ -132,7 +187,7 @@ module Api
         if args.any? || params.key?(:superseded_by_uuid)
           FileProxy.update(actor: current_actor, knowledge_item: item, **args)
         end
-        render_one(item.reload, serializer: ITEM_SERIALIZER)
+        render_one(item.reload, serializer: DETAIL_SERIALIZER)
       rescue ArgumentError, ActiveRecord::RecordInvalid => e
         render json: { error: e.message, code: "invalid" }, status: :unprocessable_entity
       end
@@ -276,6 +331,31 @@ module Api
       private
 
       # #2588: nil = nicht übergeben, :ungueltig = unbekannter Wert.
+      # #2755: parent_org, affiliations, relationships — Format wie im
+      # Frontmatter, das PersonOrgSync liest. Nur gesendete Schlüssel
+      # (#1075: fehlender Schlüssel lässt den Bestand stehen); eine Liste
+      # ersetzt den Bestand, [] löscht ihn. Bei relationships heißt das
+      # Ziel `to` (oder `to_uuid`) und das Ende `until` (oder `to_at`).
+      BEZIEHUNGS_FELDER = {
+        affiliations:  %i[org role from to primary],
+        relationships: %i[to to_uuid kind from until to_at since]
+      }.freeze
+
+      def beziehungs_args
+        args = {}
+        args[:parent_org] = params[:parent_org].to_s if params.key?(:parent_org)
+        BEZIEHUNGS_FELDER.each do |feld, erlaubt|
+          next unless params.key?(feld)
+          eintraege = params[feld]
+          raise ArgumentError, "#{feld} must be a list" unless eintraege.nil? || eintraege.is_a?(Array)
+          args[feld] = Array(eintraege).map do |e|
+            raise ArgumentError, "#{feld} entries must be objects" unless e.respond_to?(:permit)
+            e.permit(*erlaubt).to_h.to_hash
+          end
+        end
+        args
+      end
+
       def gewuenschter_render_mode
         return nil unless params.key?(:render_mode)
         wert = params[:render_mode].to_s
@@ -390,7 +470,7 @@ module Api
 
       def controller_action_to_capability
         return "read"   if action_name.in?(%w[content history version])
-        return "create" if action_name == "append"
+        return "create" if action_name.in?(%w[append find_or_create])
         return "update" if action_name.in?(%w[restore_version merge_into])
         super
       end

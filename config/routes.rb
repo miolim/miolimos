@@ -696,6 +696,7 @@ Rails.application.routes.draw do
       resources :knowledge_items, param: :uuid, only: [:index, :show, :create, :update, :destroy] do
         collection do
           post :append   # Append-Session-Endpoint für Chat-Workflow
+          post :find_or_create   # #2755: Person/Organisation finden, übernehmen oder anlegen
         end
         member do
           get :content

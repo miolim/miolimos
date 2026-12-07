@@ -116,6 +116,8 @@ while IFS='|' read -r _name _path _excl; do
   DATA_EXCLUDES[$_name]="${_excl:-$DEFAULT_EXCLUDES}"
 done <<< "${BACKUP_DATA_DIRS:-$DEFAULT_DATA_DIRS}"
 
+# #2797: ab hier gehoeren die Logzeilen zu diesem Lauf (fuer den Ping-Rumpf).
+LAUF_START=$(( $(wc -l < "$LOG" 2>/dev/null || echo 0) + 1 ))
 echo "[$(stamp)] backup start" >> "$LOG"
 
 for db in "${!DBS[@]}"; do
@@ -258,6 +260,20 @@ DATEN_MUSTER="*-data-*.tar.gz.gpg"
 # bei 15 GB Gesamtgroesse. Die Aufbewahrung lief also sauber durch („retention
 # ok") und das Konto fuellte sich trotzdem weiter. `--drive-use-trash=false`
 # loescht endgueltig; fuer andere Ziele ist die Option wirkungslos.
+# #2797: Google Drive brach grosse Datenarchive (stocker-data ~690 MB) an
+# 4 von 7 Tagen mit „rateLimitExceeded" ab: Ohne eigene client_id teilt rclone
+# sich EIN Google-Projekt mit allen rclone-Nutzern, das Minutenkontingent ist
+# gemeinsam. Groessere Stuecke = weniger Anfragen (8 MB Vorgabe → 64 MB:
+# ~86 → ~11 Anfragen je Archiv; kostet je Uebertragung 64 MB RAM). Die
+# eigentliche Abhilfe ist eine eigene client_id (DISASTER_RECOVERY.md).
+DRIVE_CHUNK_SIZE=${DRIVE_CHUNK_SIZE:-64M}
+ziel_optionen() { # ziel_optionen <remote> — zusaetzliche rclone-Optionen je Zieltyp
+  local name="${1%%:*}"
+  if "$RCLONE" listremotes --long 2>/dev/null | grep -qE "^${name}:[[:space:]]+drive\b"; then
+    echo "--drive-chunk-size $DRIVE_CHUNK_SIZE"
+  fi
+}
+
 verfallen() { # verfallen <remote> <was> <tage> <rclone-filter...>
   local remote="$1" was="$2" tage="$3"; shift 3
   if "$RCLONE" delete "$remote/" --min-age "${tage}d" --drive-use-trash=false "$@" 2>>"$LOG"; then
@@ -466,7 +482,8 @@ offsite() {
   done
   for remote in $RCLONE_REMOTES; do
     for f in "${geordnet[@]}"; do
-      if "$RCLONE" copy "$f" "$remote/" 2>>"$LOG"; then
+      # shellcheck disable=SC2046
+      if "$RCLONE" copy "$f" "$remote/" $(ziel_optionen "$remote") 2>>"$LOG"; then
         echo "[$(stamp)] offsite ok $remote <= $(basename "$f")" >>"$LOG"
       else
         echo "[$(stamp)] offsite FAILED $remote <= $(basename "$f")" >>"$LOG"; had_error=1
@@ -532,7 +549,15 @@ if [[ -f "$CONF" ]]; then
     # findet, hilft genau dann nicht, wenn man ihn braucht.
     ziel="$HEALTHCHECK_URL"
     [[ "$had_error" == "0" ]] || ziel="${HEALTHCHECK_URL%/}/fail"
-    curl -fsS -m 15 --retry 3 --data-raw "${FUELL_BERICHT:-ohne Fuellstand-Angabe}" \
+    # #2797: Bei /fail stehen die Fehlerzeilen DIESES Laufs obenan — die
+    # Meldung vom 07.12. zeigte nur den Fuellstand, der Grund stand im Log.
+    rumpf="${FUELL_BERICHT:-ohne Fuellstand-Angabe}"
+    if [[ "$had_error" != "0" ]]; then
+      fehler=$(tail -n +"$LAUF_START" "$LOG" 2>/dev/null \
+               | grep -E '^\[[^]]*\] .*(FAILED|MISSING|FEHLT|ALARM)' | head -n 10 || true)
+      rumpf="Fehler in diesem Lauf:"$'\n'"${fehler:-(keine Fehlerzeile gefunden, siehe $LOG)}"$'\n\n'"$rumpf"
+    fi
+    curl -fsS -m 15 --retry 3 --data-raw "$rumpf" \
          "$ziel" -o /dev/null 2>>"$LOG" || true
   fi
 fi

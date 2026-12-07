@@ -23,6 +23,15 @@
         class: "w-full text-sm border border-slate-200 rounded px-2 py-1 bg-white" %>
 </label>
 
+<%# #2770: Art der Organisation (Gremium, Verbund …), zweite Achse neben der Rechtsform. %>
+<label class="block text-xs">
+  <span data-i18n-key="knowledge.org_kinds.label" class="text-slate-500 mb-1 block"><%= t("knowledge.org_kinds.label") %></span>
+  <%= f.select :org_kind,
+        OrgKinds::OPTIONS.map { |v| [t("knowledge.org_kinds.#{v}"), v] },
+        { include_blank: t("knowledge.org_kinds.none") },
+        class: "w-full text-sm border border-slate-200 rounded px-2 py-1 bg-white" %>
+</label>
+
 <label class="block text-xs">
   <span data-i18n-key="knowledge.form.aliases_comma" class="text-slate-500 mb-1 block"><%= t("knowledge.form.aliases_comma") %></span>
   <%= f.text_field :aliases,

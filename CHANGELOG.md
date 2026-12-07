@@ -17,6 +17,20 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Organisations have a **kind** (`org_kind`: authority, court, committee,
+  working group, consortium, conference, network, association, society,
+  company, university, research institute, foundation, other) next to the
+  legal form — editable on the organisation, in quick create and via the API
+  (`org_kind`, filter `?org_kind=` / `?legal_form=` on the item list). The
+  legal-form catalogue gains foundation, the public-law forms and “no legal
+  personality”. (#2770)
+- **Fixed relationship kinds between organisations:** relation types marked
+  “Org↔Org” in settings form a catalogue with a reverse label. Between two
+  organisations only these kinds are accepted (API: 422 `unknown_kind` with
+  `valid_kinds`; editor: message); with a person involved the kind stays free
+  text. Incoming relationships show the reverse label (“has member”) instead
+  of “<kind> from”, and the API detail lists `incoming_relationships`. (#2770)
+
 - API: person and organization master data (`first_name`, `last_name`,
   `gender`, `salutation`, `academic_title`, `birth_name`, `legal_form`,
   `orcid`) can be written on create, update and `find_or_create` (only when

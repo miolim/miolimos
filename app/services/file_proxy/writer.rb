@@ -156,6 +156,9 @@ class FileProxy
       # weist Frontmatter.build ab, ein Tippfehler geht also nicht still unter.
       AccessGate.authorize!(actor: actor, resource_type: "KnowledgeItem", action: "update")
       FileProxy.ensure_writable!(actor, knowledge_item)   # #1675: vor der ersten Dateioperation
+      # #2770: Beziehungen zwischen Organisationen nur aus dem Katalog — vor
+      # jeder Dateioperation, sonst bliebe ein halbes Update.
+      relationships = Beziehungsarten.pruefen!(knowledge_item.item_type, relationships)
 
       # #241 Plan B: existing body kommt aus DB, Frontmatter wird aus
       # DB-Spalten rekonstruiert. Datei dient nur noch als Export-

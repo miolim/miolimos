@@ -55,7 +55,12 @@ module Api
             { person: a.person_uuid, person_title: titel.(a.person_uuid), role: a.role.presence,
               from: a.start_at, to: a.end_at, primary: a.primary } },
           relationships: k.outgoing_relationships.map { |r|
-            { to: r.to_uuid, to_title: titel.(r.to_uuid), kind: r.kind, from: r.start_at, until: r.end_at } }
+            { to: r.to_uuid, to_title: titel.(r.to_uuid), kind: r.kind, from: r.start_at, until: r.end_at } },
+          # #2770: eingehende Beziehungen (nur lesen; geschrieben wird an der
+          # Quelle). `inverse_kind` = Gegenrichtung aus dem Katalog, sonst nil.
+          incoming_relationships: k.incoming_relationships.ordered.map { |r|
+            { from_item: r.from_uuid, from_title: titel.(r.from_uuid), kind: r.kind,
+              inverse_kind: Beziehungsarten.gegenrichtung(r.kind), from: r.start_at, until: r.end_at } }
         )
       end
 
@@ -68,6 +73,9 @@ module Api
         scope = visible(KnowledgeItem).where(deleted_at: nil)
                   .includes(:postal_addresses, :contact_points, :identifiers, :bank_accounts)
         scope = scope.where(item_type: params[:item_type]) if params[:item_type].present?
+        # #2770: Organisationen nach Art bzw. Rechtsform filtern.
+        scope = scope.where(org_kind: params[:org_kind].to_s)     if params[:org_kind].present?
+        scope = scope.where(legal_form: params[:legal_form].to_s) if params[:legal_form].present?
         if params[:topic_slug].present?
           scope = scope.joins(:topics).where(topics: { slug: params[:topic_slug] })
         end
@@ -99,6 +107,8 @@ module Api
         return render(json: { error: "render_mode must be one of: #{KnowledgeItem.render_modes.keys.join(', ')}",
                               code: "invalid" }, status: :unprocessable_entity) if modus == :ungueltig
         stammdaten = KnowledgeItem::Stammdaten.aus_api(params)   # #2773: vor dem Anlegen prüfen
+        beziehungen = beziehungs_args
+        Beziehungsarten.pruefen!(params[:item_type], beziehungen[:relationships])   # #2770: ebenso
         item = FileProxy.create(
           actor:     current_actor,
           title:     params.require(:title),
@@ -110,9 +120,11 @@ module Api
         )
         item.update!(render_mode: modus) if modus
         # #2755: Beziehungen kann FileProxy.create nicht — gleich nachziehen.
-        nachtrag = beziehungs_args.merge(stammdaten.compact_blank)
+        nachtrag = beziehungen.merge(stammdaten.compact_blank)
         FileProxy.update(actor: current_actor, knowledge_item: item, **nachtrag) if nachtrag.any?
         render_one(item.reload, serializer: DETAIL_SERIALIZER, status: :created)
+      rescue Beziehungsarten::Unbekannt => e
+        render_unbekannte_beziehungsart(e)
       rescue ArgumentError => e
         render json: { error: e.message, code: "invalid" }, status: :unprocessable_entity
       end
@@ -183,6 +195,7 @@ module Api
         modus = gewuenschter_render_mode
         raise ArgumentError, "render_mode must be one of: #{KnowledgeItem.render_modes.keys.join(', ')}" if modus == :ungueltig
         stammdaten = KnowledgeItem::Stammdaten.aus_api(params)   # #2773: Katalogfehler vor jeder Änderung
+        Beziehungsarten.pruefen!(item.item_type, beziehungs_args[:relationships])   # #2770: ebenso
 
         # #460: Supersession (Achse B) — superseded_by_uuid setzen/leeren.
         # Erst die Spalte, dann (über FileProxy.update unten) re-exportieren
@@ -221,6 +234,8 @@ module Api
           FileProxy.update(actor: current_actor, knowledge_item: item, **args)
         end
         render_one(item.reload, serializer: DETAIL_SERIALIZER)
+      rescue Beziehungsarten::Unbekannt => e
+        render_unbekannte_beziehungsart(e)
       rescue ArgumentError, ActiveRecord::RecordInvalid => e
         render json: { error: e.message, code: "invalid" }, status: :unprocessable_entity
       end
@@ -387,6 +402,14 @@ module Api
           end
         end
         args
+      end
+
+      # #2770: Zwischen zwei Organisationen gilt der Katalog — der Agent
+      # bekommt die gültigen Bezeichnungen gleich mit.
+      def render_unbekannte_beziehungsart(fehler)
+        render json: { error: fehler.message, code: "unknown_kind", kind: fehler.bezeichnung,
+                       reverse_of: fehler.andere_seite, valid_kinds: fehler.gueltig }.compact,
+               status: :unprocessable_entity
       end
 
       def gewuenschter_render_mode

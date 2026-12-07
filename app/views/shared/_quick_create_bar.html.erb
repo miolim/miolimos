@@ -241,6 +241,11 @@
                 LegalForms::OPTIONS.map { |v| [t("knowledge.legal_forms.#{v}"), v] },
                 { include_blank: t("knowledge.legal_forms.none") },
                 class: "w-full rounded border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400" %>
+          <label data-i18n-key="knowledge.org_kinds.label" class="block text-[11px] text-slate-500"><%= t("knowledge.org_kinds.label") %></label>
+          <%= f.select :org_kind,
+                OrgKinds::OPTIONS.map { |v| [t("knowledge.org_kinds.#{v}"), v] },
+                { include_blank: t("knowledge.org_kinds.none") },
+                class: "w-full rounded border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400" %>
         </div>
 
         <div class="flex justify-end">

@@ -742,7 +742,30 @@ de:
       eg:                 "eG"
       ev:                 "e. V."
       einzelunternehmen:  "Einzelunternehmen"
+      stiftung:           "Stiftung (bürgerlichen Rechts)"
+      koerperschaft_oer:  "Körperschaft des öffentlichen Rechts"
+      anstalt_oer:        "Anstalt des öffentlichen Rechts"
+      stiftung_oer:       "Stiftung des öffentlichen Rechts"
+      nicht_rechtsfaehig: "nicht rechtsfähig"
       sonstige:           "Sonstige"
+    # #2770: Art der Organisation (zweite Achse neben der Rechtsform).
+    org_kinds:
+      label:                 "Art"
+      none:                  "— Art —"
+      behoerde:              "Behörde"
+      gericht:               "Gericht"
+      gremium:               "Gremium"
+      arbeitsgruppe:         "Arbeitsgruppe"
+      verbund:               "Verbund"
+      konferenz:             "Konferenz"
+      netzwerk:              "Netzwerk"
+      verband:               "Verband"
+      verein:                "Verein"
+      unternehmen:           "Unternehmen"
+      hochschule:            "Hochschule"
+      forschungseinrichtung: "Forschungseinrichtung"
+      stiftung:              "Stiftung"
+      sonstige:              "Sonstige"
     # #1090: Geschlecht + Briefanrede einer Person (beides fakultativ).
     salutations:
       gender_label:          "Geschlecht"
@@ -959,6 +982,7 @@ de:
         add: "Beziehung hinzufügen"
         remove: "Beziehung entfernen"   # #1669
         empty: "Keine Beziehungen."
+        unknown_kind: "„%{kind}“ ist zwischen zwei Organisationen keine erlaubte Beziehung. Erlaubt: %{valid}"   # #2770
         target_placeholder: "Person/Org (Title oder UUID)"
         kind_placeholder: "Art (z.B. Mentor:in)"
       contacts:
@@ -1436,6 +1460,8 @@ de:
       col_inverse:     "Inverse"
       col_description: "Beschreibung"
       col_level:       "Ebene"
+      col_orgs:        "Org↔Org"
+      orgs_hint:       "Fester Katalog für Beziehungen zwischen zwei Organisationen: Dort sind nur diese Bezeichnungen erlaubt."
       col_used:        "Verwendet"
       none:            "Noch keine Typen definiert. Lege unten den ersten an."
       ph_name:         "z.B. löst aus"

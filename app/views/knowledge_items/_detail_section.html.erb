@@ -212,6 +212,20 @@
                   class: "border border-slate-200 rounded px-2 py-0.5 bg-white" %>
           <% end %>
         </label>
+
+        <%# #2770: Art der Organisation — wie die Rechtsform inline gespeichert. %>
+        <label class="flex flex-col gap-0.5" data-empty="<%= item.org_kind.blank? %>">
+          <span data-i18n-key="knowledge.org_kinds.label" class="text-slate-500"><%= t("knowledge.org_kinds.label") %></span>
+          <%= form_with url: knowledge_item_path(item.uuid), method: :patch, local: false, class: "contents" do |f| %>
+            <% if in_stack %><%= f.hidden_field :in_stack, value: "1" %><% end %>
+            <%= f.hidden_field :inline, value: "1" %>
+            <%= f.select :org_kind,
+                  OrgKinds::OPTIONS.map { |v| [t("knowledge.org_kinds.#{v}"), v] },
+                  { include_blank: t("knowledge.org_kinds.none"), selected: item.org_kind },
+                  onchange: "this.closest('label').dataset.empty = (this.value === ''); this.form.requestSubmit()",
+                  class: "border border-slate-200 rounded px-2 py-0.5 bg-white" %>
+          <% end %>
+        </label>
       <% end %>
 
       <%# #532/#544 Stammdaten: Aussteller-Markierung. Die USt-IdNr wohnt

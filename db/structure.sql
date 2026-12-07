@@ -1454,7 +1454,8 @@ CREATE TABLE public.knowledge_items (
     logo_uuid character varying,
     birth_name character varying,
     bezug_anker character varying,
-    abschnitt_titel character varying
+    abschnitt_titel character varying,
+    org_kind character varying
 );
 
 
@@ -1786,7 +1787,8 @@ CREATE TABLE public.relation_types (
     description text,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    ebene character varying
+    ebene character varying,
+    fuer_organisationen boolean DEFAULT false NOT NULL
 );
 
 
@@ -6638,6 +6640,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207200000'),
 ('20261116170000'),
 ('20261109180000'),
 ('20261109160000'),

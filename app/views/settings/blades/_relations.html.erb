@@ -22,6 +22,7 @@
             <th data-i18n-key="settings.relations.col_inverse" class="px-4 py-2 text-left font-medium"><%= t("settings.relations.col_inverse") %></th>
             <th data-i18n-key="settings.relations.col_description" class="px-4 py-2 text-left font-medium"><%= t("settings.relations.col_description") %></th>
             <th data-i18n-key="settings.relations.col_level" class="px-4 py-2 text-left font-medium w-32"><%= t("settings.relations.col_level") %></th>
+            <th data-i18n-key="settings.relations.col_orgs" title="<%= t("settings.relations.orgs_hint") %>" class="px-4 py-2 text-center font-medium w-20"><%= t("settings.relations.col_orgs") %></th>
             <th data-i18n-key="settings.relations.col_used" class="px-4 py-2 text-right font-medium w-20"><%= t("settings.relations.col_used") %></th>
             <th class="px-4 py-2 w-32"></th>
           </tr>
@@ -44,6 +45,7 @@
                   <%= f.select :ebene, [["—", ""]] + RelationType::EBENEN.map { |e| [e, e] },
                         {}, class: "w-full bg-transparent border border-transparent focus:border-slate-300 rounded px-1 py-0.5" %>
                 </td>
+                <td class="px-4 py-2 text-center"><%= f.check_box :fuer_organisationen, title: t("settings.relations.orgs_hint") %></td>
                 <td class="px-4 py-2 text-right tabular-nums text-slate-700"><%= rt.usage_count %></td>
                 <td class="px-4 py-2 flex gap-1 justify-end">
                   <%= ui_button :beziehungsart_speichern, type: :submit, class: "text-xs px-2 py-0.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer" %>
@@ -62,7 +64,7 @@
 
     <div class="border-t border-slate-100 px-4 py-3 bg-slate-50/50">
       <%= form_with model: @new_type, url: settings_relations_path,
-            class: "grid grid-cols-1 md:grid-cols-5 gap-2 items-end", data: { turbo: false } do |f| %>
+            class: "grid grid-cols-1 md:grid-cols-6 gap-2 items-end", data: { turbo: false } do |f| %>
         <div>
           <label data-i18n-key="settings.relations.col_name" class="block text-xs text-slate-500 mb-0.5"><%= t("settings.relations.col_name") %></label>
           <%= f.text_field :name, placeholder: t("settings.relations.ph_name"),
@@ -83,6 +85,10 @@
           <%= f.select :ebene, [["—", ""]] + RelationType::EBENEN.map { |e| [e, e] },
                 {}, class: "w-full rounded border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:border-slate-400" %>
         </div>
+        <label class="flex items-center gap-1.5 text-xs text-slate-600 pb-1.5" title="<%= t("settings.relations.orgs_hint") %>">
+          <%= f.check_box :fuer_organisationen %>
+          <span data-i18n-key="settings.relations.col_orgs"><%= t("settings.relations.col_orgs") %></span>
+        </label>
         <div class="flex gap-2">
           <%= ui_button :beziehungsart_hinzufuegen, type: :submit,
                 class: "px-3 py-1 rounded bg-emerald-600 text-white text-sm hover:bg-emerald-700 cursor-pointer" %>

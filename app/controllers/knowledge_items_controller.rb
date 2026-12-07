@@ -539,6 +539,17 @@ class KnowledgeItemsController < ApplicationController
       format.turbo_stream { params[:inline].present? ? head(:no_content) : render_update_detail_stream }
       format.html         { redirect_to knowledge_item_path(@item.uuid), notice: "Gespeichert." }
     end
+  rescue Beziehungsarten::Unbekannt => e
+    # #2770: Zwischen zwei Organisationen gilt der Katalog. Der Editor bleibt
+    # offen, die Meldung nennt die gültigen Bezeichnungen.
+    meldung = t("knowledge.editors.relationships.unknown_kind", kind: e.bezeichnung, valid: e.gueltig.join(", "))
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.append("toast_stack", partial: "shared/toast", locals: { message: meldung }),
+               status: :unprocessable_entity
+      end
+      format.html { redirect_to knowledge_item_path(@item.uuid), alert: meldung }
+    end
   end
 
   # #541 (Hans, 2026-06-08): USt-Befreiung am Kontakt umschalten — DB-direkt

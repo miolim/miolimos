@@ -43,7 +43,7 @@ class Settings::RelationsController < Settings::BaseController
   end
 
   def permitted_attrs
-    params.require(:relation_type).permit(:name, :inverse_name, :description, :ebene)
+    params.require(:relation_type).permit(:name, :inverse_name, :description, :ebene, :fuer_organisationen)
   end
 
   def controller_resource_type

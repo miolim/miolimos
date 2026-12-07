@@ -12,7 +12,7 @@ require "test_helper"
 class StammdatenRundreiseTest < ActiveSupport::TestCase
   PERSON = { first_name: "Erika", last_name: "Neumann", birth_name: "Altmann", gender: "female",
              salutation: "Liebe Erika", academic_title: "Dr.", orcid: "0000-0002-1825-0097" }.freeze
-  ORGANISATION = { legal_form: LegalForms::OPTIONS.first }.freeze
+  ORGANISATION = { legal_form: LegalForms::OPTIONS.first, org_kind: OrgKinds::OPTIONS.first }.freeze
 
   setup do
     @hans = create_human

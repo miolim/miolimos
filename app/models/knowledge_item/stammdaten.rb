@@ -50,7 +50,9 @@ class KnowledgeItem
       Feld.new(name: :salutation,     index: true, typ: "person"),
       Feld.new(name: :academic_title, index: true, typ: "person"),
       # #1615: Geburtsname, Freitext.
-      Feld.new(name: :birth_name,     index: true, typ: "person")
+      Feld.new(name: :birth_name,     index: true, typ: "person"),
+      # #2770: Art der Organisation (Gremium, Verbund …) — nur Katalogwerte.
+      Feld.new(name: :org_kind,       index: true, typ: "organization", gueltig: ->(w) { OrgKinds.valid?(w) }, katalog: -> { OrgKinds::OPTIONS })
     ].freeze
 
     NAMEN = FELDER.map(&:name).freeze

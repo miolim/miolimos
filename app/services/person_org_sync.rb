@@ -120,8 +120,7 @@ class PersonOrgSync
       # Umbenennung und unterscheidet zwei gleichnamige Kontakte. Der Name
       # bleibt der Rückfall für Bestandsdateien und den Import, die nur ihn
       # tragen.
-      to_uuid  = vorhandene_kennung(entry["to_uuid"] || entry[:to_uuid])
-      to_uuid ||= resolve_uuid(entry["to"] || entry[:to])
+      to_uuid = self.class.beziehungsziel(entry)
       next unless to_uuid
 
       kind     = (entry["kind"] || entry[:kind]).to_s.strip
@@ -141,6 +140,15 @@ class PersonOrgSync
     end
 
     @item.outgoing_relationships.where.not(id: seen.to_a).destroy_all
+  end
+
+  # #2770: Das Ziel eines Beziehungs-Eintrags — Kennung vor Name (#1677).
+  # Auch Beziehungsarten.pruefen! löst das Ziel hierüber auf, damit Prüfung
+  # und Sync dieselbe Organisation meinen.
+  def self.beziehungsziel(entry)
+    entry = entry.to_h.stringify_keys
+    new(nil, {}).send(:vorhandene_kennung, entry["to_uuid"]) ||
+      new(nil, {}).send(:resolve_uuid, entry["to"])
   end
 
   UUID_RE = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i

@@ -79,7 +79,9 @@
             getippt über den Picker, der nur die Treffer holt. %>
         <datalist id="rel-kind-suggestions">
           <% kinds_default = ["Ehepartner:in","Kind","Elternteil","Geschwister","Kolleg:in","Mentor:in","Mentee","Freund:in","bekannt von","Co-Autor:in","Sparringspartner:in","Tochter-Org von","Mutter-Org von"] %>
-          <% (kinds_default + (Relationship.distinct.pluck(:kind).compact - kinds_default)).each do |k| %><option value="<%= k %>"></option><% end %>
+          <%# #2770: an einer Organisation zuerst der feste Org↔Org-Katalog. %>
+          <% katalog = item.item_type == "organization" ? Beziehungsarten.katalog.pluck(:name) : [] %>
+          <% (katalog + kinds_default + Relationship.distinct.pluck(:kind).compact).uniq.each do |k| %><option value="<%= k %>"></option><% end %>
         </datalist>
 
         <div class="flex items-center gap-2 px-3 py-2 border-t border-slate-100 bg-slate-50/50">

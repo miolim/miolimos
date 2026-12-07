@@ -6,6 +6,9 @@ class RelationType < ApplicationRecord
   # sozial/politisch) — pro Typ optional gepflegt, fuer Backlinks-Gruppierung.
   EBENEN = %w[inhaltlich organisatorisch sozial politisch].freeze
 
+  # #2770: `fuer_organisationen` = fester Katalog für Beziehungen zwischen zwei
+  # Organisationen (Relationship.kind); geprüft in Beziehungsarten.
+
   validates :name, presence: true, length: { maximum: 80 }
   validates :name, uniqueness: { case_sensitive: false }
   validates :inverse_name, length: { maximum: 80 }
@@ -21,8 +24,11 @@ class RelationType < ApplicationRecord
 
   # Aggregation: wie viele Relations tragen ein Label, das diesem Typ
   # entspricht? Wird in der Einstellungs-Liste gezeigt.
+  # #2770: Katalogtypen für Org↔Org zählen auch die Kontakt-Beziehungen.
   def usage_count
-    Relation.active.where("LOWER(label) = ?", name.downcase).count
+    n = Relation.active.where("LOWER(label) = ?", name.downcase).count
+    n += Relationship.where("LOWER(kind) = ?", name.downcase).count if fuer_organisationen?
+    n
   end
 
   private

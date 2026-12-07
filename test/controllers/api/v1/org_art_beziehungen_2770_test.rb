@@ -38,6 +38,11 @@ class Api::V1::OrgArtBeziehungen2770Test < ActionDispatch::IntegrationTest
       assert_response :created
       assert_equal ["gremium", "nicht_rechtsfaehig"], rat.values_at("org_kind", "legal_form")
       anlegen("Universität Muster", org_kind: "hochschule", legal_form: "koerperschaft_oer")
+      # #2813: drei weitere Arten.
+      %w[projekt internationale_organisation aus_und_fortbildung].each do |art|
+        assert_equal art, anlegen("Org #{art}", org_kind: art)["data"]["org_kind"]
+      end
+      assert_equal "sonstige", OrgKinds::OPTIONS.last
 
       get "/api/v1/knowledge_items", params: { item_type: "organization", org_kind: "gremium" }, headers: @headers
       assert_equal ["E-Justice-Rat"], JSON.parse(response.body)["data"].map { |k| k["title"] }

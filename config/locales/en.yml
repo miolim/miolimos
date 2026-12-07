@@ -756,6 +756,9 @@ en:
       hochschule:            "University"
       forschungseinrichtung: "Research institute"
       stiftung:              "Foundation"
+      aus_und_fortbildung:        "Training institution"
+      internationale_organisation: "International organisation"
+      projekt:                    "Project"
       sonstige:              "Other"
     # #1090: gender + letter salutation of a person (both optional).
     salutations:

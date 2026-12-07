@@ -765,6 +765,9 @@ de:
       hochschule:            "Hochschule"
       forschungseinrichtung: "Forschungseinrichtung"
       stiftung:              "Stiftung"
+      aus_und_fortbildung:        "Aus- und Fortbildungseinrichtung"
+      internationale_organisation: "Internationale Organisation"
+      projekt:                    "Projekt"
       sonstige:              "Sonstige"
     # #1090: Geschlecht + Briefanrede einer Person (beides fakultativ).
     salutations:

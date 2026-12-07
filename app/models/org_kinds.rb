@@ -5,8 +5,11 @@
 # Darum ein eigenes Feld statt `legal_form` umzudeuten (der immoOS-Fork hängt
 # an legal_form, siehe LegalForms.gdwe?).
 module OrgKinds
+  # #2813: projekt, internationale_organisation, aus_und_fortbildung ergänzt;
+  # „sonstige" bleibt am Ende.
   OPTIONS = %w[behoerde gericht gremium arbeitsgruppe verbund konferenz netzwerk verband
-               verein unternehmen hochschule forschungseinrichtung stiftung sonstige].freeze
+               verein unternehmen hochschule aus_und_fortbildung forschungseinrichtung
+               internationale_organisation stiftung projekt sonstige].freeze
 
   def self.valid?(value) = OPTIONS.include?(value.to_s)
 end

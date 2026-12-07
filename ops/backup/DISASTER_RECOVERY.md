@@ -98,6 +98,16 @@ mkdir -p ~/bin && cp /tmp/rc/rclone-*/rclone ~/bin/ && chmod +x ~/bin/rclone
 > ausführen und den Token einspielen — oder per SSH-Port-Forward
 > `ssh -L 53682:localhost:53682 …` den OAuth-Listener tunneln. Für den Restore
 > reicht aber **B2 allein** völlig.
+>
+> **Eigene client_id für Drive (#2797):** Ohne `client_id`/`client_secret`
+> nutzt rclone ein Google-Projekt, das sich alle rclone-Nutzer teilen; dessen
+> Minutenkontingent läuft regelmäßig über (`rateLimitExceeded`, Dezember 2026
+> an 4 von 7 Tagen beim größten Archiv). Abhilfe: in einem eigenen
+> Google-Cloud-Projekt die Drive-API einschalten, einen OAuth-Client vom Typ
+> „Desktop-App“ anlegen und beide Werte beim `rclone config create gdrive drive
+> client_id … client_secret … scope drive.file` mitgeben. Der Token muss dann
+> mit derselben client_id neu geholt werden (`rclone authorize "drive"
+> <client_id> <client_secret>`).
 
 ### 4. Neuesten Dump + Signierschlüssel holen
 ```bash

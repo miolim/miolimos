@@ -187,6 +187,10 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Quick-create task bar: after a task was created from a template, the
+  template description stuck in the hidden description field and was added
+  to every following task (`form.reset()` leaves hidden inputs alone) (#2821).
+
 - Paragraph anchors (highlights, anchor links) no longer shift after an
   a)/(1) outline that follows a text line without a blank line: anchor
   counting now uses the same rule as the renderer (#2746).

@@ -35,7 +35,6 @@ class VorlageBleibtNichtKleben2821Test < ApplicationSystemTestCase
     assert_equal "", find("#quick_create_task_description", visible: false).value
     feld = slot_oeffnen
     feld.fill_in(with: "Ohne Vorlage")
-    feld.send_keys(:escape)
     find("input#quick_create_task_title").send_keys(:enter)
     assert_no_selector "[data-quick-create-target='slot'][data-slot='task']:not(.hidden)", wait: 5
     assert Task.exists?(title: "Ohne Vorlage")

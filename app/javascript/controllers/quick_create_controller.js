@@ -107,9 +107,10 @@ export default class extends Controller {
   }
 
   // #318 (Hans): nach erfolgreichem Submit das Form leeren.
-  // form.reset() setzt auf die Default-Values zurueck (= leer), klappt
-  // sowohl fuer text-inputs als auch fuer hidden-fields (z.B. die
-  // capture-description-Variante). Den Picker-State (Item-Type-Select)
+  // form.reset() setzt auf die Default-Values zurueck (= leer) — aber NUR
+  // fuer sichtbare Felder: ein <input type="hidden"> behaelt seinen Wert
+  // (sein value IST der Default). Versteckte Felder leert, wer sie fuellt
+  // (#2821: task-template-picker fuer die Vorlagen-Beschreibung). Den Picker-State (Item-Type-Select)
   // explizit auf den ersten Wert zurueck, sonst bleibt z.B. „comment"
   // aus einem KI-Template-Pick stehen.
   _resetForm(form) {

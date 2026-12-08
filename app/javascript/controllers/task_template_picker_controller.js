@@ -59,6 +59,7 @@ export default class extends Controller {
       this._hide()
       if (e.detail?.success) {
         this._clearPicked({ keepDescription: true })  // Form wird eh frisch gerendert
+        this._versteckteBeschreibungLeeren()
         this._ruheBis = Date.now() + 1000
       }
     }
@@ -256,6 +257,18 @@ export default class extends Controller {
       if (titleEl.value.trim() === "") this._clearPicked()
     }
     titleEl.addEventListener("input", this._onTitleInput)
+  }
+
+  // #2821 (Hans: „Vorlagentext wird immer wieder eingefügt"): Die
+  // Schnellanlage in der Kopfleiste wird nach dem Anlegen NICHT neu
+  // gerendert, nur per form.reset() geleert — und reset() lässt ein
+  // <input type="hidden"> unberührt (dessen value IST sein Default). Der
+  // Vorlagen-Body blieb so im versteckten Feld und ging mit jeder weiteren
+  // Aufgabe mit. Ein sichtbares Feld (Textarea) leert reset() bzw. der
+  // Neu-Render selbst; das bleibt unangetastet.
+  _versteckteBeschreibungLeeren() {
+    const descEl = document.getElementById(this.descriptionTargetIdValue)
+    if (descEl && descEl.type === "hidden" && this.element.contains(descEl)) descEl.value = ""
   }
 
   _clearPicked({ keepDescription = false } = {}) {

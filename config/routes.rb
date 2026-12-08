@@ -715,6 +715,10 @@ Rails.application.routes.draw do
         # #460 (Hans, 2026-06-04): Diskussion-Beitrag (Reply-KI) an einem
         # KI — das KI-Pendant zu /tasks/:id/comments.
         resources :replies, only: [:create], controller: "knowledge_replies"
+        # #2818 (cca_builder): ein Thema von der KI abhängen. Anhängen bleibt
+        # PATCH mit `topics` (hängt nur an).
+        resources :topics, only: [:destroy], controller: "knowledge_item_topics",
+                  constraints: { id: %r{[^/]+} }
       end
 
       # #155 Phase 3: Bibliographische Quellen via API. Schlank — title +

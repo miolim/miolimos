@@ -8,6 +8,8 @@ module Api
           team_id: t.team_id, creator_id: t.creator_id,
           # #2612: Ober-Topic (nil = oberste Ebene).
           parent_topic_id: t.parent_topic_id, parent_topic_slug: t.parent_topic&.slug,
+          # #2818: voreingestellter Agent (nil = keiner).
+          default_agent_id: t.default_agent_id, default_agent_name: t.default_agent&.name,
           created_at: t.created_at, updated_at: t.updated_at
         }
       end
@@ -27,13 +29,15 @@ module Api
       end
 
       def create
-        topic = Topic.create!(permitted_attrs.merge(ober_topic_attrs).merge(creator: current_actor))
+        topic = Topic.create!(permitted_attrs.merge(ober_topic_attrs).merge(agent_attrs).merge(creator: current_actor))
         render_one(topic, serializer: TOPIC_SERIALIZER, status: :created)
       end
 
       def update
-        topic = Topic.find(params[:id])
-        topic.update!(permitted_attrs.merge(ober_topic_attrs))
+        # #2818: Ein unsichtbares Thema ist 404; ändern darf nur, wer es
+        # verantwortet (Topic#enforce_visibility_write_guard → 403).
+        topic = Topic.visible_to(current_actor).find(params[:id])
+        topic.update!(permitted_attrs.merge(ober_topic_attrs).merge(agent_attrs))
         render_one(topic, serializer: TOPIC_SERIALIZER)
       end
 
@@ -73,6 +77,23 @@ module Api
         else
           {}
         end
+      end
+
+      # #2818 (cca_builder): voreingestellten Agenten per API setzen —
+      # dieselbe Regel wie im Web (TopicsController#set_default_agent): nur
+      # aktive Agenten; leerer Wert räumt ab. Ein unbekannter Wert ist hier
+      # aber ein Fehler (422) statt still „kein Agent“.
+      def agent_attrs
+        return {} unless params.key?(:default_agent_id)
+        wert = params[:default_agent_id].to_s.strip
+        return { default_agent: nil } if wert.empty?
+        agent = AgentActor.where(active: true).find_by(id: wert)
+        unless agent
+          topic = Topic.new
+          topic.errors.add(:default_agent_id, "#{wert} ist kein aktiver Agent")
+          raise ActiveRecord::RecordInvalid, topic
+        end
+        { default_agent: agent }
       end
 
       def permitted_attrs

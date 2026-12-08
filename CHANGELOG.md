@@ -17,6 +17,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- API: `default_agent_id` can be set on `POST`/`PATCH /api/v1/topics` (blank
+  clears it, an inactive or non-agent id is rejected with 422) and is returned
+  with `default_agent_name`; topic updates now 404 for topics the caller cannot
+  see. New `DELETE /api/v1/knowledge_items/:uuid/topics/:slug_or_id` detaches a
+  topic from a knowledge item and rewrites its front matter (#2818).
+
 - Organisations have a **kind** (`org_kind`: authority, court, committee,
   working group, consortium, conference, network, association, society,
   company, university, training institution, research institute,

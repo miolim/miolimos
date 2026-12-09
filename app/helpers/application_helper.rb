@@ -206,7 +206,12 @@ module ApplicationHelper
   def sidebar_recent_ziel(eintrag)
     case eintrag
     when Task
-      { titel: eintrag.title.to_s, pfad: task_path(eintrag), kind: "task", id: eintrag.id }
+      # #2842 (aus immoOS #2390 übernommen; Hans: „Stattdessen soll er direkt
+      # mit der Aufgabe starten; die Liste brauche ich nicht."): Der
+      # Aufgaben-Pfad rendert die Aufgabenliste davor — deshalb steht nur die
+      # Card in der Adresse. Greift, wo die Zeile als echter Link folgt
+      # (Seite ohne Stapel, neuer Tab).
+      { titel: eintrag.title.to_s, pfad: dashboard_path(stack: "task:#{eintrag.id}"), kind: "task", id: eintrag.id }
     when KnowledgeItem
       { titel: eintrag.title.to_s, pfad: knowledge_item_path(eintrag.uuid), kind: "ki", id: eintrag.uuid }
     when Source

@@ -163,6 +163,10 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Changed
 
+- "Recently opened" in the sidebar: a task entry followed as a real link (page
+  without a stack, new tab) starts the stack with the task itself instead of
+  the task list in front of it (#2842, from immoOS #2390).
+
 - Reply threads: the chevron in front of "Older replies" now cycles the
   stack (collapsed → all → collapsed) and shows its state like the Details
   section — flat when only the latest replies show, half-turned once older

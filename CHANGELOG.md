@@ -187,6 +187,12 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Task list: the remembered sort order no longer gets reset. Filter buttons
+  and toggles carry the sort of the moment the list was drawn, and an older
+  tab or a second device wrote that stale sort back on its next filter click.
+  Only the sort menu now counts as a choice (`sort_gewaehlt`); otherwise the
+  remembered sort wins (#2839).
+
 - Quick-create task bar: after a task was created from a template, the
   template description stuck in the hidden description field and was added
   to every following task (`form.reset()` leaves hidden inputs alone) (#2821).

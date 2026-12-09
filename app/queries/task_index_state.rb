@@ -22,15 +22,22 @@ class TaskIndexState
   KARTE = "list:tasks".freeze
   GEMERKTE_PARAMETER = %w[sort dir].freeze
 
-  def self.sortierung_dabei?(params)
-    GEMERKTE_PARAMETER.any? { |name| params.key?(name) }
+  # #2839 (Hans: „Im Moment ist die Sortierung nach einem Neustart wieder
+  # zurückgesetzt."): Bis hierhin galt JEDE Anfrage mit `sort`/`dir` als Wahl.
+  # Die tragen aber alle Filter-Knöpfe, Umschalter und Formulare — mit dem
+  # Stand vom Zeichnen. Ein älterer Tab (anderes Gerät, Tab von gestern)
+  # schrieb so mit dem nächsten Filterklick seine alte Sortierung zurück
+  # (Log: 01.12. „manual" gewählt, 02.12. Filterklick mit sort=created_at).
+  # Gewählt ist eine Sortierung nur im Sortiermenü; es schickt die Marke.
+  def self.sortierung_gewaehlt?(params)
+    params[:sort_gewaehlt].present?
   end
 
-  # Parameter gewinnen, die Vorliebe füllt die Lücke — aber nur, wenn die
-  # Anfrage GAR keine Sortierung mitbringt. Käme nur `sort`, gehört die
-  # Vorgabe-Richtung dieser Art dazu, nicht die gemerkte einer anderen.
+  # Gewählt → die Wahl gilt. Sonst gilt die gemerkte Sortierung, auch gegen
+  # mitgeschleppte `sort`/`dir` (sonst zeigte der alte Tab weiter seinen
+  # Stand). Ohne gemerkte Sortierung bleiben die Parameter, wie sie sind.
   def self.mit_gemerkter_sortierung(params, actor)
-    return params if actor.nil? || sortierung_dabei?(params)
+    return params if actor.nil? || sortierung_gewaehlt?(params)
 
     gemerkt = actor.pref_listen_einstellungen(KARTE).slice(*GEMERKTE_PARAMETER)
     gemerkt.empty? ? params : params.merge(gemerkt)

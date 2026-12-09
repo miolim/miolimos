@@ -378,7 +378,7 @@ class TasksController < ApplicationController
   # Adresse eines Umschalters trägt den NÄCHSTEN Zustand).
   def sortierung_merken!(state)
     return if current_actor.nil? || previewing? || prefetch?
-    return unless TaskIndexState.sortierung_dabei?(params)
+    return unless TaskIndexState.sortierung_gewaehlt?(params)   # #2839
 
     werte = { "sort" => state.sort.to_s, "dir" => state.dir.to_s }
     return if werte == current_actor.pref_listen_einstellungen(TaskIndexState::KARTE)

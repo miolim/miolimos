@@ -138,6 +138,11 @@
               Knöpfen, der geklickte Knopf überschreibt seinen eigenen Wert. %>
           <%= hidden_field_tag :sort, current_sort if current_sort.present? %>
           <%= hidden_field_tag :dir,  current_dir  if current_dir.present? %>
+          <%# #2839: Nur DIESES Formular wählt eine Sortierung. Filter, Gruppen
+              und Umschalter reichen `sort`/`dir` nur durch — mit dem Stand vom
+              Zeichnen. Eine Liste, die Sortierung merkt, merkt sie nur mit
+              dieser Marke (sonst überschrieb ein älterer Tab die Wahl). %>
+          <%= hidden_field_tag :sort_gewaehlt, "1" %>
           <%# Richtungs-Toggle (#87 follow-up): zwei prominente Buttons
               oben im Menü; aktiv = blauer Fond. %>
           <div class="flex items-center gap-1 px-1 pb-1 mb-1 border-b border-slate-100">

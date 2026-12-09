@@ -90,9 +90,16 @@ class LiveResync1653Test < ApplicationSystemTestCase
       assert_selector "#task_replies_list_frame_#{@task.id}", wait: 10
 
       # Nur VERBINDEN (ohne vorherige Trennung) darf kein Nachladen auslösen.
+      #
+      # #2842 (aus immoOS #2546 übernommen): Gezählt werden nur die Frames, die das Nachholen überhaupt
+      # anfasst (data-live-resync-src). Der nächtliche Lauf zählte 2 — unter
+      # Last kamen andere, träge geladene Frames der Card erst in diesem
+      # Fenster an. Das sind keine Nachlade-Vorgänge.
       page.execute_script(<<~JS)
         window.__ladezaehler = 0
-        document.addEventListener("turbo:frame-load", () => { window.__ladezaehler++ })
+        document.addEventListener("turbo:frame-load", (e) => {
+          if (e.target.matches?.("turbo-frame[data-live-resync-src]")) window.__ladezaehler++
+        })
         document.querySelectorAll("turbo-cable-stream-source").forEach(el => el.setAttribute("connected", ""))
       JS
       sleep 1.5

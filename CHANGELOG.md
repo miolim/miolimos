@@ -17,6 +17,9 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Legal form **eGbR** (registered civil-law partnership), right after GbR
+  (#2842, from immoOS #2375).
+
 - API: `default_agent_id` can be set on `POST`/`PATCH /api/v1/topics` (blank
   clears it, an inactive or non-agent id is rejected with 422) and is returned
   with `default_agent_name`; topic updates now 404 for topics the caller cannot

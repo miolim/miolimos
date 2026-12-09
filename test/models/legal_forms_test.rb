@@ -21,4 +21,13 @@ class LegalFormsTest < ActiveSupport::TestCase
     assert_equal "GmbH & Co. KG", I18n.t("knowledge.legal_forms.gmbh_co_kg", locale: :de)
     assert_equal "GmbH & Co. KG", I18n.t("knowledge.legal_forms.gmbh_co_kg", locale: :en)
   end
+
+  # #2842 (aus immoOS #2375 übernommen): eGbR als eigene Rechtsform, direkt
+  # hinter der GbR.
+  test "eGbR steht hinter der GbR" do
+    assert LegalForms.valid?("egbr")
+    assert_equal LegalForms::OPTIONS.index("gbr") + 1, LegalForms::OPTIONS.index("egbr")
+    assert_equal "eGbR", I18n.t("knowledge.legal_forms.egbr", locale: :de)
+    assert_equal "eGbR", I18n.t("knowledge.legal_forms.egbr", locale: :en)
+  end
 end

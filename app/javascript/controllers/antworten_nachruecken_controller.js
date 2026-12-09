@@ -72,6 +72,17 @@ export default class extends Controller {
     this.#anwenden()
   }
 
+  // Alle älteren heraus — ohne Durchschalten. Aufrufer ist lib/freilegen
+  // (#2321 R1: Sprung „zur Antwort" auf eine Antwort im Stapel). #2699 hatte
+  // die Methode mit dem alten Zähler-Knopf entfernt; der Sprung warf danach
+  // einen TypeError und ließ den Antworten-Bereich zu (Systemtest
+  // nebenfaeden_card_2321, gefunden beim Release #2842).
+  alle() {
+    this.offen = this.anzahlValue
+    this.#merken()
+    this.#anwenden()
+  }
+
   // #2699: „Texte einklappen" — alle bis auf die letzte Antwort zu; die
   // herausgeholten Karten bleiben stehen.
   texteZu() {

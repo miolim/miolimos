@@ -187,6 +187,10 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Side threads: "to the reply" opens the replies section and the older-replies
+  stack again when the target reply is hidden there. Since the chevron rework
+  (#2699) the jump failed silently and left everything collapsed (#2842).
+
 - Task list: the remembered sort order no longer gets reset. Filter buttons
   and toggles carry the sort of the moment the list was drawn, and an older
   tab or a second device wrote that stale sort back on its next filter click.

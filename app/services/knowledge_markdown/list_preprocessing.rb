@@ -71,7 +71,7 @@ class KnowledgeMarkdown
     # dem Listenende, vor den hier eine Leerzeile kommt). Die Anker-Zählung
     # (KnowledgeBlockAnchor) nutzt genau diese Regel, statt sie nachzubauen.
     def convert_legal_enumerations(md, &neuer_block)
-      neuer_block ||= ->(_i) {}
+      neuer_block ||= ->(_i) { }
       out = []
       in_dec = false        # innerhalb einer (n)-Liste
       in_alpha_top = false  # innerhalb einer top-level a)-Liste (#561: § 3)

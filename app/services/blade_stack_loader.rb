@@ -344,7 +344,7 @@ class BladeStackLoader
         # die uuid eines Eintrags. Sichtbarkeit wie bei der Card selbst.
         wurzel = if id.start_with?("task-")
                    Task.visible_to(actor).find_by(id: id.delete_prefix("task-"))
-                 else
+        else
                    KnowledgeItem.visible_to(actor).find_by(uuid: id)
                  end
         wurzel && Item.new(kind: :nebenfaeden, id: id, record: wurzel, meta: meta)

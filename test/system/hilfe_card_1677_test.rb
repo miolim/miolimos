@@ -57,7 +57,10 @@ class HilfeCard1677Test < ApplicationSystemTestCase
 
     find("article.stack-card[data-uuid='task:#{aufgabe.id}'] button.spine-hilfe-icon").click
     assert_selector "article.stack-card[data-uuid='help:task']", wait: 10
-    assert_text I18n.t("hilfe.notiz_leer")
+    # #2847 (aus immoOS #1729): leere Notiz = nur eine Zeile, Plus statt Stift,
+    # kein Leertext.
+    assert_selector "article.stack-card[data-uuid='help:task'] button[data-description-toggle-target='editBtn'] svg[data-icon='plus_circle']"
+    assert_no_text I18n.t("hilfe.notiz_leer")
 
     within("article.stack-card[data-uuid='help:task']") do
       find("button[data-description-toggle-target='editBtn']", match: :first).click

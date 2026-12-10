@@ -19,8 +19,10 @@
       formular_ueberschrift — freie Überschrift statt „… hinzufügen" (#1717 c,
                         z. B. „Adresse bearbeiten")
       formular_offen  — true: das Formular steht offen (Fehlermeldung darin) %>
+<%# #2847 (aus immoOS #1729): `trenner_klasse` für einen kräftigeren Trenner
+    (Hilfe-Card: Notizen ↔ Handbuch). %>
 <% unless local_assigns[:first] %>
-  <hr class="border-slate-300 my-3">
+  <hr class="<%= local_assigns[:trenner_klasse].presence || "border-slate-300 my-3" %>">
 <% end %>
 <%# immoOS #1658 R9: `i18n_key` nennt den Übersetzungsschlüssel der Überschrift.
     Zwei Überschriften können denselben Text tragen (das Programm hat zweimal

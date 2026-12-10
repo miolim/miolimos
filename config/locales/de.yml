@@ -629,14 +629,14 @@ de:
       bedienelemente: "Bedienelemente des Programms"
       symbole: "Alle Symbole"
     titel: "Hilfe"
-    eigener_bereich: "Unsere Notiz"
+    eigener_bereich: "Notizen"   # #2847 (aus immoOS #1729)
     eigener_platzhalter: "Was bei uns dazu gilt — für alle sichtbar."
     bearbeiten: "Bearbeiten"
     fertig: "Bearbeitung beenden und speichern"
     notiz_leer: "Noch keine Notiz."
     titel_mit_bezug: "Hilfe: %{bezug}"
     markdown_hinweis: "Markdown ist erlaubt: **fett**, Listen, ## Überschrift, [[Wissenseintrag]]."
-    programm_bereich: "So funktioniert es"
+    programm_bereich: "Handbuch"   # #2847 (aus immoOS #1729)
     programm_platzhalter: "Erklärung des Programms (nur Administratoren)."
     programm_hinweis_admin: "Diesen Bereich sehen alle, ändern können ihn nur Administratoren."
     noch_leer: "Hier steht noch keine Erklärung."

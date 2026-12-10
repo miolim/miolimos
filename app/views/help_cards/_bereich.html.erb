@@ -22,6 +22,10 @@
     veröffentlichte. %>
 <% entwurf_sichtbar = bereich == "program" && darf_schreiben && help.entwurf? %>
 <% bearbeitet = entwurf_sichtbar ? help.entwurf_body : text %>
+<%# #2847 (aus immoOS #1729 übernommen; Hans dort): „Wenn noch keine Notiz
+    erstellt ist: Plus im Kreis statt Stift; Text ‚Noch keine Notiz' entfernen
+    (ist im Ergebnis also nur eine Zeile)." %>
+<% notiz_leer = bereich == "user" && text.blank? %>
 <% feld_id = "help_#{bereich}_#{help.key.gsub(/[^a-z0-9_]/, "_")}" %>
 
 <div data-controller="description-toggle" data-description-toggle-mode-value="preview">
@@ -31,9 +35,9 @@
       <button type="button" data-action="click->description-toggle#edit"
               data-description-toggle-target="editBtn"
               title="<%= t("hilfe.bearbeiten") %>" aria-label="<%= t("hilfe.bearbeiten") %>"
-              class="p-0.5 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100
+              class="p-0.5 rounded <%= notiz_leer ? "text-emerald-600 hover:bg-emerald-50" : "text-slate-400 hover:text-slate-700 hover:bg-slate-100" %>
                      bg-transparent border-0 cursor-pointer [&_svg]:w-4 [&_svg]:h-4">
-        <%= ui_icon(:bearbeiten) %>
+        <%= notiz_leer ? icon("plus_circle") : ui_icon(:bearbeiten) %>
       </button>
       <%# Das Häkchen beendet die Bearbeitung und speichert. mousedown statt
           click: sonst zieht der Browser erst den Fokus aus dem Feld. %>
@@ -42,7 +46,11 @@
             class: "hidden p-0.5 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 bg-transparent border-0 cursor-pointer" %>
     <% end %>
   <% end %>
-  <%= render "shared/section_header", title: titel, first: first, add: knoepfe %>
+  <%# #2847 (aus immoOS #1729; Hans dort): „Die Trennlinie zwischen Notizen und
+      Handbuch etwas deutlicher machen, so dass sie sich von den Linien unter
+      den Bereichsüberschriften unterscheidet." %>
+  <%= render "shared/section_header", title: titel, first: first, add: knoepfe,
+        trenner_klasse: (bereich == "program" ? "border-t-2 border-slate-400 my-4" : nil) %>
 
   <div data-description-toggle-target="preview">
     <% if entwurf_sichtbar %>
@@ -51,7 +59,7 @@
       <div class="markdown-body text-[13px]">
         <%= render_inline_markdown(text, hilfe_marker: true) %>
       </div>
-    <% else %>
+    <% elsif !notiz_leer %>
       <p class="text-sm text-slate-400 italic"><%= leer_text %></p>
     <% end %>
   </div>

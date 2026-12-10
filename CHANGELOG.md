@@ -38,6 +38,10 @@ release is cut, this section is renamed to the new version and a fresh
 - Holding Shift no longer lights up the spots of the open help — Shift+click
   stays the open menu; the reverse way is the help mode on H (#2847, from
   immoOS #2547).
+- The help card's two sections are called "Notes" and "Handbook"; an empty
+  note is a single line with a plus instead of the pencil and no placeholder
+  text, and a stronger divider separates the handbook (#2847, from immoOS
+  #1729).
 - An active filter now shows as an orange, filled filter icon (task lists,
   invoices, documents) instead of a green one (#2844, from immoOS #1981).
 - Save buttons follow one rule: green, on the right, with a line of space above

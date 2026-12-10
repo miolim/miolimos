@@ -29,6 +29,22 @@ class HilfeKarten1658Test < ActionDispatch::IntegrationTest
     assert_includes @response.body, "stack_card_help:task"
   end
 
+  # #2847 (aus immoOS #1729): „Notizen" und „Handbuch"; leere Notiz einzeilig
+  # (Plus statt Stift, kein Leertext); kräftigerer Trenner vor dem Handbuch.
+  test "#1729: leere Notiz einzeilig, Handbuch mit deutlichem Trenner" do
+    anmelden(@admin)
+    get help_card_path(key: "task")
+    assert_equal "Notizen", I18n.t("hilfe.eigener_bereich", locale: :de)
+    assert_equal "Handbuch", I18n.t("hilfe.programm_bereich", locale: :de)
+    assert_not_includes @response.body, I18n.t("hilfe.notiz_leer")
+    assert_includes @response.body, %(data-icon="plus_circle")
+    assert_includes @response.body, %(<hr class="border-t-2 border-slate-400 my-4">)
+
+    HelpCard.create!(key: "task", user_body: "Bei uns gilt: freitags.")
+    get help_card_path(key: "task")
+    assert_not_includes @response.body, %(data-icon="plus_circle"), "mit Notiz wieder der Stift"
+  end
+
   test "#1658: ein unbekannter Schlüssel wird abgewiesen" do
     anmelden(@admin)
     get help_card_path(key: "task"), params: {}

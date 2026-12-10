@@ -13,7 +13,7 @@
      <%= 'onclick="event.stopPropagation()"'.html_safe if local_assigns[:klick_stoppen] %>
      class="<%= local_assigns[:class].presence || "my-2" %> rounded border border-slate-200 bg-slate-50 p-3 text-xs text-left font-normal normal-case cursor-default">
   <% if local_assigns[:ueberschrift].present? %>
-    <div class="font-semibold text-[13px] text-slate-700 mb-2"><%= ueberschrift %></div>
+    <div class="font-semibold text-[13px] text-slate-700 mb-3"><%= ueberschrift %></div>
   <% end %>
   <%= inhalt %>
 </div>

@@ -39,7 +39,7 @@
   <% end %>
   <% if show_duplicate %>
     <%# #321 (Hans): Card-Duplizieren — appendet eine zweite Instanz an den Stack. %>
-    <%# #1007 (Hans): copy-plus statt copy — unterscheidbar vom Kopieren-Icon. %>
+    <%# #1007 (Hans): eigenes Symbol, unterscheidbar vom Kopieren-Icon (#2844 aus immoOS #1740: columns-2-plus). %>
     <%= ui_button :karte_duplizieren,
           data: { action: "click->blade-stack#duplicateCard", target_uuid: local_assigns[:uuid] },
           class: "p-1 rounded hover:bg-slate-100 hover:text-slate-900 bg-transparent border-0 cursor-pointer shrink-0" %>

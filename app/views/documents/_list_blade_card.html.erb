@@ -48,7 +48,7 @@
       <div data-controller="popover" data-popover-fixed-value="true" class="relative inline-block">
         <%= ui_button :liste_filtern,
               data: { action: "click->popover#toggle" },
-              class: "p-1 rounded shrink-0 #{active_filter ? 'text-emerald-600' : 'text-slate-500'} hover:bg-slate-100" %>
+              class: "p-1 rounded shrink-0 #{filter_symbol_klasse(active_filter)} hover:bg-slate-100" %>
         <div data-popover-target="content"
              class="hidden absolute right-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded shadow-lg p-3 w-64">
           <%# #558: GET in den documents_list_frame (in-place), kein _top-Reset. %>

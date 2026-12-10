@@ -724,7 +724,7 @@ stapel_abbrechen:
 thema_am_ruecken_oeffnen:
   label: shared.blade_spine.open_topic
 karte_duplizieren:
-  icon: copy-plus
+  icon: columns-2-plus   # #2844 (aus immoOS #1740, Hans)
   label: tasks.duplicate_card
 karten_links_uebersicht:
   label: shared.topbar.cards_left

@@ -71,7 +71,7 @@ class TaskCreatorFilter2443Test < ActionDispatch::IntegrationTest
   # Die Zuweisung steht jetzt auch im Filter-Dialog. Was der Umschalter in
   # der Kopfzeile setzt (Andere/Alle), ist trotzdem kein Filter: kein
   # Zahlenzeichen, und Zurücksetzen lässt es stehen. Eine Person schon.
-  def zaehler(body) = Nokogiri::HTML(body).at_css("span.bg-emerald-600")&.text&.strip
+  def zaehler(body) = Nokogiri::HTML(body).at_css("[data-filter-zaehler]")&.text&.strip
 
   test "Umschalter-Werte der Zuweisung zaehlen nicht, eine Person und ein Ersteller schon" do
     [ list_card_tasks_path(assignee_id: "all"),

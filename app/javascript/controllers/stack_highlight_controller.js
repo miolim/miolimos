@@ -52,7 +52,12 @@ export default class extends Controller {
       if (el.hasAttribute("data-stack-no-highlight")) return
 
       const uuid = stackUuid(el.dataset.bladeLinkKindValue, el.dataset.bladeLinkIdValue)
-      let row = el.closest("li, form, tr") || el.parentElement || el
+      // #2844 (aus immoOS #1775 übernommen; Hans: „wird die ganze Überschrift
+      // violett statt nur der Link"): Ohne Zeile (li/form/tr) färbt sich der
+      // Öffner SELBST. Der frühere Rückfall aufs Elternelement traf bei Knöpfen
+      // in Kopfzeilen die ganze Zeile — hier: ist die Antwort-Card offen, wurde
+      // der Antworten-Kopf samt Suchfeld violett.
+      let row = el.closest("li, form, tr") || el
       // #965: In Drill-Down-Bäumen umschließt das <li> die aufgeklappten
       // Kind-Einträge (verschachtelte disclosure-Liste). Dann NUR die eigene
       // Zeile färben (den blade-link-Zeilenkörper) — sonst würden auch die
@@ -72,7 +77,7 @@ export default class extends Controller {
       if (el.hasAttribute("data-stack-no-highlight")) return
 
       const uuid = el.dataset.targetUuid
-      let row = el.closest("li, form, tr") || el.parentElement || el
+      let row = el.closest("li, form, tr") || el   // #2844: wie oben
       if (row.querySelector("[data-disclosure-target='content']")) row = el
       row.classList.toggle("stack-open", !!(uuid && open.has(uuid)))
     })

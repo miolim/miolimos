@@ -81,7 +81,7 @@
                    class="w-14 border border-slate-200 rounded px-1 py-0.5 text-xs"
                    aria-label="<%= t("communications.call_duration_label") %>">
             <span data-i18n-key="communications.call_duration_unit"><%= t("communications.call_duration_unit") %></span>
-            <%= ui_button :gespraechsdauer_speichern, type: :submit, class: "text-xs text-emerald-700 hover:underline" %>
+            <%= ui_button :gespraechsdauer_speichern, type: :submit, class: "ml-auto text-xs px-2 py-0.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer" %>
           <% end %>
         <% end %>
         <% if comm.oauth_credential %>

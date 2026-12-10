@@ -102,11 +102,9 @@
             </div>
           <% end %>
         </div>
-        <div class="flex items-center gap-2 mt-1">
-          <%= ui_button :quelle_creator_zeile_hinzufuegen, data: { action: "click->rows-editor#add" },
-                class: "px-2 py-0.5 rounded text-slate-600 hover:bg-slate-100" %>
-          <%= ui_button :quelle_inline_speichern, type: :submit, class: "px-2 py-0.5 rounded border border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer" %>
-        </div>
+        <%= ui_speichern_zeile :quelle_inline_speichern,
+              links: ui_button(:quelle_creator_zeile_hinzufuegen, data: { action: "click->rows-editor#add" },
+                               class: "px-2 py-0.5 rounded text-slate-600 hover:bg-slate-100") %>
         <%# #584-Folge: keine UUIDs anzeigen — Vorschlagswert ist der Titel;
             der Server löst Titel → Person auf (sync_creators). %>
         <datalist id="creator-suggestions-<%= source.slug %>">
@@ -254,11 +252,9 @@
               </div>
             <% end %>
           </div>
-          <div class="flex items-center gap-2 mt-1">
-            <%= ui_button :quelle_identifier_zeile_hinzufuegen, data: { action: "click->rows-editor#add" },
-                  class: "px-2 py-0.5 rounded text-slate-600 hover:bg-slate-100" %>
-            <%= ui_button :quelle_inline_speichern, type: :submit, class: "px-2 py-0.5 rounded border border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer" %>
-          </div>
+          <%= ui_speichern_zeile :quelle_inline_speichern,
+                links: ui_button(:quelle_identifier_zeile_hinzufuegen, data: { action: "click->rows-editor#add" },
+                                 class: "px-2 py-0.5 rounded text-slate-600 hover:bg-slate-100") %>
         </div>
       <% end %>
     </div>

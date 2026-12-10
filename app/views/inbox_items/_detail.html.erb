@@ -237,10 +237,7 @@
             <%= f.text_area :raw_content, value: item.raw_content, rows: 6,
                   class: "w-full text-xs font-mono rounded border border-slate-200 px-2 py-1" %>
           <% end %>
-          <div class="flex items-center justify-end">
-            <%= ui_button :posteingang_speichern, type: :submit,
-                  class: "text-xs px-2 py-1 rounded bg-slate-700 text-white hover:bg-slate-800 cursor-pointer" %>
-          </div>
+          <%= ui_speichern_zeile :posteingang_speichern %>
         <% end %>
       <% end %>
       <%= render "shared/aufklapp_knopf", knopf: :posteingang_eintrag_bearbeiten,

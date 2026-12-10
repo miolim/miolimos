@@ -624,6 +624,14 @@ module ApplicationHelper
     button_to(url, attrs) { inhalt }
   end
 
+  # #2844 (aus immoOS #1981 R1 übernommen; Hans: „Bitte im Falle von
+  # angewandten Filtern das Icon orange und gefüllt anzeigen, damit auf den
+  # ersten Blick klar ist, dass ein Filter anliegt."). Eine Stelle für alle
+  # Filter-Knöpfe — Listen-Werkzeugleiste, Belege, Dokumente.
+  def filter_symbol_klasse(aktiv)
+    aktiv ? "text-orange-500 [&_svg]:fill-current" : "text-slate-500"
+  end
+
   # Ein Link, der wie ein Bedienelement auftritt (Seitenaufruf, verlinkbar).
   def ui_link(schluessel, url, size: "w-5 h-5", stroke: 1.5, **html_options, &block)
     eintrag, attrs, beschriftung = ui_element!(schluessel, html_options)

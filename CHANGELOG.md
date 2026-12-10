@@ -15,6 +15,21 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+### Changed
+
+- An active filter now shows as an orange, filled filter icon (task lists,
+  invoices, documents) instead of a green one (#2844, from immoOS #1981).
+- Save buttons follow one rule: green, on the right, with a line of space above
+  — enforced by a guard test over all views (#2844, from immoOS #1800).
+- "Duplicate card" uses its own icon (columns-2-plus), distinct from copy
+  (#2844, from immoOS #1740).
+
+### Fixed
+
+- An open card highlights only the button or link that opened it, not the whole
+  heading row around it — e.g. the replies header of a task while its reply
+  card is open (#2844, from immoOS #1775).
+
 ## [0.8.1] - 2026-12-09
 
 ### Added

@@ -176,10 +176,10 @@
     <div class="relative">
       <%= ui_button :liste_filter_oeffnen,
             data: { action: "click->list-toolbar#toggleFilter" },
-            class: "relative p-1.5 rounded hover:bg-slate-100 cursor-pointer text-slate-500 hover:text-slate-900 #{'bg-slate-100 text-slate-900' if active_filter_count > 0}" do %>
+            class: "relative p-1.5 rounded hover:bg-slate-100 cursor-pointer #{filter_symbol_klasse(active_filter_count > 0)} #{'hover:text-slate-900' unless active_filter_count > 0}" do %>
         <span class="[&_svg]:w-4 [&_svg]:h-4"><%= icon "filter" %></span>
         <% if active_filter_count > 0 %>
-          <span class="absolute -top-0.5 -right-0.5 min-w-[1rem] h-4 px-1 rounded-full bg-emerald-600 text-white text-[10px] font-semibold flex items-center justify-center">
+          <span data-filter-zaehler class="absolute -top-0.5 -right-0.5 min-w-[1rem] h-4 px-1 rounded-full bg-orange-500 text-white text-[10px] font-semibold flex items-center justify-center">
             <%= active_filter_count %>
           </span>
         <% end %>

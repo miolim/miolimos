@@ -57,10 +57,8 @@
     <% end %>
   <% end %>
 
-  <div class="flex gap-2">
-    <%= ui_button :wartepunkt_speichern, type: :submit,
-          class: "px-3 py-1.5 rounded bg-amber-600 text-white text-sm hover:bg-amber-700 cursor-pointer" %>
-    <%= ui_link :wartepunkt_abbrechen, (awaiting.persisted? ? awaiting_path(awaiting) : awaitings_path),
-          class: "px-3 py-1.5 rounded border border-slate-200 text-sm hover:bg-slate-50" %>
-  </div>
+  <%# #2844 (aus immoOS #1800): Speichern grün und rechts, Abbrechen links daneben. %>
+  <%= ui_speichern_zeile :wartepunkt_speichern,
+        daneben: ui_link(:wartepunkt_abbrechen, (awaiting.persisted? ? awaiting_path(awaiting) : awaitings_path),
+                         class: "px-2 py-1 rounded border border-slate-200 text-xs hover:bg-slate-50") %>
 <% end %>

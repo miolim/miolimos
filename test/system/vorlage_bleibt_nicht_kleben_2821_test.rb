@@ -14,14 +14,22 @@ class VorlageBleibtNichtKleben2821Test < ApplicationSystemTestCase
 
   def slot_oeffnen
     assert_selector "[data-quick-create-bereit]", wait: 10
-    page.execute_script("document.activeElement?.blur()")   # Kürzel greift nicht in einem Feld
-    page.driver.browser.keyboard.type("g", "t")
+    # „g t" direkt an <body> schicken statt über die Tastatur: die Tastatur
+    # tippt dorthin, wo der Fokus steht, und eine gerade aufgehende Card
+    # holt ihn sich per requestAnimationFrame — auch nach einem blur()
+    # (in der CI rot, #2842). Geprüft wird hier die Vorlage, nicht der Fokus.
+    page.execute_script(<<~JS)
+      for (const key of ["g", "t"]) document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }))
+    JS
     find("input#quick_create_task_title", wait: 5)
   end
 
   test "nach einer Aufgabe aus der Vorlage hat die nächste keine Beschreibung" do
     feld = slot_oeffnen
-    feld.fill_in(with: "Xyz")
+    # send_keys statt fill_in: Cuprites fill_in schickt am Ende ein künstliches
+    # blur, der Picker blendet die Liste 150 ms später aus — kam die Antwort
+    # der Vorschlags-Anfrage schneller, war sie wieder weg (#2842, gemessen).
+    feld.send_keys("Xyz")
     find("[data-task-template-picker-target='list'] li", text: "Xyz Vorlage", wait: 5)
     page.execute_script(<<~JS)
       document.querySelector("[data-task-template-picker-target='list'] li")
@@ -30,11 +38,16 @@ class VorlageBleibtNichtKleben2821Test < ApplicationSystemTestCase
     assert_equal "aus der Vorlage", find("#quick_create_task_description", visible: false).value
     find("input#quick_create_task_title").send_keys(:enter)
     assert_no_selector "[data-quick-create-target='slot'][data-slot='task']:not(.hidden)", wait: 5
-    assert_equal "aus der Vorlage", Task.find_by!(title: "Xyz Vorlage").description
+    erste = Task.find_by!(title: "Xyz Vorlage")
+    assert_equal "aus der Vorlage", erste.description
+    # Die Anlage hängt die neue Aufgabe als Card an den Stapel. Erst wenn sie
+    # steht, das zweite „g t" schicken (in der CI scheiterte genau dieses
+    # zweite Öffnen, #2842).
+    assert_selector "[data-uuid='task:#{erste.id}']", wait: 10
 
     assert_equal "", find("#quick_create_task_description", visible: false).value
     feld = slot_oeffnen
-    feld.fill_in(with: "Ohne Vorlage")
+    feld.send_keys("Ohne Vorlage")
     find("input#quick_create_task_title").send_keys(:enter)
     assert_no_selector "[data-quick-create-target='slot'][data-slot='task']:not(.hidden)", wait: 5
     assert Task.exists?(title: "Ohne Vorlage")

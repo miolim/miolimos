@@ -1,0 +1,12 @@
+<%# #2849 (aus immoOS #1924 übernommen): die Art-Zeile oben in einer Detail-
+    Card. Seit R3 (Variante B) die erste Zeile der Werkzeugleiste: nur der
+    Name, nicht fett (Hans: „In dem Fall braucht der Entitätsname nicht fett zu
+    sein"), ohne Symbol — das Symbol des Spines steht auf derselben Höhe
+    daneben. Feste Höhe h-7, an der sich der Spine ausrichtet. Locals:
+    stack_id, optional ki_typ (Unterart einer Wissens-Card). %>
+<% art = card_art(local_assigns.fetch(:stack_id), ki_typ: local_assigns[:ki_typ]) %>
+<% if art %>
+  <div class="h-7 flex items-center gap-2 text-[15px] leading-tight text-emerald-700 truncate" data-card-art="<%= art[:name] %>">
+    <span class="truncate"><%= art[:name] %></span>
+  </div>
+<% end %>

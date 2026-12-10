@@ -18,7 +18,9 @@
       - copy       — Bool: blade_copy_button rendern (Default false)
       - copy_id    — Referenz für den Copy-Button (Default: stack_id)
       - variant    — Farbschema: "default" (slate) | "tree" (rot) |
-                     "source" (blau); Default "default" %>
+                     "source" (blau); Default "default"
+      - kopf       — false für list:-Cards ohne Namenszeile in der
+                     Werkzeugleiste (#2849); Default true %>
 <%
   variant = local_assigns.fetch(:variant, "default")
   scheme  = {
@@ -28,13 +30,25 @@
   }.fetch(variant)
   icon_class = local_assigns.fetch(:icon_class, scheme[:icon])
   copy_id    = local_assigns.fetch(:copy_id, local_assigns[:stack_id])
+  # #2849 (aus immoOS #1924 R3): Listen tragen ihren Namen oben in der
+  # Werkzeugleiste. Cards ohne diese Zeile (eigene Werkzeugleiste) geben
+  # `kopf: false` mit.
+  kopf = local_assigns[:stack_id].to_s.start_with?("list:") && local_assigns.fetch(:kopf, true)
 %>
 <aside class="stack-spine self-stretch w-7 shrink-0 border-r <%= scheme[:aside] %>
-              flex flex-col items-center pt-2 gap-2 cursor-pointer"
+              flex flex-col items-center <%= kopf ? "pt-1" : "pt-2" %> gap-2 cursor-pointer"
        title="<%= title %>"
        data-action="click->blade-stack#focusCard dblclick->blade-stack#toggleCollapse"
        <% if local_assigns[:stack_id] %>data-target-uuid="<%= stack_id %>"<% end %>>
   <%= local_assigns[:pre_icon] %>
+  <% if kopf %>
+    <%# #2849 (aus immoOS #1924 R3): wie shared/_blade_spine — Symbol auf der
+        Namenszeile, Kopier-Knopf auf der Werkzeugzeile, Text ab dem Inhalt. %>
+    <div class="spine-kopf shrink-0 flex flex-col items-center">
+      <span class="h-7 flex items-center <%= icon_class %>"><%= local_assigns[:icon_html] %></span>
+      <span class="h-7 flex items-center"><%= blade_copy_button(copy_id) if local_assigns.fetch(:copy, true) && copy_id %></span>
+    </div>
+  <% else %>
   <% if local_assigns[:icon_html] %>
     <span class="shrink-0 <%= icon_class %>"><%= icon_html %></span>
   <% end %>
@@ -45,8 +59,9 @@
   <% if local_assigns.fetch(:copy, true) && copy_id %>
     <%= blade_copy_button(copy_id) %>
   <% end %>
+  <% end %>
   <span class="text-xs <%= scheme[:label] %> font-medium whitespace-nowrap overflow-hidden text-ellipsis
-               [writing-mode:vertical-rl] min-h-0 flex-1"><%= label %></span>
+               [writing-mode:vertical-rl] min-h-0 flex-1 <%= "mt-3" if kopf %>"><%= label %></span>
   <%# #1677 (aus immoOS #1658): das Fragezeichen — Hilfe zu dieser Liste. %>
   <%= hilfe_spine_button(local_assigns[:stack_id]) %>
   <%= render "shared/blade_close_button" %>

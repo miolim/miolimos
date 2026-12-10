@@ -3,8 +3,13 @@
     Page-Reload. Locals: source. %>
 <%= turbo_frame_tag "source_detail_#{source.slug}" do %>
   <div class="space-y-3">
+    <%# #2849 (aus immoOS #1924): Art-Zeile — diese Card hat keine gemeinsame
+        Werkzeugleiste, die sie sonst bringt (wie Zeitbuchung, Themen-
+        Eigenschaften). Der Kopf darunter rückt deshalb nicht mehr bis an den
+        Card-Rand. %>
+    <div class="-mt-3"><%= render "shared/card_art", stack_id: "src:#{source.slug}" %></div>
     <%# Sticky Toolbar — Title-Inline-Edit, Action-Icons. %>
-    <div class="sticky -top-4 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-white/95 backdrop-blur z-20
+    <div class="sticky -top-4 -mx-4 px-4 pt-2 pb-2 bg-white/95 backdrop-blur z-20
                 border-b border-slate-100 flex items-center gap-1">
       <span class="shrink-0 text-blue-700"><%= icon "book_open", size: "w-6 h-6" %></span>
       <%= form_with model: source, url: source_path(source.slug), method: :patch,

@@ -14,10 +14,14 @@
        data-time-edit-card-url-value="<%= card_time_entry_path(entry) %>"
        data-time-edit-destroy-url-value="<%= time_entry_path(entry) %>">
     <div>
+      <%# #2849 (aus immoOS #1924): Art der Card über dem Titel (sonst über shared/blade_toolbar). %>
+      <%# -mt-3: Mitte der Zeile auf Höhe des Spine-Symbols (4 px + h-7/2),
+          wie die Namenszeile über der Werkzeugleiste. %>
+      <div class="-mt-3 mb-1"><%= render "shared/card_art", stack_id: stack_id %></div>
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full shrink-0
                      <%= entry.running? ? 'bg-emerald-500' : (entry.paused? ? 'bg-amber-400' : 'bg-slate-300') %>"></span>
-        <h2 class="font-semibold text-sm"><%= t("time_entries.entry") %> · <%= format_minutes(entry.duration_minutes) %></h2>
+        <h2 class="font-semibold text-sm"><%= format_minutes(entry.duration_minutes) %></h2>
         <%# #1005 (Hans): Card an Dashboard-Stack anhängen — in allen Card-Köpfen. %>
         <span class="ml-auto"><%= render "shared/append_dashboard_button", size: "w-4 h-4" %></span>
         <%# #533 (Hans-Wunsch): Buchung löschen, rechts oben. %>

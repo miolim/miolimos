@@ -687,6 +687,14 @@ de:
       timeentry: "Zeitbuchung"
       bankledger: "Bankkonto"
       settings: "Einstellungen"
+      # #2849 (aus immoOS #1924): Dieselben Namen stehen in der ersten Zeile
+      # der Card (CardArtHelper) — Schlüssel = Präfix der Stack-Kennung.
+      src: "Quelle"
+      time: "Zeitbuchung"
+      invoiceline: "Rechnungsposition"
+      topicprops: "Themen-Eigenschaften"
+      antwort: "Antwort"
+      faeden: "Nebenfäden"
       list_tasks: "Liste der Aufgaben"
       list_knowledge_items: "Liste des Wissens"
       list_persons: "Liste der Personen"

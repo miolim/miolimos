@@ -38,7 +38,7 @@
   </div>
 <% end %>
 <%= render "shared/blade_toolbar",
-      uuid: item.uuid,
+      uuid: item.uuid, art_ki_typ: item.item_type,
       toolbar_class: "-mx-4 -mt-4 px-4 pt-2 pb-2 bg-white",
       duplicate: in_stack, reload: in_stack, focus: in_stack,
       close: (in_stack && mode == :preview),

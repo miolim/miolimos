@@ -147,12 +147,19 @@ export const BladeStackSpineMixin = {
     const X_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`
     this.containerTarget.querySelectorAll(".stack-spine").forEach(spine => {
       if (spine.dataset.topUpgraded) return
-      const first = spine.querySelector(":scope > span:first-child")
+      // #2849 (aus immoOS #1924 R3): Bei Cards mit Kopfzeile steht das Symbol
+      // in `.spine-kopf` (feste Zeilenhöhe h-7) — der Knopf übernimmt dann
+      // diese Höhe, damit das Symbol auf der Namenszeile bleibt.
+      const kopf = spine.querySelector(":scope > .spine-kopf")
+      const first = kopf ? kopf.querySelector(":scope > span:first-child")
+                         : spine.querySelector(":scope > span:first-child")
       if (!first) return
       spine.dataset.topUpgraded = "1"
       const wrapper = document.createElement("button")
       wrapper.type = "button"
-      wrapper.className = "spine-top-close group/spine-top relative shrink-0 p-0 bg-transparent border-0 cursor-pointer"
+      // immoOS #2301: 20 px hoch plus je 4 px Rand füllt dieselbe 28-px-Zeile
+      // — das Kreuz bleibt quadratisch wie auf Cards ohne Kopfzeile.
+      wrapper.className = "spine-top-close group/spine-top relative shrink-0 p-0 bg-transparent border-0 cursor-pointer" + (kopf ? " h-5 my-1 flex items-center" : "")
       wrapper.title = window.t("blade_stack.close_card")
       wrapper.setAttribute("aria-label", window.t("blade_stack.close_card"))
       // #2692: Bedienelement aus dem Katalog — der Beschriftungs-Modus nennt
@@ -161,7 +168,8 @@ export const BladeStackSpineMixin = {
       wrapper.setAttribute("data-action", "click->blade-stack#closeCard")
       first.parentNode.insertBefore(wrapper, first)
       wrapper.appendChild(first)
-      first.classList.add("transition-opacity", "block", "group-hover/spine-top:opacity-0")
+      first.classList.add("transition-opacity", "group-hover/spine-top:opacity-0")
+      if (!kopf) first.classList.add("block")
       // #289 v2: heller Hintergrund + dunkles X (Hans: gleiche Optik wie
       // das X unten — kein rotes Kreuz, sondern bg-slate-100 + slate-700).
       const x = document.createElement("span")

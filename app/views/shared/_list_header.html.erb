@@ -1,9 +1,9 @@
 <%# #703 (Hans, 2026-06-15): Einheitlicher Topbereich aller Hauptlisten.
     Zwei Zeilen + Trennlinie (border-b dient als Trennlinie zur Liste):
-      Zeile 1: lead_icon + title links, `add` rechts (Hinzufügen, circle-plus).
-      Zeile 2: Zähler „angezeigt/gesamt" (5/20) + `search` links,
-               `controls` rechts (von rechts: Filter, Sort/Gruppierung,
-               Toggles, Mehrfachauswahl).
+      Seit #2849 (aus immoOS #1924 R3) EINE Zeile: Zähler „angezeigt/gesamt" (5/20) +
+      `search` links, `controls` und `add` rechts. lead_icon und title
+      zeigt die Card oben (Spine-Symbol + Name in der Werkzeugleiste);
+      title bleibt für den Beschriftungs-Modus.
     Locals:
       lead_icon  — Icon-Name (String) links
       title      — Listentitel
@@ -22,20 +22,16 @@
   controls   = local_assigns[:controls]
 %>
 <div class="sticky -top-3 -mx-3 -mt-3 px-3 pt-3 pb-2 bg-white/95 backdrop-blur z-20
-            border-b border-slate-100 space-y-1.5"
+            border-b border-slate-100"
      data-ui-label="Listen-Kopf: <%= title %>"><%# #704: Beschriftungs-Modus %>
-  <%# Zeile 1 %>
-  <div class="flex items-center gap-2">
-    <span class="shrink-0 text-slate-500 [&_svg]:w-5 [&_svg]:h-5"><%= icon lead_icon %></span>
-    <span class="font-semibold text-sm flex-1 min-w-0 truncate"><%= title %></span>
-    <%# #1049: Dashboard-Anhängen (#1005) sitzt jetzt in der Card-Werkzeug-
-        leiste (shared/_list_blade_toolbar) oberhalb dieses Kopfes. %>
-    <% if add %><span class="shrink-0 flex items-center gap-1"><%= add %></span><% end %>
-  </div>
-  <%# Zeile 2 %>
+  <%# #2849 (aus immoOS #1924 R3, Variante B): Symbol und Titel der Liste stehen nicht
+      mehr hier, sondern oben — der Name in der ersten Zeile der Werkzeugleiste
+      (`name`), das Symbol im Spine daneben. Was übrig bleibt, ist EINE Zeile:
+      Zähler, Suche, Steuerung, Hinzufügen. %>
   <div class="flex items-center gap-2">
     <span class="text-xs text-slate-400 tabular-nums shrink-0"><%= count_slot || count %>/<%= total %></span>
     <div class="flex-1 min-w-0"><%= search if search %></div>
     <% if controls %><span class="shrink-0 flex items-center gap-1"><%= controls %></span><% end %>
+    <% if add %><span class="shrink-0 flex items-center gap-1"><%= add %></span><% end %>
   </div>
 </div>

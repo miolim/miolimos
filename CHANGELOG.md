@@ -36,6 +36,14 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Changed
 
+- Every detail card names its kind in the first line above its toolbar (Task,
+  Person, Organization, Note, Time entry, Source …; knowledge cards name their
+  subtype), list cards show their name there; the list headers lose their own
+  icon and title and fit on one line. The spine aligns with it: its icon sits
+  on the name line, the copy button on the toolbar line, its text starts with
+  the content; the kind leads the spine tooltip (#2849, from immoOS #1924/#1956).
+- The gap between card frame and title now equals the gap between title and
+  toolbar; toolbar icons share one size (20 px) (#2849, from immoOS #1924/#1956).
 - Clicking a marker in a help card highlights the spot in every matching card
   of the stack, not only the first one; the labeling mode frames a whole label
   including its suffix such as "(optional)" (#2847, from immoOS #1713).

@@ -88,7 +88,9 @@ export default class extends Controller {
     zeichen.className = "shrink-0 text-slate-500 [&_svg]:w-4 [&_svg]:h-4"
     // Das Entitäts-Zeichen ist das erste SVG im Spine (blade_spine: icon_html
     // steht vor Kopier-Knopf, Verlauf und Schließen).
-    const svg = spine?.querySelector(":scope > span:first-of-type svg")
+    // #2849 (aus immoOS #1924 R3): bei Cards mit Kopfzeile stecken Zeichen und Kopier-
+    // Knopf in `.spine-kopf`.
+    const svg = spine?.querySelector(":scope > .spine-kopf svg") || spine?.querySelector(":scope > span:first-of-type svg")
     if (svg) zeichen.append(svg.cloneNode(true))
 
     const titel = document.createElement("span")

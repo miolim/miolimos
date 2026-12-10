@@ -15,7 +15,7 @@
                 bg-white border-l border-slate-200 first:border-l-0
                 flex">
 
-  <%= render "shared/list_blade_spine",
+  <%= render "shared/list_blade_spine", stack_id: stack_id,
         title: t("communications.index_title"),
         icon_html: icon("communications"),
         label: t("communications.index_title") %>
@@ -24,12 +24,11 @@
     <%# #1049: Card-Werkzeugleiste wie bei Detail-Cards — Body ohne Padding,
         daher ohne Negativ-Margins; vor dem Frame, damit Sortier-/Filter-
         Reloads sie nicht mitrendern. %>
-    <%= render "shared/list_blade_toolbar", stack_id: stack_id,
+    <%= render "shared/list_blade_toolbar", stack_id: stack_id, name: t("communications.index_title"),
           toolbar_class: "px-3 pt-2 pb-2 bg-white" %>
     <%# #558: Sortieren/Filtern in-place in diesem Frame (Stack bleibt). %>
     <turbo-frame id="communications_list_frame" class="contents">
     <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 py-2 flex flex-wrap items-center gap-2">
-      <h1 class="font-semibold text-sm"><%= t("communications.index_title") %></h1>
 
       <span class="ml-auto flex items-center gap-1">
         <%# #1018 (Hans, 2026-07-16): Mehrfachauswahl-Modus (wie bei Aufgaben). %>

@@ -50,7 +50,7 @@
                 bg-white border-l border-slate-200 first:border-l-0
                 flex">
 
-  <%= render "shared/list_blade_spine",
+  <%= render "shared/list_blade_spine", stack_id: stack_id,
         title: t("knowledge.index_title"),
         icon_html: icon("knowledge"),
         label: t("knowledge.index_title") %>
@@ -59,7 +59,7 @@
        data-controller="list-search">
     <%# #1049: Card-Werkzeugleiste wie bei Detail-Cards — vor dem Frame,
         damit Sortier-/Filter-Reloads sie nicht mitrendern. %>
-    <%= render "shared/list_blade_toolbar", stack_id: stack_id %>
+    <%= render "shared/list_blade_toolbar", stack_id: stack_id, name: t("knowledge.index_title") %>
     <%# #558: Sortieren/Filtern rendert IN-PLACE in diesem Frame (Stack bleibt).
         display:contents = layout-neutral (sticky Header bleibt funktionsfähig). %>
     <turbo-frame id="knowledge_list_frame" class="contents">

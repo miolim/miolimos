@@ -678,6 +678,14 @@ en:
       timeentry: "Time entry"
       bankledger: "Bank account"
       settings: "Settings"
+      # #2849 (from immoOS #1924): the same names head each card
+      # (CardArtHelper) — key = prefix of the stack id.
+      src: "Source"
+      time: "Time entry"
+      invoiceline: "Invoice line"
+      topicprops: "Topic properties"
+      antwort: "Reply"
+      faeden: "Side threads"
       list_tasks: "Task list"
       list_knowledge_items: "Knowledge list"
       list_persons: "People list"

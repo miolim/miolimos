@@ -39,7 +39,7 @@
          class="shrink-0 text-slate-500 hover:text-slate-800 [&_svg]:w-4 [&_svg]:h-4"><%= icon "external_link" %></a>
     <% end %>
   <% end %>
-  <%= render "shared/blade_spine", stack_id: item.uuid, title: item.title,
+  <%= render "shared/blade_spine", stack_id: item.uuid, title: item.title, art_ki_typ: item.item_type,
         icon_html: knowledge_type_icon(item, size: "w-5 h-5"), label: item.title,
         topics: item.topics, extra_actions: (is_pdf ? spine_extra : nil) %>
 

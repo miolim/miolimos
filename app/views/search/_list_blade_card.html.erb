@@ -28,12 +28,11 @@
         label: label %>
 
   <div class="flex-1 min-w-0 min-h-0 overflow-y-auto p-3 space-y-2">
-    <%= render "shared/list_blade_toolbar", stack_id: stack_id %>
+    <%= render "shared/list_blade_toolbar", stack_id: stack_id, name: label %>
 
     <div class="sticky -top-3 -mx-3 -mt-3 px-3 pt-3 pb-2 bg-white/95 backdrop-blur z-20
                 border-b border-slate-100 flex items-center gap-2">
-      <span class="text-slate-500"><%= icon "search" %></span>
-      <span class="font-semibold text-sm truncate" title="<%= search.query %>"><%= search.query %></span>
+      <%# #2849 (aus immoOS #1924 R3): Symbol und Name stehen oben (Spine + Werkzeugleiste). %>
       <% if (marke = search_bereich_marke(search)).present? %>
         <span class="shrink-0 max-w-[12rem] truncate rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[11px] text-emerald-800"
               title="<%= marke %>" data-such-bereich-marke><%= marke %></span>

@@ -55,7 +55,7 @@
        data-controller="list-search">
     <%# #1049: Card-Werkzeugleiste wie bei Detail-Cards — vor dem Frame,
         damit In-Place-Reloads sie nicht mitrendern. %>
-    <%= render "shared/list_blade_toolbar", stack_id: stack_id %>
+    <%= render "shared/list_blade_toolbar", stack_id: stack_id, name: t("nav.contacts") %>
    <%= turbo_frame_tag "persons_list_body" do %>
     <%# #703 (Hans): einheitlicher Topbereich. Add = Typ-Picker (Plus),
         Controls = Bekanntheits-Toggle (#702). %>

@@ -10,9 +10,11 @@
       - stack_id — die list:*-Stack-ID der Card (Pflicht)
       - alle weiteren blade_toolbar-Locals (entity_actions, duplicate/reload/
         focus/close, toolbar_class für Cards mit p-4- oder padding-losem
-        Body) werden durchgereicht %>
+        Body) werden durchgereicht
+      - name — #2849 (aus immoOS #1924 R3): Name der Liste, steht in der
+        ersten Zeile der Werkzeugleiste (Symbol im Spine daneben) %>
 <%= render "shared/blade_toolbar",
       { uuid: stack_id,
         toolbar_class: "-mx-3 -mt-3 mb-3 px-3 pt-2 pb-2 bg-white" }
-        .merge(local_assigns.slice(:entity_actions, :append_dashboard, :duplicate,
+        .merge(local_assigns.slice(:name, :entity_actions, :append_dashboard, :duplicate,
                                    :reload, :focus, :close, :toolbar_class)) %>

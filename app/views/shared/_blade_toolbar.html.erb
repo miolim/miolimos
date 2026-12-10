@@ -16,7 +16,10 @@
       - toolbar_class  — Container-Positions/-Abstands/-Hintergrund-Klassen
                          (Default `-mx-4 -mt-4 px-4 pt-2 pb-2 bg-white`; z. B.
                          Topic-Toolbar nutzt px-3, Kommunikation eine sticky-
-                         Variante mit bg-white/95 backdrop-blur) %>
+                         Variante mit bg-white/95 backdrop-blur)
+      - name           — #2849: Name einer Listen-Card für die erste Zeile
+      - art            — false unterdrückt die Art-Zeile einer Detail-Card
+      - art_ki_typ     — Unterart einer Wissens-Card (Person, Notiz …) %>
 <%
   entity_actions = local_assigns.fetch(:entity_actions, "".html_safe)
   show_append    = local_assigns.fetch(:append_dashboard, true)
@@ -28,8 +31,29 @@
   show_close     = local_assigns.fetch(:close, true)
   outer_class    = local_assigns.fetch(:toolbar_class, "-mx-4 -mt-4 px-4 pt-2 pb-2 bg-white")
 %>
-<div data-ui-label="Card-Werkzeugleiste"
-     class="<%= outer_class %> border-b border-slate-100 flex items-center gap-2 text-slate-500">
+<%# #2849 (aus immoOS #1924 R3, Hans: „Dann nehmen wir B"): ÜBER der
+    Werkzeugleiste steht in der ersten Zeile, was die Card ist — bei Detail-
+    Cards die Art (shared/card_art, ohne eigenes Symbol: das Symbol des Spines
+    steht auf derselben Höhe daneben), bei Listen ihr Name (`name`). Beide
+    Zeilen haben eine feste Höhe (h-7): Der Spine richtet Symbol, Kopier-Knopf
+    und Text an ihnen aus (shared/_blade_spine, `.spine-kopf`). %>
+<%
+  art_zeile = if local_assigns[:name].present?
+                tag.div(local_assigns[:name], class: "h-7 flex items-center text-[15px] leading-tight text-emerald-700 truncate", data: { card_art: local_assigns[:name] })
+              elsif local_assigns.fetch(:art, true) && local_assigns[:uuid].present? && card_art(local_assigns[:uuid], ki_typ: local_assigns[:art_ki_typ])
+                render("shared/card_art", stack_id: local_assigns[:uuid], ki_typ: local_assigns[:art_ki_typ])
+              end
+%>
+<div data-ui-label="Card-Werkzeugleiste" class="<%= outer_class %> border-b border-slate-100">
+<%# #2849 (aus immoOS #1956, Hans: „Die Abstände zwischen Card-Rahmen und
+    Titel (1), Titel und Card-Toolbar (2) und Cardtool-Bar und Inhalt (3) sind
+    unterschiedlich … 1 entsprechend kleiner machen"): Die Namenszeile rückt
+    um 4 px nach oben — dann sind alle drei Abstände gleich (je ~9 px). Der
+    Spine rückt mit (pt-1 statt pt-2). %>
+<% if art_zeile %><div class="-mt-1"><%= art_zeile %></div><% end %>
+<%# Werkzeug- und Reiter-Symbole gleich groß (20 px): die Größe steht EINMAL
+    am Container, nicht an jedem Knopf. %>
+<div class="h-7 flex items-center gap-2 text-slate-500 [&_svg]:w-5 [&_svg]:h-5">
   <%= entity_actions %>
   <div class="mr-auto"></div>
   <%# #1005 (Hans): Card an den Dashboard-Stack anhängen — ohne Navigation,
@@ -71,4 +95,5 @@
   <% if show_close %>
     <%= render "shared/blade_toolbar_close" %>
   <% end %>
+</div>
 </div>

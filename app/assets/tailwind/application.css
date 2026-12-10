@@ -550,6 +550,19 @@ body:not(.has-blade-stack) .topbar-tastenhinweis {
   .stack-card .stack-spine > * {
     margin-bottom: 0 !important;
   }
+  /* #2849 (aus immoOS #1924 R3): Zeichen und Kopier-Knopf stehen am Desktop untereinander
+     auf Namens- und Werkzeugzeile; mobil liegt der Spine waagerecht — dann
+     nebeneinander, ohne die festen Zeilenhöhen und ohne den Abstand zum Text. */
+  .stack-card .stack-spine .spine-kopf {
+    flex-direction: row !important;
+    gap: 0.5rem;
+  }
+  .stack-card .stack-spine .spine-kopf > span {
+    height: auto !important;
+  }
+  .stack-card .stack-spine .\[writing-mode\:vertical-rl\] {
+    margin-top: 0 !important;
+  }
 }
 
 /* #1955 (Hans): Der Titel einer reaktivierten Aufgabe blieb durchgestrichen,

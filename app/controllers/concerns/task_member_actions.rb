@@ -108,9 +108,17 @@ module TaskMemberActions
         AwaitingTopic.find_or_create_by!(awaiting: awaiting, topic: topic)
       end
     end
-    redirect_to awaiting_path(awaiting), notice: "Wartepunkt angelegt"
+    respond_to do |format|
+      # #2848 (aus immoOS #1742): aus der Card (anlegen-in-card) — der Stapel
+      # bleibt, die Card lädt nach, eine offene Wartepunkt-Liste auch.
+      format.json { render json: { ok: true, id: awaiting.id, aktualisieren: [ "list:awaitings" ] } }
+      format.html { redirect_to awaiting_path(awaiting), notice: "Wartepunkt angelegt" }
+    end
   rescue ActiveRecord::RecordInvalid => e
-    redirect_to task_path(@task), alert: e.message
+    respond_to do |format|
+      format.json { render json: { error: e.message }, status: :unprocessable_entity }
+      format.html { redirect_to task_path(@task), alert: e.message }
+    end
   end
 
   # Asana-style: Task in eine andere Sektion ziehen — setzt commitment.

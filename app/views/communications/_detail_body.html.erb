@@ -15,7 +15,9 @@
     <%# Wartepunkt — Icon öffnet ein kleines Formular (Worauf? + Datum). %>
     <%# #1720 (aus immoOS #1717): klappt IN der Card auf statt als Popup darüber. %>
     <% mail_wartepunkt = capture do %>
-      <%= form_with url: create_awaiting_communication_path(comm), method: :post, local: true, class: "space-y-2", data: { turbo_frame: "_top" } do |f| %>
+      <%# #2848 (aus immoOS #1742): anlegen-in-card — die Mail-Card lädt nach, der Stapel bleibt. %>
+      <%= form_with url: create_awaiting_communication_path(comm), method: :post, local: true, class: "space-y-2",
+            data: { turbo_frame: "_top", controller: "anlegen-in-card", action: "submit->anlegen-in-card#absenden" } do |f| %>
         <div>
           <label data-i18n-key="awaitings.title_label" class="block text-xs text-slate-600 mb-1"><%= t("awaitings.title_label") %></label>
           <%= f.text_area :description, rows: 2,

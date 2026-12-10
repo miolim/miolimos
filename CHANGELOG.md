@@ -60,6 +60,10 @@ release is cut, this section is renamed to the new version and a fresh
   (with the cards opened next to it), not just its first card; the recent
   lists refresh as soon as a card counts as viewed, without reloading the page
   (#2846, from immoOS #2309/#1977).
+- Creating a follow-up ("Wartepunkt") from a task or an email, or a subtopic
+  from a topic's tab, keeps the stack: only the card it was created from
+  reloads, instead of navigating to the new record's page (#2848, from immoOS
+  #1742).
 
 ### Fixed
 

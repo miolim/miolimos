@@ -9,7 +9,9 @@
 <% subs    = topic.sub_topics.order(:name).to_a %>
 <% n_total = topic.descendant_topics.size %>
 <% quick_add_html = capture do %>
+  <%# #2848 (aus immoOS #1742): anlegen-in-card — das Unterthema erscheint im Reiter, der Stapel bleibt. %>
   <%= form_with url: topics_path, method: :post, local: true,
+        data: { controller: "anlegen-in-card", action: "submit->anlegen-in-card#absenden" },
         class: "flex items-center gap-2 w-full" do |f| %>
     <%= hidden_field_tag "topic[parent_topic_id]", topic.id %>
     <%= text_field_tag "topic[name]", nil,

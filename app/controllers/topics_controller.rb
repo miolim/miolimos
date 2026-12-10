@@ -164,10 +164,18 @@ class TopicsController < ApplicationController
   def create
     @topic = Topic.new(topic_params.merge(creator: current_actor))
     if @topic.save
-      # #2406: aus der Themen-Liste im Stack bleiben, neues Thema als Card anhängen.
-      redirect_to (stay_in_stack_redirect_to("list:topic:#{@topic.slug}") || topic_path(@topic)), notice: "Thema angelegt"
+      respond_to do |format|
+        # #2848 (aus immoOS #1742): Unterthema aus dem Reiter der Themen-Card
+        # (anlegen-in-card) — keine neue Card, die Card lädt nach.
+        format.json { render json: { ok: true, slug: @topic.slug }, status: :created }
+        # #2406: aus der Themen-Liste im Stack bleiben, neues Thema als Card anhängen.
+        format.html { redirect_to (stay_in_stack_redirect_to("list:topic:#{@topic.slug}") || topic_path(@topic)), notice: "Thema angelegt" }
+      end
     else
-      render :new, status: :unprocessable_entity
+      respond_to do |format|
+        format.json { render json: { error: @topic.errors.full_messages.to_sentence }, status: :unprocessable_entity }
+        format.html { render :new, status: :unprocessable_entity }
+      end
     end
   end
 

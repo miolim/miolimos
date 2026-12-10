@@ -148,9 +148,16 @@ class CommunicationsController < ApplicationController
       end
     end
 
-    redirect_to awaiting_path(awaiting), notice: "Wartepunkt angelegt"
+    respond_to do |format|
+      # #2848 (aus immoOS #1742): aus der Card (anlegen-in-card) — der Stapel bleibt.
+      format.json { render json: { ok: true, id: awaiting.id, aktualisieren: [ "list:awaitings" ] } }
+      format.html { redirect_to awaiting_path(awaiting), notice: "Wartepunkt angelegt" }
+    end
   rescue ActiveRecord::RecordInvalid => e
-    redirect_to communication_path(@communication), alert: e.message
+    respond_to do |format|
+      format.json { render json: { error: e.message }, status: :unprocessable_entity }
+      format.html { redirect_to communication_path(@communication), alert: e.message }
+    end
   end
 
   private

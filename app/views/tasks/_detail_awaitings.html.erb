@@ -7,7 +7,9 @@
 <%# #1720 (aus immoOS #1717): Das Formular klappt in der Card auf — derselbe
     Baustein wie überall, und der Hilfe-Zeiger kann es öffnen. %>
 <% wartepunkt_form = capture do %>
+  <%# #2848 (aus immoOS #1742): anlegen-in-card — die Aufgaben-Card lädt nach, der Stapel bleibt. %>
   <%= form_with url: create_awaiting_task_path(task), method: :post, local: true,
+        data: { controller: "anlegen-in-card", action: "submit->anlegen-in-card#absenden" },
         class: "pl-6 space-y-2" do |f| %>
     <div>
       <label data-i18n-key="awaitings.title_label" class="block text-xs text-slate-600 mb-1"><%= t("awaitings.title_label") %></label>

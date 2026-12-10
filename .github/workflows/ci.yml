@@ -119,3 +119,14 @@ jobs:
         run: bin/rails tailwindcss:build
       - name: Run system tests
         run: bin/rails test:system
+      # #2842: Bei Rot die Fehler-Screenshots (Rails legt sie unter
+      # tmp/screenshots ab) als Artefakt hochladen — sonst lässt sich ein
+      # Fehler, der nur in der CI auftritt, nicht ansehen.
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: system-test-screenshots
+          path: tmp/screenshots
+          if-no-files-found: ignore
+          retention-days: 7

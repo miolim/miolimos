@@ -15,6 +15,13 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+### Added
+
+- The open tab of a card is part of its stack address (`<uuid>.communication`,
+  `list:time_entries.task`): reloading, a link, the history or logging in again
+  open the card on that tab. The first tab is left out of the address, and
+  switching tabs is not a history step (#2847, from immoOS #1691).
+
 ### Changed
 
 - An active filter now shows as an orange, filled filter icon (task lists,

@@ -205,6 +205,27 @@ class BladeStackLoader
     "list"          => :list
   }.freeze
 
+  # #2847 (aus immoOS #1691 übernommen): Der offene Reiter einer Card steht in
+  # ihrer Adresse hinter einem Punkt (`<uuid>.communication`,
+  # `list:time_entries.task`). Er gehört nicht zur Kennung des Datensatzes; die
+  # Card trägt im DOM weiter `<uuid>`, den Reiter stellt der Browser ein
+  # (lib/stack_reiter — dieselbe Regel). Hilfe-Schlüssel tragen ihren Punkt
+  # selbst (`help:ki.communication`), Themen-Listen ihren Reiter nach dem
+  # Doppelpunkt, und Quellen-Slugs wie Tag-Namen dürfen einen Punkt enthalten.
+  REITER_ENDUNG = /\A([^.]+)\.([a-z0-9_]+)\z/
+  EIGENE_FORM = /\A(help:|list:topic:|list:tag:|taglist:|src:)/
+
+  # Adress-Kennung → [Kennung ohne Reiter, Reiter oder nil].
+  def self.reiter_abtrennen(token)
+    t = token.to_s
+    return [t, nil] if t.match?(EIGENE_FORM)
+
+    m = REITER_ENDUNG.match(t)
+    m ? [m[1], m[2]] : [t, nil]
+  end
+
+  def self.ohne_reiter(token) = reiter_abtrennen(token).first
+
   # Parst den stack-Param zu Items. Optimiert: pro Typ ein Bulk-Query,
   # nicht n+1.
   def self.parse(stack_param)
@@ -213,7 +234,10 @@ class BladeStackLoader
     return [] if tokens.empty?
 
     by_kind = { ki: [], ki_refs: [], task: [], topic: [], topic_list: [], tag_list: [], search_list: [], topic_render: [], topic_refs: [], source: [], awaiting: [], communication: [], document: [], invoice: [], invoice_line: [], tree_focus: [], settings_page: [], settings_sub: [], inbox_item: [], help: [], time_entry: [], bank_ledger: [], nebenfaeden: [], antwort: [], list: [] }
-    classified = tokens.map do |t|
+    classified = tokens.map do |token|
+      # #2847 (aus immoOS #1691): der Reiter hinter dem Punkt landet in `meta`.
+      t, reiter = reiter_abtrennen(token)
+      reiter_meta = reiter ? { tab: reiter } : nil
       kind, id, meta =
         if t.start_with?("list:topic:")
           # #247: list:topic:<slug> wird als topic_list interpretiert.
@@ -252,9 +276,9 @@ class BladeStackLoader
         elsif t.include?(":")
           prefix, rest = t.split(":", 2)
           k = PREFIXES[prefix]
-          k ? [k, rest, nil] : nil
+          k ? [k, rest, reiter_meta] : nil
         else
-          [:ki, t, nil]
+          [:ki, t, reiter_meta]
         end
       next nil unless kind && id.present?
       by_kind[kind] << id

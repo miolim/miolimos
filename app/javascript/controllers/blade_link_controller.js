@@ -4,6 +4,7 @@ import { ohneModifier, oeffnungsart } from "lib/blade_open_menu"
 import { BladeStackRoutes } from "lib/blade_stack_routes"
 import { adresseMitStapel } from "lib/stack_merkplatz"
 import { adresseMitKartenStapel } from "lib/stack_merkplatz_karte" // #2846 (aus immoOS #2309)
+import { uuidVon } from "lib/stack_reiter" // #2847 (aus immoOS #1691)
 
 // #163 Phase 4: Generischer „append-to-stack"-Trigger fuer Elemente
 // AUSSERHALB des blade-stack-DOM-Teilbaums (insbesondere die Sidebar).
@@ -148,7 +149,7 @@ export default class extends Controller {
     // #2846 (aus immoOS #2309): Eine einzelne Card (Zuletzt-Listen, Angeheftetes) holt den
     // Stapel, der mit ihr begann (lib/stack_merkplatz_karte).
     const neu = liste.startsWith("list:") ? adresseMitStapel(quelle, liste, lies)
-                                          : adresseMitKartenStapel(quelle, liste, lies)
+                                          : adresseMitKartenStapel(quelle, liste, lies, uuidVon)
     if (neu && neu !== ausloeser.getAttribute("href")) ausloeser.setAttribute("href", neu)
   }
 }

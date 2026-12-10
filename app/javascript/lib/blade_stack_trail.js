@@ -22,6 +22,7 @@
 //   _restoreSessionStackIfNeeded     — beim Connect ohne ?stack=
 
 import { StackSnapshotSync } from "lib/stack_snapshot_sync"
+import { uuidVon } from "lib/stack_reiter" // #2847 (aus immoOS #1691)
 import { kartenStapelMerken } from "lib/stack_merkplatz_karte" // #2846 (aus immoOS #2309)
 import { einstiegsliste, sitzungsSchluessel, dauerSchluessel, nurEinstieg, passtZurListe, listenKern,
          nenntReiter } from "lib/stack_merkplatz"
@@ -37,7 +38,9 @@ export const BladeStackTrailMixin = {
   // State als neuen Trail-Eintrag pushen. Wenn currentIndex < length-1,
   // wird der Forward-Teil verworfen (Browser-Verhalten).
   pushTrailState() {
-    const state = this.openUuids()
+    // #2847 (aus immoOS #1691): Trail-Stände sind Adress-Kennungen (mit
+    // Reiter) — so tragen Verlauf und Server-Snapshot den Reiter mit.
+    const state = this.openTokens()
     if (this.currentIndex < this.trail.length - 1) {
       this.trail = this.trail.slice(0, this.currentIndex + 1)
     }
@@ -91,10 +94,14 @@ export const BladeStackTrailMixin = {
     // behalten (greedy, duplikatfest über fortlaufenden indexOf),
     // Überzählige entfernen, Fehlende an ihrer Position nachladen.
     const nodes = Array.from(this.containerTarget.querySelectorAll(".stack-card"))
+    // #2847 (aus immoOS #1691): verglichen wird ohne Reiter-Endung — dieselbe
+    // Card, anderer Reiter, bleibt stehen und bekommt unten nur den Reiter
+    // eingestellt.
+    const zielUuids = target.map(t => uuidVon(t))
     const keep = []
     let ti = 0
     for (const node of nodes) {
-      const idx = target.indexOf(node.dataset.uuid, ti)
+      const idx = zielUuids.indexOf(node.dataset.uuid, ti)
       if (idx !== -1) { keep.push({ node, idx }); ti = idx + 1 }
     }
     const keptNodes = new Set(keep.map(k => k.node))
@@ -111,6 +118,9 @@ export const BladeStackTrailMixin = {
       const beforeNode = keep.find(k => k.idx > i)?.node || null
       await this.appendCardBare(target[i], { beforeNode })
     }
+    // #2847 (aus immoOS #1691): behaltene Cards auf den Reiter des Ziel-Stands
+    // stellen.
+    keep.forEach(k => this._reiterAnwenden(target[k.idx]))
 
     this.restickify()
     this.applyHighlighting()
@@ -169,6 +179,8 @@ export const BladeStackTrailMixin = {
   async syncFromUrl() {
     const url = new URL(window.location.href)
     const raw = url.searchParams.get("stack") || ""
+    // #2847 (aus immoOS #1691): Adress-Kennungen mit Reiter — appendCardBare
+    // holt ohne und stellt den Reiter danach ein.
     const uuids = raw.split(",").map(s => s.trim()).filter(Boolean)
     this.snapshotToHistory()
     this.containerTarget.innerHTML = ""
@@ -232,9 +244,11 @@ export const BladeStackTrailMixin = {
     // #2846 (aus immoOS #2309): Beginnt der Stapel mit einer einzelnen Card,
     // merkt er sich auch unter ihr — der Zuletzt-Eintrag dieser Card holt ihn
     // zurück.
+    // #2847: Der Reiter gehört nicht zur Card (lib/stack_reiter, aus immoOS
+    // #1691) — die Eingangs-Card wird ohne ihn gemerkt.
     kartenStapelMerken(uuids, (schluessel, wert, art) => {
       try { (art === "sitzung" ? sessionStorage : localStorage).setItem(schluessel, wert) } catch (_) { /* silent */ }
-    })
+    }, uuidVon)
   },
 
   // #1850 (aus immoOS #1744): der gemerkte Stand zu einer Einstiegsliste —
@@ -292,20 +306,28 @@ export const BladeStackTrailMixin = {
     //     Die übrigen Cards kommen trotzdem zurück — derselbe Stapel.
     //   • Sie nennt keinen (`/topics/x` rendert den Vorgabe-Reiter) → der
     //     gemerkte Reiter gewinnt, die gerenderte Card wird getauscht (#1918).
+    //
+    // #2847 (aus immoOS #1691): Trägt eine Liste ihren Reiter hinter dem Punkt
+    // (`list:time_entries.task`), ist es dieselbe Card — nichts zu tauschen;
+    // den gemerkten Reiter stellt `_reiterAnwenden` unten ein.
     const gemerkteListe = this._einstiegsliste(ids)
     if (gemerkteListe && liste && gemerkteListe !== liste &&
         listenKern(gemerkteListe) === listenKern(liste)) {
       if (nenntReiter(einstieg)) {
         ids[ids.indexOf(gemerkteListe)] = liste
-      } else {
+      } else if (uuidVon(gemerkteListe) !== uuidVon(liste)) {
         const vorhanden = this.cardForUuid(liste)
         if (vorhanden) await this._tauscheCardInhalt(vorhanden, gemerkteListe)
       }
     }
 
     // Nach einem möglichen Tausch neu lesen.
+    // #2847 (aus immoOS #1691): gemerkt ist die Adress-Kennung (mit Reiter);
+    // geholt wird ohne, der Reiter wird danach eingestellt — auch bei schon
+    // offenen Cards.
     const open = new Set(this.openUuids())
-    const fehlend = ids.filter(id => !open.has(id))
+    ids.filter(id => open.has(uuidVon(id))).forEach(id => this._reiterAnwenden(id))
+    const fehlend = ids.filter(id => !open.has(uuidVon(id)))
                        .map(id => ({ id, url: this._urlForStackId(id) }))
                        .filter(e => e.url)
     if (!fehlend.length) return
@@ -336,7 +358,7 @@ export const BladeStackTrailMixin = {
         .catch(e => { console.warn("session-restore: failed for", id, e); return null })
     ))
 
-    geladen.forEach((html) => {
+    geladen.forEach((html, i) => {
       if (!html) return
       const { nodes, card } = this._parseCardHtml(html)
       if (!card) return
@@ -344,6 +366,7 @@ export const BladeStackTrailMixin = {
       // herausgefiltert); doppelte Kennungen fängt _uniquifyCardId ab.
       this.containerTarget.querySelectorAll(":scope > p").forEach(el => el.remove())
       this._kartenHtmlAnhaengen(nodes, card)
+      this._reiterAnwenden(fehlend[i].id) // #2847 (aus immoOS #1691)
     })
   }
 }

@@ -13,7 +13,10 @@
 <div data-controller="blade-stack"
      data-blade-stack-card-url-template-value="<%= card_knowledge_item_path(uuid: 'UUID') %>"
      data-blade-stack-history-storage-key-value="<%= DashboardController::PAGE_HISTORY_KEY %>"
-     <% if @stack_restored %>data-blade-stack-server-restored-value="true"<% end %>
+     <%# #2847 (aus immoOS #1691): die wiederhergestellten Kennungen MIT Reiter
+         (`<uuid>.communication`) — die Cards stehen, der Reiter kommt daher. %>
+     <% if @stack_restored %>data-blade-stack-server-restored-value="true"
+     data-blade-stack-restored-stack-value="<%= params[:stack] %>"<% end %>
      <%# #1582: bewusst leerer Start — der Client stellt dann nichts wieder her. %>
      <% if @start_empty %>data-blade-stack-start-empty-value="true"<% end %>
      <%= raw blade_stack_pref_attrs %>

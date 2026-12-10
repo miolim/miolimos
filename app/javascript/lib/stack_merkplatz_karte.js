@@ -15,9 +15,8 @@
 // nur, wenn er wirklich mit DIESER Card beginnt.
 //
 // Ohne Importe (prüfbar mit `node --test`): Die Regel „Reiter gehört nicht zur
-// Card" reicht der Aufrufer herein (`ohneReiter`). Im Kern trägt eine Card
-// ihren Reiter noch nicht in der Adresse — das kommt mit #1691 (#2847); bis
-// dahin ist `ohneReiter` die Identität.
+// Card" (lib/stack_reiter#uuidVon, #2847 aus immoOS #1691) reicht der Aufrufer
+// herein (`ohneReiter`).
 
 // Die Eingangs-Card eines Stapels — die erste, wenn sie keine Liste ist.
 export function einstiegskarte(ids, ohneReiter = (t) => t) {

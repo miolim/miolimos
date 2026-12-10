@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { reiterAusAdresse } from "lib/stack_reiter"
 
 // #533 #5 (Hans, 2026-06-07): schlichte clientseitige Reiter. Tabs + Panels
 // tragen data-name; Klick auf einen Tab zeigt das passende Panel und hebt den
@@ -21,10 +22,16 @@ export default class extends Controller {
 
   connect() {
     const names  = this.tabTargets.map((t) => t.dataset.name)
-    const wunsch = this.hasInitialValue && names.includes(this.initialValue) ? this.initialValue : null
+    // #2847 (aus immoOS #1691 übernommen): Die ADRESSE gewinnt
+    // (`<uuid>.communication`) — nach dem Neu-Anmelden, aus einem Link, aus
+    // dem Verlauf. Nur die äußerste Leiste einer Card steht in der Adresse;
+    // verschachtelte bleiben beim Sitzungsgedächtnis. Ohne Endung in der
+    // Adresse gilt wie bisher das Gemerkte, sonst der erste Reiter.
+    const adresse = this._reiterAusAdresse(names)
+    const wunsch = (this.hasInitialValue && names.includes(this.initialValue) ? this.initialValue : null) || adresse
     const stored = this.hasStorageKeyValue ? sessionStorage.getItem(this._key()) : null
     const target = wunsch || (stored && names.includes(stored) ? stored : names[0])
-    if (target) this._activate(target)
+    if (target) this._activate(target, { initial: true })
     if (wunsch && this.hasStorageKeyValue) sessionStorage.setItem(this._key(), wunsch)
   }
 
@@ -49,7 +56,19 @@ export default class extends Controller {
     return `simple-tabs:${this.storageKeyValue}`
   }
 
-  _activate(name) {
+  _reiterAusAdresse(names) {
+    const card = this.element.closest?.("article.stack-card")
+    if (!card || card.querySelector('[data-controller~="simple-tabs"]') !== this.element) return null
+    let stack = null
+    try { stack = new URL(window.location.href).searchParams.get("stack") } catch (_) { return null }
+    const reiter = reiterAusAdresse(card.dataset.uuid, stack)
+    return reiter && names.includes(reiter) ? reiter : null
+  }
+
+  // #2847 (aus immoOS #1691): `initial` — der Reiter beim Aufbau der Card,
+  // kein Wechsel durch den Nutzer. Der Stapel schreibt nur echte Wechsel in
+  // die Adresse.
+  _activate(name, { initial = false } = {}) {
     this.panelTargets.forEach((p) => p.classList.toggle("hidden", p.dataset.name !== name))
     this.tabTargets.forEach((t) => {
       const active = t.dataset.name === name
@@ -64,6 +83,6 @@ export default class extends Controller {
     // Detail. Wer darauf hoert, entscheidet selbst (dort: die Hilfe-Card folgt
     // dem Reiter). Bewusst auch beim connect: So erfaehrt ein Zuhoerer auch den
     // Reiter, den die Card sich gemerkt hat.
-    this.dispatch("gewechselt", { detail: { name } })
+    this.dispatch("gewechselt", { detail: { name, initial } })
   }
 }

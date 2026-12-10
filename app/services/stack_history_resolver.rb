@@ -49,7 +49,9 @@ class StackHistoryResolver
     return [] if ids.empty?
     by_uuid = BladeStackLoader.parse(ids.join(",")).index_by(&:stack_uuid)
     ids.map do |id|
-      it = by_uuid[id]
+      # #2847 (aus immoOS #1691): Verlaufsstände tragen den offenen Reiter
+      # (`<uuid>.communication`) — die Card ist dieselbe.
+      it = by_uuid[id] || by_uuid[BladeStackLoader.ohne_reiter(id)]
       if it
         { uuid: id, title: label_for(it), item_type: kind_for(it) }
       else

@@ -26,6 +26,9 @@ import { oeffnungsart } from "lib/blade_open_menu"
 // #1677 (aus immoOS #1665): Die offene Hilfe-Card folgt dem Reiter der Karte, zu
 // der sie gehört. Die Entscheidung steht in lib/help_tab — hier das Verdrahten.
 import { offenerReiter, hilfeBasis, hilfeTauschZiel } from "lib/help_tab"
+// #2847 (aus immoOS #1691 übernommen): Der Reiter einer Card steht in ihrer
+// Adresse (`<uuid>.communication`).
+import { zerlege, uuidVon, tokenDerCard } from "lib/stack_reiter"
 
 // Sliding-Panes-Stack à la Andy Matuschak / Obsidian Sliding Panes:
 // horizontal angeordnete Karteikarten, neue Cards rechts angefügt,
@@ -75,6 +78,11 @@ class BladeStackController extends Controller {
     // #1573: Der Server hat den Stack aus dem Snapshot wiederhergestellt
     // (Dashboard ohne ?stack=, #1066) — die URL zieht dann sofort nach.
     serverRestored:    { type: Boolean, default: false },
+    // #2847 (aus immoOS #1691): die wiederhergestellten Adress-Kennungen MIT
+    // Reiter — die Cards stehen schon, wissen ihren Reiter aber noch nicht
+    // (der Server rendert immer den ersten). Daraus werden Adresse und Reiter
+    // gesetzt.
+    restoredStack:     { type: String, default: "" },
     // #1582: Startseiten-Vorliebe „leerer Stack" — nichts wiederherstellen.
     startEmpty:        { type: Boolean, default: false },
     // #271: per-User-Vorlieben via Settings/Vorlieben. Layout schreibt
@@ -236,6 +244,10 @@ class BladeStackController extends Controller {
     // Hilfe dazu zieht nach. Am Container, damit auch nachgeladene Cards erfasst sind.
     this._hilfeReiterHandler = (e) => this._hilfeFolgtReiter(e)
     this.containerTarget.addEventListener("simple-tabs:gewechselt", this._hilfeReiterHandler)
+    // #2847 (aus immoOS #1691): Ein Reiterwechsel schreibt die Adresse fort —
+    // als Stand, nicht als Schritt (kein Verlaufseintrag, kein Trail-Schritt).
+    this._reiterAdresseHandler = (e) => this._reiterInDieAdresse(e)
+    this.containerTarget.addEventListener("simple-tabs:gewechselt", this._reiterAdresseHandler)
     // Initial-Markierung: letzte Card im Stack, falls eine offen ist.
     // #284 v2: nach Reload die aeusserst rechte Card sticky-aware ins
     // Viewport scrollen. v1 nutzte scrollIntoView({inline:"nearest"}) —
@@ -743,7 +755,10 @@ class BladeStackController extends Controller {
     if (_urlStack && this._nurEinstieg(_urlStack)) {
       this._restoreSessionStackIfNeeded()
     } else if (_urlStack) {
-      this._persistSession(this.openUuids())
+      // #2847 (aus immoOS #1691): gemerkt wird mit den Reitern der Adresse —
+      // die Reiter-Controller der Cards sind hier evtl. noch nicht verbunden.
+      const adressKennungen = _urlStack.split(",").map(s => s.trim()).filter(Boolean)
+      this._persistSession(this.openUuids().map(u => adressKennungen.find(t => uuidVon(t) === u) || u))
     } else if (this.serverRestoredValue && this.openUuids().length) {
       // #1573 (Hans): „im URL-Feld steht nur os.miolim.de/dashboard, und
       // dann kommt irgendwann die Ergaenzung um die Cards." Seit #1066
@@ -752,7 +767,11 @@ class BladeStackController extends Controller {
       // sofort (replace, kein neuer History-Eintrag) — und KEIN Session-
       // Restore: Die Cards stehen schon, ein aelterer Stand aus dem
       // sessionStorage haengte sonst Karten an, die der Snapshot nicht hat.
-      this.syncUrl({ pushHistory: false })
+      // #2847 (aus immoOS #1691): mit den Reitern aus dem Snapshot — die
+      // Reiter-Controller der Cards lesen sie beim Verbinden aus der Adresse.
+      const tokens = this.restoredStackValue.split(",").map(s => s.trim()).filter(Boolean)
+      this.syncUrl({ pushHistory: false, tokens: tokens.length ? tokens : null })
+      tokens.forEach(t => this._reiterAnwenden(t))
     } else if (this.startEmptyValue) {
       // #1582 (Hans): „mit einem leeren Stack, also ohne voreingestellte
       // Card starten" — dann auch keinen gemerkten Stand nachladen.
@@ -778,6 +797,7 @@ class BladeStackController extends Controller {
     }
     if (this._hilfeReiterHandler) {
       this.containerTarget.removeEventListener("simple-tabs:gewechselt", this._hilfeReiterHandler)
+      this.containerTarget.removeEventListener("simple-tabs:gewechselt", this._reiterAdresseHandler)
     }
     if (this._onWheel) {
       this.containerTarget.removeEventListener("wheel", this._onWheel)
@@ -2090,13 +2110,51 @@ class BladeStackController extends Controller {
 
   // ─── DOM-Helpers ────────────────────────────────────────────────
 
+  // #2847 (aus immoOS #1691): nimmt auch eine Adress-Kennung mit
+  // Reiter-Endung entgegen.
   cardForUuid(uuid) {
-    return this.containerTarget.querySelector(`[data-uuid="${uuid}"]`)
+    return this.containerTarget.querySelector(`[data-uuid="${uuidVon(uuid)}"]`)
   }
 
   openUuids() {
     return Array.from(this.containerTarget.querySelectorAll("[data-uuid]"))
       .map(el => el.dataset.uuid)
+  }
+
+  // #2847 (aus immoOS #1691): die offenen Cards als Adress-Kennungen — mit
+  // Reiter, wo einer offen ist, der nicht der erste ist. Das ist, was
+  // Adresse, Sitzung, Verlauf und Server-Snapshot aufbewahren.
+  openTokens() {
+    return Array.from(this.containerTarget.querySelectorAll("[data-uuid]"))
+      .map(el => tokenDerCard(el))
+  }
+
+  // #2847 (aus immoOS #1691): Reiterwechsel durch den Nutzer → aktuellen
+  // Trail-Stand ersetzen (kein neuer Schritt, Hans dort: b) und Adresse
+  // fortschreiben.
+  _reiterInDieAdresse(event) {
+    if (event.detail?.initial) return
+    const karte = event.target?.closest?.("article.stack-card")
+    if (!karte || karte.querySelector('[data-controller~="simple-tabs"]') !== event.target) return
+    if (this.trail && this.currentIndex >= 0 && this.trail[this.currentIndex]) {
+      this.trail[this.currentIndex] = this.openTokens()
+    }
+    this.syncUrl({ pushHistory: false })
+  }
+
+  // #2847 (aus immoOS #1691): den in einer Adress-Kennung genannten Reiter an
+  // der Card einstellen — sofort über den Reiter-Controller, oder, wenn der
+  // noch nicht verbunden ist (Card gerade eingehängt), als Wunsch fürs
+  // Verbinden.
+  _reiterAnwenden(token) {
+    const { uuid, reiter } = zerlege(token)
+    if (!reiter) return
+    const karte = this.cardForUuid(uuid)
+    const leiste = karte?.querySelector('[data-controller~="simple-tabs"]')
+    if (!leiste) return
+    const ctrl = window.Stimulus?.getControllerForElementAndIdentifier(leiste, "simple-tabs")
+    if (ctrl) ctrl.zeige(reiter)
+    else leiste.dataset.simpleTabsInitialValue = reiter
   }
 
   truncateAfter(anchorCard) {
@@ -2417,7 +2475,10 @@ class BladeStackController extends Controller {
     return true
   }
 
-  async appendCardBare(uuid, { beforeNode = null } = {}) {
+  async appendCardBare(token, { beforeNode = null } = {}) {
+    // #2847 (aus immoOS #1691): eine Adress-Kennung darf einen Reiter tragen —
+    // geholt wird die Card ohne ihn, der Reiter wird danach eingestellt.
+    const uuid = uuidVon(token)
     // #352 (Hans, 2026-05-25): _urlForStackId kennt alle Card-Typen
     // (task:, topic:, render:topic:, list:, …). cardUrlTemplate ist
     // nur fuer KnowledgeItem-UUIDs gedacht — fuer alles mit Prefix
@@ -2444,6 +2505,7 @@ class BladeStackController extends Controller {
     nodes.forEach(n => beforeNode ? this.containerTarget.insertBefore(n, beforeNode)
                                   : this.containerTarget.appendChild(n))
     this._applySavedWidth(card)   // #601
+    this._reiterAnwenden(token)   // #2847 (aus immoOS #1691)
     requestAnimationFrame(() => {
       // Erste Card: links anlegen (scrollLeft=0). Folge-Cards: ganz
       // rechts ans Ende scrollen — #202: scrollIntoView trifft wegen
@@ -2470,8 +2532,10 @@ class BladeStackController extends Controller {
     return Math.max(0, c.scrollWidth - this._endSpacerWidthNow() - c.clientWidth)
   }
 
-  syncUrl({ pushHistory }) {
-    const uuids = this.openUuids()
+  // #2847 (aus immoOS #1691): `tokens` — was in die Adresse soll; ohne
+  // Angabe die offenen Cards samt ihrer Reiter (openTokens).
+  syncUrl({ pushHistory, tokens = null }) {
+    const uuids = tokens || this.openTokens()
     const url = new URL(window.location.href)
     if (uuids.length) url.searchParams.set("stack", uuids.join(","))
     else              url.searchParams.delete("stack")
@@ -2489,7 +2553,8 @@ class BladeStackController extends Controller {
   _urlForStackId(id) {
     // #564: delegiert an die EINE Routing-Tabelle (lib/blade_stack_routes) —
     // gleiche Quelle wie der Append-Event-Pfad, kein Drift mehr.
-    return BladeStackRoutes.urlFor(id, { cardUrlTemplate: this.cardUrlTemplateValue })
+    // #2847 (aus immoOS #1691): ohne Reiter-Endung — die kennt keine Route.
+    return BladeStackRoutes.urlFor(uuidVon(id), { cardUrlTemplate: this.cardUrlTemplateValue })
   }
 
   // _sessionKey / _persistSession / _restoreSessionStackIfNeeded /

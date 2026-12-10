@@ -94,8 +94,10 @@ class StackSnapshot < ApplicationRecord
 
   # Spiegel von listenKern (app/javascript/lib/stack_merkplatz.js, #1927):
   # Die Reiter einer Themen-Card sind dieselbe Card.
+  # #2847 (aus immoOS #1691): Der Reiter hinter dem Punkt (`<uuid>.communication`,
+  # `list:time_entries.task`) gehört ebenfalls nicht zur Card.
   def self.listen_kern(token)
-    s = token.to_s
+    s = BladeStackLoader.ohne_reiter(token)
     return s unless s.start_with?("list:topic:")
     "list:topic:#{s.delete_prefix('list:topic:').split(':').first}"
   end

@@ -60,6 +60,13 @@ export function nurEinstieg(urlStack) {
 // „Tab-Suffix gilt nicht als Identitätswechsel") — sie steht jetzt hier als
 // EINE Funktion, und der Zähler nutzt sie mit. Zwei Fassungen derselben Regel
 // wären die Fehlerklasse aus #563.
+//
+// #2847 (aus immoOS #1691): Andere Listen tragen ihren Reiter seitdem hinter
+// einem Punkt (`list:time_entries.task`, lib/stack_reiter) — auch das ist
+// dieselbe Liste. Im DOM (data-uuid, Instanz-Zähler am Rücken) steht der Punkt
+// nie; er kommt nur in gemerkten Ständen und Adressen vor.
+const LISTEN_REITER = /^(list:[^:.]+)\.[a-z0-9_]+$/
+
 export function listenKern(id) {
   const s = String(id || "")
   if (!s) return ""
@@ -68,11 +75,12 @@ export function listenKern(id) {
     const trenner = rest.indexOf(":")
     return `list:topic:${trenner > 0 ? rest.slice(0, trenner) : rest}`
   }
-  return s
+  const m = s.match(LISTEN_REITER)
+  return m ? m[1] : s
 }
 
-// #1927: Nennt diese Kennung einen Reiter? (Nur Themen-Listen können einen
-// tragen.) Entscheidet beim Wiederherstellen, ob die ADRESSE den Reiter
+// #1927: Nennt diese Kennung einen Reiter? (Themen-Listen nach dem
+// Doppelpunkt, seit #2847 andere Listen nach dem Punkt.) Entscheidet beim Wiederherstellen, ob die ADRESSE den Reiter
 // vorgibt — dann zählt der gerenderte Reiter — oder ob der gemerkte gilt.
 export function nenntReiter(liste) {
   return !!liste && listenKern(liste) !== liste

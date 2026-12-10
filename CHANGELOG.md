@@ -27,6 +27,10 @@ release is cut, this section is renamed to the new version and a fresh
   search field gets the cursor quietly, without an empty suggestion list
   popping up, and pickers that search on focus are skipped (#2845, from immoOS
   #1717/#2359).
+- A "recently opened" entry in the sidebar reopens the stack as it was left
+  (with the cards opened next to it), not just its first card; the recent
+  lists refresh as soon as a card counts as viewed, without reloading the page
+  (#2846, from immoOS #2309/#1977).
 
 ### Fixed
 

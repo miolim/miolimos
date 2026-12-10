@@ -29,6 +29,10 @@ release is cut, this section is renamed to the new version and a fresh
   it then always stays the last card of the stack and explains the card next
   to it, following its tab; a card without help says so. Closing the help ends
   pinning (#2847, from immoOS #1722).
+- Help texts can show pictures: `:bild:<name>:` displays
+  `db/help/bilder/<name>.svg|png|jpg|webp` (served by `/help/bilder/<file>`
+  without scripts; a click opens it full size). An unknown name stays as text
+  (#2847, from immoOS #1738).
 
 ### Changed
 

@@ -97,8 +97,26 @@ module MarkdownHelper
   # einem Code-Beispiel zerbrach dort das Markup bzw. das Beispiel.
   ICON_MARKER_RE = /:(ui|icon):([a-z0-9_-]{1,60}):/
   TEXT_MARKER_RE = /:(feld|bereich):([a-z0-9_.]{1,80}):/
-  HILFE_MARKER_RE = Regexp.union(ICON_MARKER_RE, TEXT_MARKER_RE)
-  private_constant :ICON_MARKER_RE, :TEXT_MARKER_RE, :HILFE_MARKER_RE
+  # #2847 (aus immoOS #1738 übernommen; Hans dort): „Hilfetexte müsste
+  # dementsprechend auch Grafiken anzeigen können." — `:bild:<name>:` zeigt
+  # db/help/bilder/<name>.* (HilfeBilder).
+  BILD_MARKER_RE = /:bild:([a-z0-9_-]{1,60}):/
+  HILFE_MARKER_RE = Regexp.union(ICON_MARKER_RE, TEXT_MARKER_RE, BILD_MARKER_RE)
+  private_constant :ICON_MARKER_RE, :TEXT_MARKER_RE, :BILD_MARKER_RE, :HILFE_MARKER_RE
+
+  # #2847 (aus immoOS #1738): Als <img>, nicht eingebettet — ein SVG darin führt
+  # kein Skript aus, egal was drinsteht. Die Card ist schmal; ein Klick öffnet
+  # die Grafik in voller Größe. nil, wenn es die Datei nicht gibt (dann bleibt
+  # der Marker als Text stehen).
+  def hilfe_bild_html(name)
+    datei = HilfeBilder.datei(name) or return nil
+
+    pfad  = ERB::Util.html_escape(help_bild_path(name: File.basename(datei)))
+    titel = ERB::Util.html_escape(HilfeBilder.titel(datei) || name)
+    %(<a href="#{pfad}" target="_blank" rel="noopener" title="#{ERB::Util.html_escape(t('hilfe.bild_gross'))}" class="block my-2">) +
+      %(<img src="#{pfad}" alt="#{titel}" loading="lazy" data-hilfe-bild="#{ERB::Util.html_escape(name)}" ) +
+      %(class="hilfe-bild block w-full h-auto rounded border border-slate-200 bg-white cursor-zoom-in"></a>)
+  end
 
   def hilfe_marker_ersetzen(html)
     return html if html.blank? || !html.include?(":")
@@ -114,7 +132,9 @@ module MarkdownHelper
   end
 
   def hilfe_marker_html(marker)
-    if (m = ICON_MARKER_RE.match(marker))
+    if (m = BILD_MARKER_RE.match(marker))
+      hilfe_bild_html(m[1])
+    elsif (m = ICON_MARKER_RE.match(marker))
       art, schluessel = m[1], m[2]
       # immoOS #1683 (Hans): „:ui:liste_ansicht_umschalten: wird nicht
       # gerendert." Der Katalog führt auch Bedienelemente OHNE Symbol — reine

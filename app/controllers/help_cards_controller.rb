@@ -11,7 +11,7 @@ class HelpCardsController < ApplicationController
   # dieselbe Wahl wie bei der Eigentümer-Liste (#841): eine Sicht, kein Bestand.
   def controller_resource_type = "KnowledgeItem"
 
-  before_action :set_help, except: %i[icons bezeichnungen symbole marker]
+  before_action :set_help, except: %i[icons bezeichnungen symbole marker bild]
 
   # GET /help/:key — die Adresse EINER Hilfe (#1658 R3, Hans: „Der sollte auf
   # die konkrete Hilfe-Card verweisen."). Sie öffnet den Stapel mit dieser
@@ -70,6 +70,18 @@ class HelpCardsController < ApplicationController
     render json: { symbole: namen.index_with { |n| svg_inhalt(n) }.compact,
                    elemente: elemente.index_with { |e| svg_inhalt(UiElemente.icon_fuer(e)) }.compact,
                    beschriftungen: ohne_symbol.index_with { |e| I18nBeschriftungen.text(UiElemente.label_fuer(e)) }.compact }
+  end
+
+  # GET /help/bilder/:name — #2847 (aus immoOS #1738 übernommen): Grafik zum
+  # Hilfetext (`:bild:<name>:`), aus db/help/bilder/. Nur, was dort liegt und
+  # eine Bild-Endung hat (HilfeBilder.datei_mit_endung).
+  def bild
+    pfad = HilfeBilder.datei_mit_endung(params[:name]) or return head(:not_found)
+
+    # Ein SVG, direkt aufgerufen, soll nichts nachladen und nichts ausführen.
+    response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+    expires_in 1.hour, public: false
+    send_file pfad, type: HilfeBilder.typ(pfad), disposition: :inline
   end
 
   # GET /help/:key/card

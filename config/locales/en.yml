@@ -632,6 +632,7 @@ en:
     programm_platzhalter: "Explanation of the program (administrators only)."
     programm_hinweis_admin: "Everyone can read this part, only administrators can change it."
     noch_leer: "No explanation yet."
+    bild_gross: "Open the picture full size"   # #2847 (from immoOS #1738)
     spine_leer: "Help — nothing here yet"
     spine_vorhanden: "Help for this card"
     # #2847 (from immoOS #1722): pinned help.

@@ -640,6 +640,7 @@ de:
     programm_platzhalter: "Erklärung des Programms (nur Administratoren)."
     programm_hinweis_admin: "Diesen Bereich sehen alle, ändern können ihn nur Administratoren."
     noch_leer: "Hier steht noch keine Erklärung."
+    bild_gross: "Grafik in voller Größe öffnen"   # #2847 (aus immoOS #1738)
     spine_leer: "Hilfe — noch nichts hinterlegt"
     spine_vorhanden: "Hilfe zu dieser Karte"
     # #2847 (aus immoOS #1722): angeheftete Hilfe.

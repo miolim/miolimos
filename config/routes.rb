@@ -171,6 +171,8 @@ Rails.application.routes.draw do
   # Für den Beschriftungs-Modus und die Suche am Schreibfeld.
   get   "help/bezeichnungen", to: "help_cards#bezeichnungen", as: :help_bezeichnungen
   get   "help/symbole",       to: "help_cards#symbole",       as: :help_symbole
+  # #2847 (aus immoOS #1738): Grafiken der Hilfetexte (db/help/bilder/).
+  get   "help/bilder/:name",  to: "help_cards#bild",          as: :help_bild, constraints: { name: %r{[a-z0-9_-]+\.[a-z]+} }
   get   "help/:key/card", to: "help_cards#card",   as: :help_card,  constraints: { key: %r{[a-z0-9_:.]+} }
   # #2847 (aus immoOS #2547): die Marker einer Hilfe für den Hilfe-Modus (Taste H).
   get   "help/:key/marker", to: "help_cards#marker", as: :help_marker, constraints: { key: %r{[a-z0-9_:.]+} }

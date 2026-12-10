@@ -37,11 +37,11 @@ class HilfeEntwurf1734Test < ActionDispatch::IntegrationTest
     @karte.update!(program_body: nil)
     anmelden(@mitarbeit)
     get help_card_path(key: "task")
-    # #1737: Den Hinweis „keine Hilfe" (immoOS #1722) gibt es upstream nicht —
-    # gemessen wird, was zählt: der Entwurf bleibt unsichtbar, und statt einer
-    # Erklärung steht der Leer-Text da.
+    # Der Entwurf bleibt unsichtbar, statt einer Erklärung steht der Leer-Text
+    # da — und seit #2847 (aus immoOS #1722) der Hinweis „keine Hilfe".
     assert_not_includes @response.body, "Entwurfstext"
     assert_includes @response.body, I18n.t("hilfe.noch_leer")
+    assert_includes @response.body, I18n.t("hilfe.keine_hilfe")
   end
 
   test "Veröffentlichen und Verwerfen — nur Administratoren" do

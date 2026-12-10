@@ -28,14 +28,34 @@
         title: titel, icon_html: icon("help_circle"), label: titel %>
 
   <div class="flex-1 min-w-0 min-h-0 overflow-y-auto p-3 space-y-3">
+    <%# #2847 (aus immoOS #1722 übernommen; Hans dort): „Ich möchte oben in der
+        Card-Toolbar noch einmal das Fragezeichen-Icon haben. Wenn man es
+        anklickt, wird es rot … Mit aktiviertem Icon wird die Hilfecard immer
+        rechts als letzte Card angezeigt und zeigt immer die Hilfe zu dieser
+        letzten Inhaltscard an." Der Zustand gilt je Browser-Tab
+        (sessionStorage, Hans: a); das Umordnen und Nachziehen übernimmt der
+        Stack (blade_stack_controller). %>
     <%= render "shared/blade_toolbar", uuid: stack_id, close: true,
-          toolbar_class: "-mx-3 -mt-3 px-3 pt-2 pb-2 bg-white" %>
+          toolbar_class: "-mx-3 -mt-3 px-3 pt-2 pb-2 bg-white",
+          entity_actions: capture {
+            ui_button(:hilfe_anheften, size: "w-4 h-4",
+                      data: { controller: "hilfe-anheften", action: "click->hilfe-anheften#umschalten" },
+                      class: "p-1 rounded text-slate-400 hover:bg-slate-100 bg-transparent border-0 cursor-pointer shrink-0")
+          } %>
 
     <header>
       <div class="text-base font-semibold text-slate-800"><%= titel %></div>
     </header>
 
     <%= turbo_frame_tag frame_id, class: "block space-y-3" do %>
+      <%# #2847 (aus immoOS #1722; Hans dort: b): Folgt die angeheftete Hilfe
+          einer Card ohne Erklärung, sagt sie das — so sieht man zugleich, wo
+          noch Hilfe fehlt. %>
+      <% if help.user_body.blank? && help.program_body.blank? && !(darf_programm && help.entwurf?) %>
+        <p data-keine-hilfe class="text-[12px] text-slate-600 bg-slate-50 border border-slate-200 rounded px-2 py-1">
+          <%= t("hilfe.keine_hilfe") %>
+        </p>
+      <% end %>
       <%# ── Oben: die eigene Notiz ──────────────────────────────────── %>
       <%= render "help_cards/bereich", help: help, bereich: "user", first: true,
             titel: t("hilfe.eigener_bereich"), platzhalter: t("hilfe.eigener_platzhalter"),

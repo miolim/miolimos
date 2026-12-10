@@ -26,6 +26,8 @@ import { oeffnungsart } from "lib/blade_open_menu"
 // #1677 (aus immoOS #1665): Die offene Hilfe-Card folgt dem Reiter der Karte, zu
 // der sie gehört. Die Entscheidung steht in lib/help_tab — hier das Verdrahten.
 import { offenerReiter, hilfeBasis, hilfeTauschZiel } from "lib/help_tab"
+// #2847 (aus immoOS #1722 übernommen): angeheftete Hilfe.
+import { hilfeAngeheftet, hilfeAnheften, hilfeArtAusKennung, angehefteteHilfeZiel } from "lib/hilfe_anheften"
 // #2847 (aus immoOS #1691 übernommen): Der Reiter einer Card steht in ihrer
 // Adresse (`<uuid>.communication`).
 import { zerlege, uuidVon, tokenDerCard } from "lib/stack_reiter"
@@ -247,6 +249,10 @@ class BladeStackController extends Controller {
     // #2847 (aus immoOS #1691): Ein Reiterwechsel schreibt die Adresse fort —
     // als Stand, nicht als Schritt (kein Verlaufseintrag, kein Trail-Schritt).
     this._reiterAdresseHandler = (e) => this._reiterInDieAdresse(e)
+    // #2847 (aus immoOS #1722): angeheftete Hilfe — Umschalten am Knopf der
+    // Hilfe-Card.
+    this._hilfeAnheftenHandler = () => this._hilfeAnheftenAnwenden()
+    window.addEventListener("hilfe:angeheftet", this._hilfeAnheftenHandler)
     this.containerTarget.addEventListener("simple-tabs:gewechselt", this._reiterAdresseHandler)
     // Initial-Markierung: letzte Card im Stack, falls eine offen ist.
     // #284 v2: nach Reload die aeusserst rechte Card sticky-aware ins
@@ -333,6 +339,11 @@ class BladeStackController extends Controller {
         Array.from(m.removedNodes).some(n => n.nodeType === 1 && n.matches?.(".stack-card"))
       )
       if (cardsChanged) {
+        // #2847 (aus immoOS #1722): Nach jeder Änderung am Stapel rückt die
+        // angeheftete Hilfe ans Ende und zeigt die Erklärung zur letzten
+        // Inhalts-Card. Die eigene Umordnung löst den Beobachter erneut aus —
+        // `_anheftenStill` fängt das.
+        if (!this._anheftenStill) requestAnimationFrame(() => this._hilfeAnheftenAnwenden())
         // #163 Phase 6e: neue Cards bekommen ihren Resize-Handle.
         // #235 follow-up (2026-05-18): per turbo_stream.append in den
         // Container reingelegte Cards (z.B. Quickadd-Response) wurden
@@ -795,6 +806,7 @@ class BladeStackController extends Controller {
     if (this._spineTouchHandler) {
       this.containerTarget.removeEventListener("touchend", this._spineTouchHandler)
     }
+    if (this._hilfeAnheftenHandler) window.removeEventListener("hilfe:angeheftet", this._hilfeAnheftenHandler)
     if (this._hilfeReiterHandler) {
       this.containerTarget.removeEventListener("simple-tabs:gewechselt", this._hilfeReiterHandler)
       this.containerTarget.removeEventListener("simple-tabs:gewechselt", this._reiterAdresseHandler)
@@ -1959,8 +1971,11 @@ class BladeStackController extends Controller {
     const endEl = this._subStackEndElement(sourceListCard)
     const doomed = []
     let cur = sourceListCard.nextElementSibling
+    // #2847: auch auf dem älteren Listen-Weg (mode replace_substack, ohne
+    // Öffnungsart) bleibt die angeheftete Hilfe stehen — im Fork fehlte das.
+    const verdraengbar = this._verdraengbar()
     while (cur && cur !== endEl) {
-      if (cur.classList?.contains("stack-card")) doomed.push(cur)
+      if (verdraengbar(cur)) doomed.push(cur)
       cur = cur.nextElementSibling
     }
     if (!this._confirmDiscardDrafts(doomed)) return false
@@ -2348,6 +2363,10 @@ class BladeStackController extends Controller {
   async _hilfeFolgtReiter(event) {
     const quelle = event.target?.closest?.("article.stack-card")
     if (!quelle) return
+    // #2847 (aus immoOS #1722): Eine angeheftete Hilfe folgt der LETZTEN
+    // Inhalts-Card — deren Reiterwechsel zieht sie mit, der Reiterwechsel
+    // einer anderen Card nicht.
+    if (hilfeAngeheftet() && this._angehefteteHilfe()) { await this._hilfeAnheftenAnwenden(); return }
     // Nur die äußerste Reiterleiste der Karte zählt.
     if (quelle.querySelector('[data-controller~="simple-tabs"]') !== event.target) return
 
@@ -2361,6 +2380,57 @@ class BladeStackController extends Controller {
 
     const karte = offene.find((k) => hilfeBasis(k.dataset.uuid) === basis)
     if (karte) await this._tauscheCardInhalt(karte, ziel)
+  }
+
+  // #2847 (aus immoOS #1722): Welche Cards darf ein Ersetzen wegnehmen? Alle
+  // außer der angehefteten Hilfe. EINE Regel für beide Wege (_oeffneNeben,
+  // „ersetzen"; _replaceSubStackAfter, Listen-Modus replace_substack).
+  _verdraengbar() {
+    const angeheftet = this._angehefteteHilfe()
+    return (card) => !!card?.classList?.contains("stack-card") && card !== angeheftet
+  }
+
+  // #2847 (aus immoOS #1722): die angeheftete Hilfe-Card (die rechteste), oder null.
+  _angehefteteHilfe() {
+    if (!hilfeAngeheftet()) return null
+    const hilfen = [...this.containerTarget.querySelectorAll(':scope > article.stack-card[data-uuid^="help:"]')]
+    return hilfen.at(-1) || null
+  }
+
+  // #2847 (aus immoOS #1722 übernommen; Hans dort): „Mit aktiviertem Icon wird
+  // die Hilfecard immer rechts als letzte Card angezeigt und zeigt immer die
+  // Hilfe zu dieser letzten Inhaltscard an. Die Hilfecard ist also sozusagen
+  // immer das Ende des Stacks."
+  //
+  // Idempotent: Stimmt schon alles, passiert nichts. Wird die Hilfe
+  // geschlossen, endet der Modus (Schließen = aus). Eine zweite Hilfe (über
+  // das Fragezeichen einer anderen Card geöffnet) geht in der angehefteten auf.
+  async _hilfeAnheftenAnwenden() {
+    if (!hilfeAngeheftet() || this._anheftenLaeuft) return
+    const alle = [...this.containerTarget.querySelectorAll(":scope > article.stack-card")]
+    const hilfen = alle.filter((k) => String(k.dataset.uuid || "").startsWith("help:"))
+    if (!hilfen.length) { hilfeAnheften(false); return }
+
+    this._anheftenLaeuft = true
+    this._anheftenStill = true
+    try {
+      const hilfe = hilfen.at(-1)
+      hilfen.slice(0, -1).forEach((k) => k.remove())
+      const inhalt = alle.filter((k) => !String(k.dataset.uuid || "").startsWith("help:")).at(-1)
+      if (!inhalt) return
+      if (inhalt.nextElementSibling !== hilfe) {
+        inhalt.after(hilfe)
+        this.restickify()
+        this.syncUrl({ pushHistory: false })
+      }
+      const basis = hilfeBasis(inhalt.querySelector("button.spine-hilfe-icon")?.dataset?.helpLinkIdValue) ||
+                    hilfeArtAusKennung(inhalt.dataset.uuid)
+      const ziel  = angehefteteHilfeZiel(basis, offenerReiter(inhalt), hilfe.dataset.uuid)
+      if (ziel) await this._tauscheCardInhalt(hilfe, ziel)
+    } finally {
+      this._anheftenLaeuft = false
+      requestAnimationFrame(() => { this._anheftenStill = false })
+    }
   }
 
   // Derselbe Platz im Stapel, anderer Inhalt (immoOS #1665: eigene Methode,
@@ -2429,8 +2499,11 @@ class BladeStackController extends Controller {
     let doomed = []
     if (art === "ersetzen") {
       let cur = rechtsVon.nextElementSibling
+      // #2847 (aus immoOS #1722): Die angeheftete Hilfe wird nie verdrängt —
+      // die neue Card kommt davor (sie steht ja direkt hinter der Quelle).
+      const verdraengbar = this._verdraengbar()
       while (cur) {
-        if (cur.classList?.contains("stack-card")) doomed.push(cur)
+        if (verdraengbar(cur)) doomed.push(cur)
         cur = cur.nextElementSibling
       }
       if (!this._confirmDiscardDrafts(doomed)) return false

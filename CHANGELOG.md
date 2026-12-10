@@ -25,6 +25,10 @@ release is cut, this section is renamed to the new version and a fresh
   light up, even without an open help card; a click opens the help next to the
   card and jumps to that spot, the next click to the next mention. H or Esc
   leaves the mode (#2847, from immoOS #2547).
+- The help card can be pinned (question mark in its toolbar, per browser tab):
+  it then always stays the last card of the stack and explains the card next
+  to it, following its tab; a card without help says so. Closing the help ends
+  pinning (#2847, from immoOS #1722).
 
 ### Changed
 

@@ -1539,6 +1539,10 @@ verknuepfung_waehlen:
 hilfe:
   icon: help_circle
   label: hilfe.titel
+# #2847 (aus immoOS #1722): Hilfe-Card anheften — immer rechts, folgt der letzten Card.
+hilfe_anheften:
+  icon: help_circle
+  label: hilfe.anheften
 bearbeiten:
   icon: pencil
   label: hilfe.bearbeiten

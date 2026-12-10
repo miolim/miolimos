@@ -634,6 +634,9 @@ en:
     noch_leer: "No explanation yet."
     spine_leer: "Help — nothing here yet"
     spine_vorhanden: "Help for this card"
+    # #2847 (from immoOS #1722): pinned help.
+    anheften: "Pin help – always on the right, explaining the card next to it"
+    keine_hilfe: "There is no help for this card yet."
     # #1737 (from immoOS #1734): draft and publication.
     entwurf:
       markierung: "Draft, not yet published"

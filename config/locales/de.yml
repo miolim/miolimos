@@ -642,6 +642,9 @@ de:
     noch_leer: "Hier steht noch keine Erklärung."
     spine_leer: "Hilfe — noch nichts hinterlegt"
     spine_vorhanden: "Hilfe zu dieser Karte"
+    # #2847 (aus immoOS #1722): angeheftete Hilfe.
+    anheften: "Hilfe anheften – steht immer rechts und erklärt die Card daneben"
+    keine_hilfe: "Zu dieser Card gibt es noch keine Hilfe."
     # #1737 (aus immoOS #1734; Hans dort): Entwurf und Veröffentlichung.
     entwurf:
       markierung: "Entwurf, noch nicht veröffentlicht"

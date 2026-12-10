@@ -297,6 +297,15 @@ export default class extends Controller {
   // Ein Blattknoten mit kurzem eigenem Text ist eine Beschriftung — genau das,
   // was der Klick nachschlägt. Also markieren wir beim Überfahren auch ihn.
   _beschriftungsKnoten(el) {
+    // #2847 (aus immoOS #1713 übernommen; Hans dort): „Wenn ich im
+    // Beschriftungsmodus mit der Maus über ‚Bezeichnung' fahre, erscheint kein
+    // grüner Kasten; wenn ich über ‚(optional)' fahre, erscheint ein grüner
+    // Kasten." — Das <dt> enthält den Zusatz als eigenes <span>, war also kein
+    // Blatt; gerahmt wurde nur das innere Stück. Was einen
+    // Beschriftungsschlüssel trägt, IST die Beschriftung — mitsamt Zusatz,
+    // egal über welchen Teil man fährt.
+    const benannt = el?.closest?.("[data-i18n-key]")
+    if (benannt && (benannt.textContent || "").trim().length <= 60) return benannt
     if (!el || el.nodeType !== 1 || el.children.length > 0) return null
     const text = (el.textContent || "").trim()
     return text.length > 0 && text.length <= 60 ? el : null

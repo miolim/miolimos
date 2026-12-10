@@ -172,6 +172,8 @@ Rails.application.routes.draw do
   get   "help/bezeichnungen", to: "help_cards#bezeichnungen", as: :help_bezeichnungen
   get   "help/symbole",       to: "help_cards#symbole",       as: :help_symbole
   get   "help/:key/card", to: "help_cards#card",   as: :help_card,  constraints: { key: %r{[a-z0-9_:.]+} }
+  # #2847 (aus immoOS #2547): die Marker einer Hilfe für den Hilfe-Modus (Taste H).
+  get   "help/:key/marker", to: "help_cards#marker", as: :help_marker, constraints: { key: %r{[a-z0-9_:.]+} }
   patch "help/:key",      to: "help_cards#update", as: :help,       constraints: { key: %r{[a-z0-9_:.]+} }
   # immoOS #1734: Entwurf freigeben / verwerfen.
   post   "help/:key/veroeffentlichen", to: "help_cards#veroeffentlichen", as: :help_veroeffentlichen, constraints: { key: %r{[a-z0-9_:.]+} }

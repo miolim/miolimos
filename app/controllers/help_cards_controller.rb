@@ -11,7 +11,7 @@ class HelpCardsController < ApplicationController
   # dieselbe Wahl wie bei der Eigentümer-Liste (#841): eine Sicht, kein Bestand.
   def controller_resource_type = "KnowledgeItem"
 
-  before_action :set_help, except: %i[icons bezeichnungen symbole]
+  before_action :set_help, except: %i[icons bezeichnungen symbole marker]
 
   # GET /help/:key — die Adresse EINER Hilfe (#1658 R3, Hans: „Der sollte auf
   # die konkrete Hilfe-Card verweisen."). Sie öffnet den Stapel mit dieser
@@ -74,6 +74,21 @@ class HelpCardsController < ApplicationController
 
   # GET /help/:key/card
   stack_card :help
+
+  # GET /help/:key/marker — #2847 (aus immoOS #2547 übernommen): die Marker der
+  # Hilfe, die für eine Card mit diesem Schlüssel (Karte.Reiter) gilt, für den
+  # Hilfe-Modus (Taste H). Nur die Liste, nicht der Text — gesucht und
+  # geleuchtet wird im Browser. `text` ist das, was auf dem Bildschirm steht
+  # (Rückfall der Suche). Entwürfe nur für Administratoren, wie in der Card.
+  def marker
+    key = params[:key].to_s
+    return head(:bad_request) unless HelpCard::KEY_RE.match?(key)
+
+    entwuerfe = current_actor.admin?
+    help = HelpCard.geltende(key, entwuerfe: entwuerfe)
+    liste = help ? help.marker(entwuerfe: entwuerfe).filter_map { |art, schluessel| marker_eintrag(art, schluessel) } : []
+    render json: { key: help&.key, marker: liste }
+  end
 
   # PATCH /help/:key — Autosave eines der beiden Bereiche.
   def update
@@ -138,6 +153,16 @@ class HelpCardsController < ApplicationController
     return nil unless Rails.root.join("app/views/shared/icons/_#{name}.html.erb").exist?
 
     render_to_string(partial: "shared/icons/#{name}", formats: [:html])
+  end
+
+  def marker_eintrag(art, schluessel)
+    text = case art
+           when "feld", "bereich" then I18nBeschriftungen.text(schluessel)
+           when "ui" then UiElemente.label_fuer(schluessel).presence && t(UiElemente.label_fuer(schluessel), default: "")
+           end
+    return nil if %w[feld bereich].include?(art) && text.blank?
+
+    { art: art, schluessel: schluessel, text: text.presence }
   end
 
   def set_help

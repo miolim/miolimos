@@ -1990,6 +1990,7 @@ en:
       editor_menu: "Highlight colour for selection or line"
       search: "Focus search"
       inspector: "Label mode on/off"
+      hilfe_modus: "Help mode on/off (help markers light up; click opens the help)"   # #2847 (from immoOS #2547)
       edit_toggle: "Edit ↔ preview"
       save_stay: "Save (stay in edit)"
       save_preview: "Save, back to preview"
@@ -2109,6 +2110,9 @@ en:
     hilfe:
       nicht_sichtbar: "That place is not open right now."
       zeiger_allein: "To point at it, the card this help belongs to must be open next to it."
+      # #2847 (from immoOS #2547): help mode (key H)
+      modus_an: "Help mode: click a highlighted spot to open its help · H or Esc to leave"
+      modus_leer: "None of the open cards has help with markers yet."
       icons:
         kopiert: "Copied: %{marker} — paste it where you want it."
     icon_picker:

@@ -698,7 +698,8 @@ html[data-tastenmodus="verschieben"].dark .stack-card[data-active="true"] .stack
 }
 /* immoOS #1716 (Hans): „… einen leichten blauen Hintergrundschatten, wenn ich
    die UMSCHALT-Taste gedrückt halte." Die Stellen, die die offene Hilfe
-   erwähnt — nur solange Umschalt gehalten wird (hilfe-zeiger-Controller). */
+   erwähnt. #2847 (aus immoOS #2547): im Hilfe-Modus (Taste H,
+   hilfe-modus-Controller), nicht mehr bei gehaltener Umschalttaste. */
 .hilfe-rueckweg {
   border-radius: 3px;
   cursor: pointer;

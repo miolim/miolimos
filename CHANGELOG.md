@@ -21,9 +21,19 @@ release is cut, this section is renamed to the new version and a fresh
   `list:time_entries.task`): reloading, a link, the history or logging in again
   open the card on that tab. The first tab is left out of the address, and
   switching tabs is not a history step (#2847, from immoOS #1691).
+- Help mode on the H key: in every open card the spots its help talks about
+  light up, even without an open help card; a click opens the help next to the
+  card and jumps to that spot, the next click to the next mention. H or Esc
+  leaves the mode (#2847, from immoOS #2547).
 
 ### Changed
 
+- Clicking a marker in a help card highlights the spot in every matching card
+  of the stack, not only the first one; the labeling mode frames a whole label
+  including its suffix such as "(optional)" (#2847, from immoOS #1713).
+- Holding Shift no longer lights up the spots of the open help — Shift+click
+  stays the open menu; the reverse way is the help mode on H (#2847, from
+  immoOS #2547).
 - An active filter now shows as an orange, filled filter icon (task lists,
   invoices, documents) instead of a green one (#2844, from immoOS #1981).
 - Save buttons follow one rule: green, on the right, with a line of space above

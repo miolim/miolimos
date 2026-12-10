@@ -2017,6 +2017,7 @@ de:
       editor_menu: "Hervorhebungsfarbe für Auswahl oder Zeile"
       search: "Suche fokussieren"
       inspector: "Beschriftungs-Modus an/aus"
+      hilfe_modus: "Hilfe-Modus an/aus (Marker der Hilfe leuchten; Klick öffnet die Hilfe)"   # #2847 (aus immoOS #2547)
       edit_toggle: "Bearbeiten ↔ Vorschau"
       save_stay: "Speichern (im Bearbeiten bleiben)"
       save_preview: "Speichern, zurück zur Vorschau"
@@ -2136,6 +2137,9 @@ de:
     hilfe:
       nicht_sichtbar: "Diese Stelle ist gerade nicht geöffnet."
       zeiger_allein: "Zum Zeigen muss die Card daneben offen sein, zu der die Hilfe gehört."
+      # #2847 (aus immoOS #2547): Hilfe-Modus (Taste H)
+      modus_an: "Hilfe-Modus: Markierte Stellen anklicken öffnet die Hilfe · H oder Esc beendet"
+      modus_leer: "Zu den offenen Cards gibt es noch keine Hilfe mit Markern."
       icons:
         kopiert: "Kopiert: %{marker} — jetzt an der gewünschten Stelle einfügen."
     icon_picker:

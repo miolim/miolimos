@@ -28,6 +28,28 @@ class HelpCard < ApplicationRecord
 
   def self.fuer(key) = find_or_initialize_by(key: key.to_s)
 
+  # #2847 (aus immoOS #2547 übernommen; Hans dort: „Marker auch angezeigt
+  # werden, wenn die Hilfecard nicht geöffnet ist"): Welche Hilfe gilt für
+  # eine Card mit diesem offenen Reiter? Die zum Reiter, wenn es sie gibt —
+  # sonst die der Karte (dieselbe Wahl wie das Fragezeichen). nil, wenn keine
+  # Inhalt hat.
+  def self.geltende(key, entwuerfe: false)
+    [key.to_s, basis_schluessel(key)].uniq.each do |k|
+      h = find_by(key: k)
+      return h if h && (h.user_body.present? || h.program_body.present? || (entwuerfe && h.entwurf?))
+    end
+    nil
+  end
+
+  MARKER_RE = /:(ui|icon|feld|bereich):([a-z0-9_.-]{1,80}):/
+
+  # Die Marker des sichtbaren Textes — [[art, schluessel], …], ohne Doppelte.
+  # Den Entwurf sieht nur, wer ihn auch in der Card sieht (#1737).
+  def marker(entwuerfe: false)
+    texte = [user_body, (entwuerfe && entwurf? ? entwurf_body : program_body)]
+    texte.compact.flat_map { |t| t.scan(MARKER_RE) }.uniq
+  end
+
   # Alle Schlüssel mit Inhalt — für die Anzeige des Fragezeichens im Rücken.
   # Eine Abfrage je Seitenaufbau, nicht eine je Card. #1734: Wer Entwürfe sehen
   # darf, sieht das Fragezeichen auch bei einer Hilfe, die nur als Entwurf besteht.

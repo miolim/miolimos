@@ -32,6 +32,7 @@ const GROUPS = [
   { title: "shortcut_help.group_general", rows: [
     ["Cmd/Ctrl + K", "shortcut_help.search"],
     ["Cmd/Ctrl + .", "shortcut_help.inspector"],
+    ["H", "shortcut_help.hilfe_modus"],   // #2847 (aus immoOS #2547)
     ["?", "shortcut_help.this_help"],
   ] },
   { title: "shortcut_help.group_edit", rows: [

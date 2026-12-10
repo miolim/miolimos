@@ -774,12 +774,41 @@ ALTER SEQUENCE public.contact_points_id_seq OWNED BY public.contact_points.id;
 
 
 --
+-- Name: document_artifact_pdfs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.document_artifact_pdfs (
+    id bigint NOT NULL,
+    document_artifact_id bigint NOT NULL,
+    data bytea NOT NULL
+);
+
+
+--
+-- Name: document_artifact_pdfs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.document_artifact_pdfs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: document_artifact_pdfs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.document_artifact_pdfs_id_seq OWNED BY public.document_artifact_pdfs.id;
+
+
+--
 -- Name: document_artifacts; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.document_artifacts (
     id bigint NOT NULL,
-    pdf bytea NOT NULL,
     signed boolean DEFAULT false NOT NULL,
     creator_id bigint,
     created_at timestamp(6) without time zone NOT NULL,
@@ -3002,6 +3031,13 @@ ALTER TABLE ONLY public.contact_points ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: document_artifact_pdfs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_artifact_pdfs ALTER COLUMN id SET DEFAULT nextval('public.document_artifact_pdfs_id_seq'::regclass);
+
+
+--
 -- Name: document_artifacts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3544,6 +3580,14 @@ ALTER TABLE ONLY public.communications
 
 ALTER TABLE ONLY public.contact_points
     ADD CONSTRAINT contact_points_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: document_artifact_pdfs document_artifact_pdfs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_artifact_pdfs
+    ADD CONSTRAINT document_artifact_pdfs_pkey PRIMARY KEY (id);
 
 
 --
@@ -4511,6 +4555,13 @@ CREATE INDEX index_contact_points_on_knowledge_item_uuid ON public.contact_point
 --
 
 CREATE UNIQUE INDEX index_ct_on_comm_and_topic ON public.communication_topics USING btree (communication_id, topic_id);
+
+
+--
+-- Name: index_document_artifact_pdfs_on_document_artifact_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_document_artifact_pdfs_on_document_artifact_id ON public.document_artifact_pdfs USING btree (document_artifact_id);
 
 
 --
@@ -6034,6 +6085,14 @@ ALTER TABLE ONLY public.obligation_settlements
 
 
 --
+-- Name: document_artifact_pdfs fk_rails_4607654aaf; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_artifact_pdfs
+    ADD CONSTRAINT fk_rails_4607654aaf FOREIGN KEY (document_artifact_id) REFERENCES public.document_artifacts(id) ON DELETE CASCADE;
+
+
+--
 -- Name: knowledge_item_references fk_rails_4cbddb1981; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6640,6 +6699,7 @@ ALTER TABLE ONLY public.sources
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210110000'),
 ('20261207200000'),
 ('20261116170000'),
 ('20261109180000'),

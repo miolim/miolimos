@@ -64,6 +64,10 @@ release is cut, this section is renamed to the new version and a fresh
   from a topic's tab, keeps the stack: only the card it was created from
   reloads, instead of navigating to the new record's page (#2848, from immoOS
   #1742).
+- The PDF file of a document attachment now lives in its own table
+  (`document_artifact_pdfs`) and is only read when someone views, downloads or
+  exports it; loading attachments for lists no longer pulls the files along.
+  The migration moves existing files automatically (#2850, from immoOS #2723).
 
 ### Fixed
 

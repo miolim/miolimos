@@ -1,7 +1,9 @@
 <%# #1720 (aus immoOS #1717): das grüne Plus, das das Anlege-Formular hinter dem Kopf
     (`data-bereich-kopf`, nächstes Geschwister) auf- und zuklappt.
-    Local: knopf (Katalog-Schlüssel). %>
+    Local: knopf (Katalog-Schlüssel).
+    Wohin der Cursor geht, entscheidet lib/formular_fokus (#2845 aus immoOS
+    #2359, auch für shared/_aufklapp_knopf). %>
 <%= ui_button knopf, size: "w-4 h-4",
       onclick: "const f=this.closest('[data-bereich-kopf]').nextElementSibling; f.hidden=!f.hidden; " \
-               "if(!f.hidden){f.querySelector('input:not([type=hidden]),select,textarea')?.focus()}",
+               "if(!f.hidden) window.formularFokus?.(f)",
       class: "p-1 rounded text-emerald-600 hover:bg-emerald-50 bg-transparent border-0 cursor-pointer shrink-0" %>

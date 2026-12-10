@@ -22,7 +22,7 @@ export default class extends Controller {
     this.fetchAbort  = null
 
     this.inputTarget.addEventListener("input",   this.onInput.bind(this))
-    this.inputTarget.addEventListener("focus",   this.onInput.bind(this))
+    this.inputTarget.addEventListener("focus",   this.onFocus.bind(this))
     this.inputTarget.addEventListener("keydown", this.onKeyDown.bind(this))
     this.inputTarget.addEventListener("blur",    this.onBlur.bind(this))
   }
@@ -44,6 +44,18 @@ export default class extends Controller {
   // …) und submitten ggf. das Formular.
   commit(_item) {
     throw new Error("Subclass must implement commit(item)")
+  }
+
+  // #2845 (aus immoOS #2359): Ein Fokus, den ein Programm setzt (das Plus
+  // eines Bereichs-Formulars, lib/formular_fokus), kündigt sich mit
+  // `data-stiller-fokus` an — dann keine leere Suche mit aufspringender Liste;
+  // die kommt erst beim Tippen.
+  onFocus() {
+    if (this.inputTarget.dataset.stillerFokus) {
+      delete this.inputTarget.dataset.stillerFokus
+      return
+    }
+    return this.onInput()
   }
 
   // ─── Standardisierter Fetch + Keyboard + Rendering ──────────────────

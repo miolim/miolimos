@@ -23,6 +23,10 @@ release is cut, this section is renamed to the new version and a fresh
   — enforced by a guard test over all views (#2844, from immoOS #1800).
 - "Duplicate card" uses its own icon (columns-2-plus), distinct from copy
   (#2844, from immoOS #1740).
+- Opening a form inside a card puts the cursor in its first field; a person or
+  search field gets the cursor quietly, without an empty suggestion list
+  popping up, and pickers that search on focus are skipped (#2845, from immoOS
+  #1717/#2359).
 
 ### Fixed
 

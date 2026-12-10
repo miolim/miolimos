@@ -535,6 +535,8 @@ Rails.application.routes.draw do
 
   # #160: User-History — Tracker-POST und History-Page.
   resources :actor_views, only: [:create]
+  # #2846 (aus immoOS #1977 R1): eine Zuletzt-Liste der Leiste einzeln neu laden (Turbo-Frame).
+  get "/actor_views/zuletzt/:token", to: "actor_views#zuletzt", as: :zuletzt_liste
   get "/history", to: "history#index", as: :history
   # #163 Phase 5a-3: Listen-Blade fuer Cross-Entity-Stack.
   get "/history/list_card", to: "history#list_card", as: :list_card_history

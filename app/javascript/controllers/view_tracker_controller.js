@@ -177,11 +177,23 @@ export default class extends Controller {
       if (res.ok) {
         const json = await res.json()
         this.lastViewId = json.id
+        this.zuletztListenNachladen()
       }
     } catch (e) {
       // Tracker-Fehler dürfen die UX nicht stören.
       console.debug("view-tracker firstPing failed:", e)
     }
+  }
+
+  // #2846 (aus immoOS #1977 R1): Die Zuletzt-Listen der Leiste kennen den neuen Stempel
+  // erst nach einem Seitenaufbau — eine Card im Stapel löst keinen aus. Also
+  // jede Liste (Frame aus shared/_sidebar_recent_frame) neu laden. Beim ersten
+  // Mal src setzen (lädt), danach reload().
+  zuletztListenNachladen() {
+    document.querySelectorAll("turbo-frame[data-zuletzt-liste]").forEach((frame) => {
+      if (frame.getAttribute("src")) frame.reload()
+      else frame.src = frame.dataset.zuletztListe
+    })
   }
 
   sendBeacon(total) {

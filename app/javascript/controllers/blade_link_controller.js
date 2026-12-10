@@ -3,6 +3,7 @@ import { stackVorhanden, istMobil } from "lib/blade_stack_present"
 import { ohneModifier, oeffnungsart } from "lib/blade_open_menu"
 import { BladeStackRoutes } from "lib/blade_stack_routes"
 import { adresseMitStapel } from "lib/stack_merkplatz"
+import { adresseMitKartenStapel } from "lib/stack_merkplatz_karte" // #2846 (aus immoOS #2309)
 
 // #163 Phase 4: Generischer „append-to-stack"-Trigger fuer Elemente
 // AUSSERHALB des blade-stack-DOM-Teilbaums (insbesondere die Sidebar).
@@ -127,14 +128,15 @@ export default class extends Controller {
   }
 
   // Die Adresse wird IM Klick umgeschrieben — der Browser (und Turbo) liest
-  // sie erst, nachdem dieser Rückruf zurück ist. Nur für Listen-Einträge:
-  // Eine einzelne Card (`task:…`) hat keinen gemerkten Stapel.
+  // sie erst, nachdem dieser Rückruf zurück ist. Listen-Einträge holen den
+  // Stapel ihrer Liste; seit #2846 (aus immoOS #2309) holt auch eine einzelne Card den
+  // Stapel, der mit ihr begann.
   _stapelInDieAdresse(ausloeser, pfad = null) {
     if (!ausloeser?.href) return
     const eintrag = BladeStackRoutes.forKind(this.kindValue, this.idValue,
       { cardUrlTemplate: null })
     const liste = eintrag?.stackId
-    if (!liste || !liste.startsWith("list:")) return
+    if (!liste) return
     // Sitzungsspeicher zuerst, dann der dauerhafte — dieselbe Reihenfolge wie
     // beim Wiederherstellen (#434: nach einem Browser-Neustart ist der
     // Sitzungsspeicher leer).
@@ -143,7 +145,10 @@ export default class extends Controller {
       try { return localStorage.getItem(k) } catch (_) { return null }
     }
     const quelle = pfad || ausloeser.dataset.bladeLinkPfad || ausloeser.getAttribute("href")
-    const neu = adresseMitStapel(quelle, liste, lies)
+    // #2846 (aus immoOS #2309): Eine einzelne Card (Zuletzt-Listen, Angeheftetes) holt den
+    // Stapel, der mit ihr begann (lib/stack_merkplatz_karte).
+    const neu = liste.startsWith("list:") ? adresseMitStapel(quelle, liste, lies)
+                                          : adresseMitKartenStapel(quelle, liste, lies)
     if (neu && neu !== ausloeser.getAttribute("href")) ausloeser.setAttribute("href", neu)
   }
 }

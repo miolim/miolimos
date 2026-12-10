@@ -1,0 +1,12 @@
+<%# #2846 (aus immoOS #1977 R1): Rahmen um eine Zuletzt-Liste der Leiste. Der view-tracker
+    lädt ihn nach einem neuen Stempel über data-zuletzt-liste neu, ohne dass
+    die Seite wechselt. `contents`: Ein leerer Rahmen nimmt keinen Platz und
+    keinen Abstand ein, die Liste erscheint trotzdem, sobald sie Einträge hat.
+    `_top`: Die Zeilen sollen wie bisher wirken, nicht im Rahmen navigieren. %>
+<% liste = current_actor&.pref_sidebar_recent_lists&.dig(token) %>
+<%= turbo_frame_tag "zuletzt_liste_#{token}", class: "contents", target: "_top",
+                    data: { zuletzt_liste: zuletzt_liste_path(token) } do %>
+  <% if liste %>
+    <%= render "shared/sidebar_recent_list", art: liste["art"], anzahl: liste["anzahl"] %>
+  <% end %>
+<% end %>

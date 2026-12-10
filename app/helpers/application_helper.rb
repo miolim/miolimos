@@ -350,10 +350,10 @@ module ApplicationHelper
     # in den Vorlieben, der Rest ist für die Leiste ein Eintrag wie jeder andere.
     if ActorPreferences.sidebar_recent_id?(id)
       token = ActorPreferences.sidebar_recent_token(id)
-      liste = current_actor&.pref_sidebar_recent_lists&.dig(token)
-      return "" unless liste
+      return "" unless current_actor&.pref_sidebar_recent_lists&.dig(token)
 
-      return render("shared/sidebar_recent_list", art: liste["art"], anzahl: liste["anzahl"])
+      # #2846 (aus immoOS #1977 R1): im Frame, damit der view-tracker die Liste nachladen kann.
+      return render("shared/sidebar_recent_frame", token: token)
     end
 
     ic = sidebar_item_icon(id)

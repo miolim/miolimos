@@ -22,6 +22,7 @@
 //   _restoreSessionStackIfNeeded     — beim Connect ohne ?stack=
 
 import { StackSnapshotSync } from "lib/stack_snapshot_sync"
+import { kartenStapelMerken } from "lib/stack_merkplatz_karte" // #2846 (aus immoOS #2309)
 import { einstiegsliste, sitzungsSchluessel, dauerSchluessel, nurEinstieg, passtZurListe, listenKern,
          nenntReiter } from "lib/stack_merkplatz"
 
@@ -228,6 +229,12 @@ export const BladeStackTrailMixin = {
         else              localStorage.removeItem(dauerhaft)
       } catch (_) { /* silent */ }
     }
+    // #2846 (aus immoOS #2309): Beginnt der Stapel mit einer einzelnen Card,
+    // merkt er sich auch unter ihr — der Zuletzt-Eintrag dieser Card holt ihn
+    // zurück.
+    kartenStapelMerken(uuids, (schluessel, wert, art) => {
+      try { (art === "sitzung" ? sessionStorage : localStorage).setItem(schluessel, wert) } catch (_) { /* silent */ }
+    })
   },
 
   // #1850 (aus immoOS #1744): der gemerkte Stand zu einer Einstiegsliste —

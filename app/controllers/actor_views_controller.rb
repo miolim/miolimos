@@ -45,6 +45,15 @@ class ActorViewsController < ApplicationController
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
+  # #2846 (aus immoOS #1977 R1; Hans dort): „Wenn man ein neues Grundstück in der Liste
+  # auswählt, wird die Liste in der Sidebar nicht automatisch aktualisiert."
+  # Die Leiste wird nur beim Seitenaufbau gerendert, eine Card öffnet sich im
+  # Stapel ohne Seitenwechsel. Der view-tracker lädt deshalb nach einem neuen
+  # Stempel jede Zuletzt-Liste über diesen Endpunkt nach (Frame-Antwort).
+  def zuletzt
+    render partial: "shared/sidebar_recent_frame", layout: false, locals: { token: params[:token].to_s }
+  end
+
   private
 
   # ActorView ist eine Self-Service-Resource — jeder authentifizierte

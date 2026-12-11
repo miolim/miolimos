@@ -32,12 +32,21 @@ class DocumentPdf
     end
   end
 
+  # #2875: Seitenzahl eines PDFs. Chrome schreibt jede Seite als eigenes
+  # `/Type /Page`-Objekt (keine Objekt-Streams) — Zählen reicht, kein
+  # pdfinfo nötig.
+  def self.seiten(pdf)
+    pdf.to_s.b.scan(%r{/Type\s*/Page(?![s\w])}).size
+  end
+
   # #562 (Hans): mehrseitiger Render MIT echten Seitenrändern (oben/unten/links/
   # rechts in mm) und einer Fußzeile auf JEDER Seite (Seitenzahl + Dokument-ID).
   # Die CLI kann keine eigene Fußzeile setzen — daher Headless-Chrome via CDP
   # (Ferrum). `footer_html` ist ein Chrome-Footer-Template (font-size INLINE
   # nötig; nutzbare Klassen: pageNumber/totalPages/title/date/url).
-  def self.render_paged(html, footer_html: nil,
+  # #2875: `css_raender: true` nimmt die Ränder aus dem @page-CSS des
+  # Dokuments (DIN-Brief: Seite 1 oben randlos) statt aus margin_mm.
+  def self.render_paged(html, footer_html: nil, css_raender: false,
                         margin_mm: { top: 22, bottom: 18, left: 25, right: 20 })
     Dir.mktmpdir("docpdf") do |dir|
       in_file = File.join(dir, "doc.html")
@@ -52,13 +61,14 @@ class DocumentPdf
         page.go_to("file://#{in_file}")
         opts = {
           format: :A4, landscape: false, print_background: true,
-          prefer_css_page_size: false,
-          margin_top:    margin_mm[:top].to_f    / MM_PER_INCH,
-          margin_bottom: margin_mm[:bottom].to_f / MM_PER_INCH,
-          margin_left:   margin_mm[:left].to_f   / MM_PER_INCH,
-          margin_right:  margin_mm[:right].to_f  / MM_PER_INCH,
+          prefer_css_page_size: css_raender,
           encoding: :binary
         }
+        raender = css_raender ? { top: 0, bottom: 0, left: 0, right: 0 } : margin_mm
+        opts.merge!(margin_top:    raender[:top].to_f    / MM_PER_INCH,
+                    margin_bottom: raender[:bottom].to_f / MM_PER_INCH,
+                    margin_left:   raender[:left].to_f   / MM_PER_INCH,
+                    margin_right:  raender[:right].to_f  / MM_PER_INCH)
         if footer_html
           opts[:display_header_footer] = true
           opts[:header_template] = "<div></div>"     # leerer Kopf (kein Default)

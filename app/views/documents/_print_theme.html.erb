@@ -10,8 +10,18 @@
 <style>
   /* ── Seitengeometrie: DIN-5008 Form B, A4 randlos ────────────────── */
   @page { size: A4; margin: 0; }
+  /* #2875 (Hans): unterer Seitenrand und Rand oben auf Folgeseiten — vorher
+     lief der Text auf Seite 1 bis an die Unterkante und begann auf Seite 2
+     an der Oberkante. Seite 1 bleibt oben randlos (die DIN-Lagen sind ab
+     Blattkante gemessen). Benannte Seite, damit nur die DIN-Seite (Brief,
+     Rechnung) die Ränder bekommt, nicht die NDA mit eigenem Satzspiegel.
+     20 mm unten: DIN 5008 nennt keinen festen Wert, 20 mm lassen Platz für
+     die Seitenzahl (DocumentRenderer) und entsprechen dem Rand des Fließtexts. */
+  @page din { margin: 20mm 0 20mm 0; }
+  @page din:first { margin: 0 0 20mm 0; }
 
   .din-page {
+    page: din;   /* #2875 */
     position: relative; box-sizing: border-box;
     width: 210mm; background: #fff;
     font-family: "Helvetica", "Arial", sans-serif;

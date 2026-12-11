@@ -29,6 +29,42 @@ class DocumentRendererTest < ActiveSupport::TestCase
     assert_includes calls[1][1], "pageNumber"
   end
 
+  # #2875 (Hans): „Seitenzahl und aktuelle Seite angeben, wenn es mehr als 2
+  # sind" — ab drei Seiten ein zweiter Render mit Fußzeile und CSS-Rändern.
+  def falsches_pdf(seiten) = "%PDF-1.4\n" + (["<< /Type /Page /Parent 2 0 R >>"] * seiten).join("\n") + "\n<< /Type /Pages /Count #{seiten} >>"
+
+  test "pdf: zwei Seiten bleiben beim CLI-Render, ab drei kommt die Seitenzahl" do
+    { 2 => nil, 3 => true }.each do |seiten, erwartet_paged|
+      paged = nil
+      cli = falsches_pdf(seiten)   # vorher berechnen: der Stub läuft im Kontext von DocumentPdf
+      stub_singleton(DocumentPdf, :render, ->(html) { cli }) do
+        stub_singleton(DocumentPdf, :render_paged, ->(html, footer_html: nil, css_raender: false, **) { paged = [footer_html, css_raender]; "PAGED" }) do
+          ergebnis = DocumentRenderer.pdf(Document.new(kind: :brief), "<html/>")
+          assert_equal(erwartet_paged ? "PAGED" : cli, ergebnis)
+        end
+      end
+      if erwartet_paged
+        assert_includes paged[0], "totalPages"
+        assert paged[1], "Ränder aus dem @page-CSS (Seite 1 oben randlos)"
+      else
+        assert_nil paged
+      end
+    end
+  end
+
+  test "DocumentPdf.seiten zählt Seiten-Objekte, nicht den Seitenbaum" do
+    assert_equal 3, DocumentPdf.seiten(falsches_pdf(3))
+    assert_equal 1, DocumentPdf.seiten(falsches_pdf(1))
+  end
+
+  test "Print-Theme: Ränder gelten nur für die DIN-Seite (benannte Seite), nicht für die NDA" do
+    theme = ApplicationController.render(partial: "documents/print_theme")
+    assert_match(/@page din \{ margin: 20mm 0 20mm 0; \}/, theme)
+    assert_match(/@page din:first \{ margin: 0 0 20mm 0; \}/, theme)
+    assert_match(/\.din-page \{\s*page: din;/, theme)
+    assert_match(/@page \{ size: A4; margin: 0; \}/, theme, "ohne Namen bleibt die Seite randlos (NDA setzt ihre Ränder selbst)")
+  end
+
   test "pdf: Invoice (print_paged? false) nutzt den CLI-Render" do
     stub_singleton(DocumentPdf, :render, ->(html) { "PLAIN" }) do
       assert_equal "PLAIN", DocumentRenderer.pdf(Invoice.new(kind: :rechnung), "<html/>")

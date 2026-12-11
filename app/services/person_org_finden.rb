@@ -65,6 +65,46 @@ class PersonOrgFinden
                  .where("lower(title) = :t OR EXISTS (SELECT 1 FROM unnest(aliases) AS a WHERE lower(a) = :t)", t: t)
   end
 
+  # #2872: Lesesicht auf KIs — sonst themengebunden, Personen/Organisationen
+  # aber für jeden, der irgendwo schreibt (siehe Actor#schreibt_in_einem_thema?).
+  def self.lesbar_fuer(actor)
+    sichtbar = KnowledgeItem.visible_to(actor)
+    return sichtbar unless actor&.schreibt_in_einem_thema?
+    KnowledgeItem.where(uuid: sichtbar.select(:uuid)).or(KnowledgeItem.where(item_type: ARTEN))
+  end
+
+  # #2872: mögliche Dubletten — dieselbe Regel wie `treffer` (gleiche Art,
+  # Titel oder Alias gleich ohne Groß-/Kleinschreibung), über ALLE Einträge.
+  # Überlappende Paare werden zu einer Gruppe zusammengezogen (A=B über den
+  # Titel, B=C über einen Alias → A, B, C). Rückgabe: Arrays von uuids,
+  # älteste zuerst.
+  def self.dubletten(item_type)
+    raise Ungueltig, "item_type must be one of: #{ARTEN.join(', ')}" unless ARTEN.include?(item_type.to_s)
+    sql = KnowledgeItem.sanitize_sql([<<~SQL, KnowledgeItem.item_types.fetch(item_type.to_s)])
+      SELECT schluessel, string_agg(DISTINCT ki.uuid, ',') AS uuids
+      FROM knowledge_items ki
+      CROSS JOIN LATERAL (
+        SELECT lower(btrim(ki.title)) AS schluessel
+        UNION SELECT lower(btrim(a)) FROM unnest(ki.aliases) AS a
+      ) k
+      WHERE ki.deleted_at IS NULL AND ki.item_type = ? AND k.schluessel <> ''
+      GROUP BY schluessel
+      HAVING count(DISTINCT ki.uuid) > 1
+    SQL
+    paare = KnowledgeItem.connection.select_rows(sql).map { |_, uuids| uuids.split(",") }
+    gruppen_zusammenziehen(paare)
+  end
+
+  def self.gruppen_zusammenziehen(listen)
+    gruppen = []
+    listen.each do |liste|
+      ueberlappend, rest = gruppen.partition { |g| (g & liste).any? }
+      gruppen = rest + [(ueberlappend.flatten + liste).uniq]
+    end
+    alter = KnowledgeItem.where(uuid: gruppen.flatten).pluck(:uuid, :created_at).to_h
+    gruppen.map { |g| g.sort_by { |u| alter[u] } }
+  end
+
   private
 
   def anlegen
@@ -75,12 +115,32 @@ class PersonOrgFinden
     Ergebnis.new(status: :angelegt, item: item)
   end
 
+  def thema_dazu(item) = self.class.thema_dazu(item, @topic, @actor)
+
+
   # Erst die Zuordnung (danach ist die KI für den Agenten beschreibbar),
   # dann über FileProxy re-exportieren, damit Datei und Historie stimmen.
-  def thema_dazu(item)
+  def self.thema_dazu(item, topic, actor)
     vorhanden = item.topics.pluck(:slug)
-    return if vorhanden.include?(@topic.slug)
-    KnowledgeItemTopic.find_or_create_by!(knowledge_item_uuid: item.uuid, topic_id: @topic.id)
-    FileProxy.update(actor: @actor, knowledge_item: item.reload, topics: vorhanden + [@topic.slug])
+    return if vorhanden.include?(topic.slug)
+    KnowledgeItemTopic.find_or_create_by!(knowledge_item_uuid: item.uuid, topic_id: topic.id)
+    FileProxy.update(actor: actor, knowledge_item: item.reload, topics: vorhanden + [topic.slug])
+  end
+
+  # #2872: Vor merge_into eine Dublette aus einem fremden Thema erst
+  # „übernehmen" wie bei find_or_create — in ein Thema des Ziels, in das der
+  # Handelnde schreibt. Nur Personen/Organisationen gleicher Art, nur wenn
+  # das Ziel beschreibbar ist. Danach darf EntityMerge die Dublette in den
+  # Papierkorb legen. Rückgabe: ob übernommen wurde.
+  def self.fuer_zusammenfuehrung_holen(dublette, ziel, actor)
+    return false unless ARTEN.include?(dublette.item_type) && dublette.item_type == ziel.item_type
+    return false if dublette.writable_by?(actor) || !ziel.writable_by?(actor)
+    # Was EntityMerge danach ablehnen würde, nicht vorher übernehmen.
+    return false if dublette.uuid == ziel.uuid || dublette.discarded? || ziel.discarded?
+    return false unless AccessGate.can?(actor: actor, resource_type: "KnowledgeItem", action: "delete")
+    thema = ziel.topics.detect { |t| t.writable_by?(actor) }
+    return false unless thema
+    thema_dazu(dublette, thema, actor)
+    true
   end
 end

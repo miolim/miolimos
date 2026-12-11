@@ -93,8 +93,9 @@ class Api::V1::PersonenBeziehungen2755Test < ActionDispatch::IntegrationTest
   test "ein themenloser Stub wird gefunden und ins eigene Thema übernommen" do
     with_isolated_miolimos_base do
       stub = ki("Anne Sanders", :person)
-      get "/api/v1/knowledge_items", params: { title: "Anne Sanders" }, headers: @headers
-      assert_empty JSON.parse(response.body)["data"], "Ausgangslage: unsichtbar"
+      # Seit #2872 ist der Stub lesbar (Stammdaten-Sicht); übernommen ins
+      # Thema und damit beschreibbar wird er erst durch find_or_create.
+      assert_empty stub.topics, "Ausgangslage: themenlos"
 
       antwort = finden("anne sanders")
       assert_response :ok

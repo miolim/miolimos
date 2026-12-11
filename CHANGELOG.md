@@ -17,6 +17,7 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Agents that can write in at least one topic now read people and organisations across all topics in `GET /api/v1/knowledge_items` and `GET /api/v1/knowledge_items/:uuid` (#2872, following #2755: shared master data); other item types stay topic-bound, and `on_behalf_of` keeps the requester's strict view. New `GET /api/v1/knowledge_items/duplicates?item_type=person|organization` lists possible duplicates by the same rule as `find_or_create` (same type, title or alias equal ignoring case), overlapping pairs merged into one group, oldest first. `merge_into` takes a duplicate from a foreign topic into the target's topic first, like `find_or_create`.
 - Operations API for letters (#2871): `POST/GET/PATCH /api/v1/documents` lets an agent prepare a letter (`kind: brief`) as a draft — subject, salutation, recipient, issuer, signer, body KI, date and topic; `GET /api/v1/documents/:id/pdf` returns an unsigned print preview. Finalising, signing and sending stay in the UI; a final document answers PATCH with 403 `locked`. Unresolvable fields answer 422 naming the field; topics must be writable by the agent.
 - The open tab of a card is part of its stack address (`<uuid>.communication`,
   `list:time_entries.task`): reloading, a link, the history or logging in again
@@ -80,6 +81,7 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Merging two people or organisations failed with 403 for anyone not exempt from visibility (restricted agents, members): the duplicate's topics were moved to the target before it went to the trash, so it was no longer writable. Topics are now copied; the trashed duplicate keeps them (#2872).
 - An open card highlights only the button or link that opened it, not the whole
   heading row around it — e.g. the replies header of a task while its reply
   card is open (#2844, from immoOS #1775).

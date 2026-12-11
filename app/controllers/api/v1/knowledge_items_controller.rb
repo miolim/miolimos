@@ -70,7 +70,7 @@ module Api
       def index
         # #708: Kontakt-Assoziationen preloaden — der Serializer liefert sie
         # jetzt mit (sonst N+1 über die Liste).
-        scope = visible(KnowledgeItem).where(deleted_at: nil)
+        scope = lesbar.where(deleted_at: nil)
                   .includes(:postal_addresses, :contact_points, :identifiers, :bank_accounts)
         scope = scope.where(item_type: params[:item_type]) if params[:item_type].present?
         # #2770: Organisationen nach Art bzw. Rechtsform filtern.
@@ -91,7 +91,7 @@ module Api
       # mitliefern, damit ein Wikilink-Follow ein Request statt zwei
       # ist.
       def show
-        item = visible(KnowledgeItem).find(params[:uuid])
+        item = lesbar.find(params[:uuid])
         payload = DETAIL_SERIALIZER.call(item)
         if params[:include].to_s.include?("body")
           payload[:body] = item.body
@@ -157,6 +157,24 @@ module Api
         render_one(item.reload, serializer: ITEM_SERIALIZER, status: :created)
       end
       private :create_bild
+
+      # #2872 (cca_builder): mögliche Dubletten unter Personen bzw.
+      # Organisationen, Regel aus PersonOrgFinden.treffer. Jede Gruppe mit
+      # mindestens zwei Einträgen, die der Agent lesen darf; älteste zuerst
+      # (meist das Ziel für merge_into).
+      def duplicates
+        lesbare = lesbar
+        gruppen = PersonOrgFinden.dubletten(params[:item_type].to_s).filter_map do |uuids|
+          items = lesbare.where(uuid: uuids, deleted_at: nil).includes(:topics).index_by(&:uuid)
+          next if items.size < 2
+          { items: uuids.filter_map { |u| items[u] }.map { |k|
+              { uuid: k.uuid, title: k.title, aliases: k.aliases, item_type: k.item_type,
+                topics: k.topics.map(&:slug), created_at: k.created_at } } }
+        end
+        render json: { data: gruppen, meta: { total: gruppen.size } }
+      rescue PersonOrgFinden::Ungueltig => e
+        render json: { error: e.message, code: "invalid" }, status: :unprocessable_entity
+      end
 
       # #2755 (cca_builder): Person/Organisation finden, ins eigene Thema
       # holen oder anlegen — gegen Dubletten. Regel in PersonOrgFinden.
@@ -258,6 +276,9 @@ module Api
         duplicate = KnowledgeItem.find(params[:uuid])
         target    = KnowledgeItem.find_by(uuid: params.require(:target_uuid).to_s)
         raise ActiveRecord::RecordNotFound, "target not found" unless target
+        # #2872: Personen/Organisationen sind gemeinsame Stammdaten — eine
+        # Dublette aus einem fremden Thema erst ins Thema des Ziels holen.
+        PersonOrgFinden.fuer_zusammenfuehrung_holen(duplicate, target, current_actor)
         report = EntityMerge.merge!(source: duplicate, target: target, actor: current_actor)
         render json: { data: ITEM_SERIALIZER.call(target.reload), report: report }
       rescue EntityMerge::Error => e
@@ -522,6 +543,14 @@ module Api
           "#{key}: #{v}"
         end.join("\n")
         prefix.empty? ? raw : "#{prefix}\n\n#{raw}"
+      end
+
+      # #2872: Personen/Organisationen themenübergreifend für jeden, der in
+      # einem Thema schreibt (PersonOrgFinden.lesbar_fuer). Mit on_behalf_of
+      # bleibt es bei der strengen Sicht des Anfragenden (#602 S2).
+      def lesbar
+        return visible(KnowledgeItem) if params[:on_behalf_of].present?
+        PersonOrgFinden.lesbar_fuer(current_actor)
       end
 
       def controller_action_to_capability

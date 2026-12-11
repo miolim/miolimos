@@ -703,6 +703,7 @@ Rails.application.routes.draw do
         collection do
           post :append   # Append-Session-Endpoint für Chat-Workflow
           post :find_or_create   # #2755: Person/Organisation finden, übernehmen oder anlegen
+          get  :duplicates       # #2872: mögliche Dubletten (?item_type=person|organization)
         end
         member do
           get :content

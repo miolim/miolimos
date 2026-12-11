@@ -230,7 +230,7 @@ class EntityMerge
             drop_if: ->(r) { r.source_uuid == @target.uuid }
 
     repoint Tagging, :taggable_uuid, unique_by: [:tag_id, :taggable_type]
-    repoint KnowledgeItemTopic, :knowledge_item_uuid, unique_by: [:topic_id]
+    themen_kopieren
     repoint KnowledgeItemPin, :knowledge_item_id, unique_by: [:actor_id]
     repoint KnowledgeItemAnchor, :knowledge_item_uuid
     repoint SourceCreator, :knowledge_item_uuid, unique_by: [:source_id, :role]
@@ -260,6 +260,21 @@ class EntityMerge
     repoint KnowledgeItem.with_discarded, :parent_uuid
     repoint KnowledgeItem.with_discarded, :parent_org_uuid
     repoint KnowledgeItem.with_discarded, :superseded_by_uuid
+  end
+
+  # #2872: Themen ans Ziel KOPIEREN statt umhängen. Umgehängt verlor die
+  # Quelle ihre Themen noch vor dem Papierkorb — für jeden, der nicht
+  # sichtbarkeitsbefreit ist (eingeschränkte Agenten, Mitglieder), war sie
+  # danach „nur Betrachter", das Wegräumen scheiterte mit 403 und der
+  # Merge blieb halb gelaufen. Im Papierkorb behält die Quelle ihre Themen;
+  # wird sie wiederhergestellt, steht sie wieder, wo sie war.
+  def themen_kopieren
+    vorhanden = KnowledgeItemTopic.where(knowledge_item_uuid: @target.uuid).pluck(:topic_id)
+    KnowledgeItemTopic.where(knowledge_item_uuid: @source.uuid).where.not(topic_id: vorhanden)
+                      .order(:id).pluck(:topic_id).each do |topic_id|
+      KnowledgeItemTopic.create!(knowledge_item_uuid: @target.uuid, topic_id: topic_id)
+      @report[:"knowledge_item_topics.knowledge_item_uuid"] += 1
+    end
   end
 
   def repoint(scope, column, unique_by: nil, drop_if: nil)

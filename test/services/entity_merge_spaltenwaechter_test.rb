@@ -22,7 +22,9 @@ class EntityMergeSpaltenwaechterTest < ActiveSupport::TestCase
     "contact_points.knowledge_item_uuid"   => :move_contact_points,
     "postal_addresses.knowledge_item_uuid" => :move_postal_addresses,
     "bank_accounts.knowledge_item_uuid"    => :move_bank_accounts,
-    "identifiers.knowledge_item_uuid"      => :move_identifiers
+    "identifiers.knowledge_item_uuid"      => :move_identifiers,
+    # #2872: kopiert statt umgehängt — die Quelle bleibt bis zum Papierkorb beschreibbar.
+    "knowledge_item_topics.knowledge_item_uuid" => :themen_kopieren
   }.freeze
 
   # Bewusst NICHT umgehängt — mit Grund.
@@ -47,6 +49,8 @@ class EntityMergeSpaltenwaechterTest < ActiveSupport::TestCase
     end
 
     private
+
+    def themen_kopieren = nil
 
     def repoint(scope, column, **)
       model = scope.respond_to?(:klass) ? scope.klass : scope

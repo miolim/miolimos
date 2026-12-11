@@ -53,6 +53,17 @@ class Actor < ApplicationRecord
     admin? || is_a?(AgentActor)
   end
 
+  # #2872 (cca_builder, Hans in #2868): Wer in IRGENDEINEM Thema schreiben
+  # darf, liest Personen/Organisationen themenübergreifend — Linie aus #2755
+  # (gemeinsame Stammdaten; wer schreibt, darf jede vorhandene ins Thema
+  # holen). Mitgliedschaft auf einem Ober-Thema reicht (vererbt abwärts).
+  def schreibt_in_einem_thema?
+    return true if visibility_exempt?
+    return false if guest?
+    Topic.where(creator_id: id).exists? ||
+      TopicMembership.where(actor_id: id, role: [:editor, :owner]).exists?
+  end
+
   has_many :capabilities, dependent: :destroy
 
   has_many :created_topics, class_name: "Topic", foreign_key: :creator_id, dependent: :nullify

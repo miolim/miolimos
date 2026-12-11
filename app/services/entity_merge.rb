@@ -335,7 +335,9 @@ class EntityMerge
       { "kind" => c.kind, "label" => c.label.to_s, "value" => c.value }
     end
 
-    KnowledgeItem::Stammdaten::NAMEN.each do |attr|   # #1675: eine Liste, kein Feld mehr vergessbar
+    # #1675: eine Liste, kein Feld mehr vergessbar. #2876: nur Felder, die zur
+    # Art des Ziels gehören (Person → Organisation bringt keinen Nachnamen mit).
+    KnowledgeItem::Stammdaten.namen_fuer(@target.item_type).each do |attr|
       next if @target[attr].present? || @source[attr].blank?
       params[attr] = @source[attr]
     end

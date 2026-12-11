@@ -38,6 +38,27 @@ class Api::V1::MergePersonOrg2874Test < ActionDispatch::IntegrationTest
     end
   end
 
+  # #2876 (cca_builder): Vor-/Nachname des Namens-Stubs landeten in der
+  # Organisation („Bundesamt für" / „Justiz"). Nur Felder der Ziel-Art.
+  test "Person → Organisation übernimmt keine Personenfelder; Person → Person schon" do
+    with_isolated_miolimos_base do
+      org  = anlegen("Bundesamt für Justiz", :organization, themen: [@thema.slug])
+      stub = anlegen("Bundesamt für Justiz", :person)
+      stub.update_columns(first_name: "Bundesamt für", last_name: "Justiz", gender: "male", orcid: "0000-0002-1825-0097")
+      zusammenfuehren(stub, org)
+      assert_response :success, response.body
+      org.reload
+      assert_equal [nil, nil, nil, nil], [org.first_name, org.last_name, org.gender, org.orcid]
+
+      person = anlegen("Erika Muster", :person, themen: [@thema.slug])
+      dup    = anlegen("E. Muster", :person)
+      dup.update_columns(first_name: "Erika", last_name: "Muster")
+      zusammenfuehren(dup, person)
+      assert_response :success, response.body
+      assert_equal %w[Erika Muster], person.reload.values_at(:first_name, :last_name)
+    end
+  end
+
   test "ohne Schreibrecht am Ziel: 403, und nichts ist verändert" do
     with_isolated_miolimos_base do
       ziel   = anlegen("Bundesamt für Beispiele", :organization, themen: [@fremd.slug])

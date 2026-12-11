@@ -23,8 +23,17 @@ class KnowledgeItem
     # typ:     an welchem item_type das Feld beim ANLEGEN angenommen wird
     #          (nil = kein typgebundenes Anlege-Feld)
     # index:   liest der KnowledgeIndexer das Feld aus der Datei zurück?
-    Feld = Struct.new(:name, :gueltig, :typ, :index, :katalog, keyword_init: true) do
+    # art:     #2876: zu welcher Art das Feld GEHÖRT (Vorgabe: typ; nil = zu
+    #          jeder). Vor-/Nachname sind keine Anlege-Felder (typ nil), gehören
+    #          aber nur zur Person — sonst trug ein Merge Person → Organisation
+    #          „Bundesamt für"/„Justiz" als Vor-/Nachnamen in die Organisation.
+    Feld = Struct.new(:name, :gueltig, :typ, :index, :katalog, :art, keyword_init: true) do
       def key = name.to_s
+
+      def gehoert_zu?(item_type)
+        zugehoerig = art || typ
+        zugehoerig.nil? || zugehoerig == item_type.to_s
+      end
 
       # Der Wert, wie er in Frontmatter und Datenbank stehen darf: leer → nil,
       # bei Katalogfeldern nur Katalogwerte.
@@ -38,11 +47,11 @@ class KnowledgeItem
     # Die Reihenfolge ist die der Keys im exportierten Frontmatter — nicht
     # umsortieren, sonst ändert sich jede Personen-Datei beim nächsten Speichern.
     FELDER = [
-      Feld.new(name: :first_name,     index: true),
-      Feld.new(name: :last_name,      index: true),
+      Feld.new(name: :first_name,     index: true, art: "person"),
+      Feld.new(name: :last_name,      index: true, art: "person"),
       # #516. Der Indexer liest die ORCID bewusst NICHT zurück (Bestand): Sie wird
       # auch an der Datei vorbei gesetzt; ein Rücklesen räumte sie dort ab.
-      Feld.new(name: :orcid,          index: false),
+      Feld.new(name: :orcid,          index: false, art: "person"),
       # #1057 (aus immoos #1031): Rechtsform — nur Katalogwerte.
       Feld.new(name: :legal_form,     index: true, typ: "organization", gueltig: ->(w) { LegalForms.valid?(w) }, katalog: -> { LegalForms::OPTIONS }),
       # #1090: Geschlecht nur als Katalogwert; die Anrede ist bewusst Freitext.
@@ -56,6 +65,9 @@ class KnowledgeItem
     ].freeze
 
     NAMEN = FELDER.map(&:name).freeze
+
+    # #2876: die Felder, die zu einer Art gehören (siehe Feld#art).
+    def self.namen_fuer(item_type) = FELDER.select { |f| f.gehoert_zu?(item_type) }.map(&:name)
 
     module_function
 

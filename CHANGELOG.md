@@ -81,6 +81,7 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- Merging a person into an organisation no longer copies person fields (first and last name, gender, salutation, academic title, birth name, ORCID) into the organisation, and an organisation merged into a person brings no legal form or organisation kind. Each master-data field now names the item type it belongs to (#2876).
 - Printed letters and invoices keep a bottom margin (20 mm) and, on following pages, a top margin; before, text ran to the bottom edge of page 1 and started at the top edge of page 2. Page 1 keeps the DIN 5008 geometry. Documents with three or more pages show “Seite X von Y” in the bottom margin (#2875). The NDA layout is unchanged.
 - `merge_into` from a person into an organisation (a person stub of an authority) failed with 403 after it had already moved references and appended the body: taking a foreign duplicate into the target's topic only worked for the same item type. It now works across person/organisation, and EntityMerge checks write access to source and target before changing anything (#2874).
 - Merging two people or organisations failed with 403 for anyone not exempt from visibility (restricted agents, members): the duplicate's topics were moved to the target before it went to the trash, so it was no longer writable. Topics are now copied; the trashed duplicate keeps them (#2872).

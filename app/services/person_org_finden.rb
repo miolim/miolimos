@@ -129,11 +129,13 @@ class PersonOrgFinden
 
   # #2872: Vor merge_into eine Dublette aus einem fremden Thema erst
   # „übernehmen" wie bei find_or_create — in ein Thema des Ziels, in das der
-  # Handelnde schreibt. Nur Personen/Organisationen gleicher Art, nur wenn
+  # Handelnde schreibt. Nur Personen/Organisationen, nur wenn
   # das Ziel beschreibbar ist. Danach darf EntityMerge die Dublette in den
   # Papierkorb legen. Rückgabe: ob übernommen wurde.
   def self.fuer_zusammenfuehrung_holen(dublette, ziel, actor)
-    return false unless ARTEN.include?(dublette.item_type) && dublette.item_type == ziel.item_type
+    # #2874: auch über die Art hinweg (Person-Stub einer Behörde → Organisation),
+    # so weit EntityMerge den Wechsel erlaubt.
+    return false unless ARTEN.include?(dublette.item_type) && ARTEN.include?(ziel.item_type)
     return false if dublette.writable_by?(actor) || !ziel.writable_by?(actor)
     # Was EntityMerge danach ablehnen würde, nicht vorher übernehmen.
     return false if dublette.uuid == ziel.uuid || dublette.discarded? || ziel.discarded?

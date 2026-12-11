@@ -81,6 +81,7 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Fixed
 
+- `merge_into` from a person into an organisation (a person stub of an authority) failed with 403 after it had already moved references and appended the body: taking a foreign duplicate into the target's topic only worked for the same item type. It now works across person/organisation, and EntityMerge checks write access to source and target before changing anything (#2874).
 - Merging two people or organisations failed with 403 for anyone not exempt from visibility (restricted agents, members): the duplicate's topics were moved to the target before it went to the trash, so it was no longer writable. Topics are now copied; the trashed duplicate keeps them (#2872).
 - An open card highlights only the button or link that opened it, not the whole
   heading row around it — e.g. the replies header of a task while its reply

@@ -56,6 +56,11 @@ class EntityMerge
     validate!
     AccessGate.authorize!(actor: @actor, resource_type: "KnowledgeItem", action: "update")
     AccessGate.authorize!(actor: @actor, resource_type: "KnowledgeItem", action: "delete")
+    # #2874: Schreibrecht an Quelle UND Ziel vor der ersten Änderung prüfen.
+    # Vorher fiel es erst im Papierkorb-Schritt am Ende auf — Verweise waren
+    # umgehängt, der Body angehängt, die Quelle blieb stehen (halber Stand).
+    FileProxy.ensure_writable!(@actor, @source)
+    FileProxy.ensure_writable!(@actor, @target)
 
     KnowledgeItem.transaction do
       move_contact_points

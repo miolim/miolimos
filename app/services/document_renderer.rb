@@ -15,16 +15,16 @@ class DocumentRenderer
       # DIN-Geometrie via @page/CSS, einfacher CLI-Render.
       pdf = DocumentPdf.render(html)
       return pdf if DocumentPdf.seiten(pdf) < SEITENZAHL_AB
-      # #2875: lange Dokumente bekommen „Seite X von Y" in den unteren Rand.
+      # #2875: mehrseitige Dokumente bekommen „Seite X von Y" in den unteren Rand.
       # Die CLI kann keine Fußzeile, darum ein zweiter Render über Ferrum mit
       # den Rändern aus dem CSS (@page din).
       DocumentPdf.render_paged(html, footer_html: seitenzahl_html, css_raender: true)
     end
   end
 
-  # #2875 (Hans): „die Seitenzahl und die aktuelle Seite dort angeben, wenn
-  # es mehr als 2 sind" — also ab der dritten Seite.
-  SEITENZAHL_AB = 3
+  # #2875 (Hans): „Seitenzahl und aktuelle Seite angeben, wenn es mehr als
+  # eine Seite, also mindestens 2 Seiten sind" (so auch DIN 5008).
+  SEITENZAHL_AB = 2
 
   # Rechts bündig mit dem Fließtext (20 mm Rand), schwarz wie der Brief.
   def self.seitenzahl_html

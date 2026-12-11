@@ -29,12 +29,13 @@ class DocumentRendererTest < ActiveSupport::TestCase
     assert_includes calls[1][1], "pageNumber"
   end
 
-  # #2875 (Hans): „Seitenzahl und aktuelle Seite angeben, wenn es mehr als 2
-  # sind" — ab drei Seiten ein zweiter Render mit Fußzeile und CSS-Rändern.
+  # #2875 (Hans): „Seitenzahl und aktuelle Seite angeben, wenn es mehr als eine
+  # Seite, also mindestens 2 Seiten sind" — dann ein zweiter Render mit
+  # Fußzeile und CSS-Rändern.
   def falsches_pdf(seiten) = "%PDF-1.4\n" + (["<< /Type /Page /Parent 2 0 R >>"] * seiten).join("\n") + "\n<< /Type /Pages /Count #{seiten} >>"
 
-  test "pdf: zwei Seiten bleiben beim CLI-Render, ab drei kommt die Seitenzahl" do
-    { 2 => nil, 3 => true }.each do |seiten, erwartet_paged|
+  test "pdf: eine Seite bleibt beim CLI-Render, ab zwei kommt die Seitenzahl" do
+    { 1 => nil, 2 => true, 3 => true }.each do |seiten, erwartet_paged|
       paged = nil
       cli = falsches_pdf(seiten)   # vorher berechnen: der Stub läuft im Kontext von DocumentPdf
       stub_singleton(DocumentPdf, :render, ->(html) { cli }) do

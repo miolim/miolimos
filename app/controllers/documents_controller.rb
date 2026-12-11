@@ -146,13 +146,10 @@ class DocumentsController < ApplicationController
     when "body"
       @document.update!(body_ki_uuid: resolve_ki(value, KnowledgeItem.all))
     when "signer"
-      # #1692 (Hans: „nur Vorschlag mit Klick"): Beim Wählen wandert die Funktion
-      # aus der Affiliation ins Rollenfeld — als Text, damit eine spätere
-      # Beförderung den alten Brief nicht umschreibt. Lösen leert beides.
       neu = params[:create_with].to_s.strip
       person = neu.present? ? person_anlegen(neu, :person) : signer_scope.find_by(uuid: value)
-      @document.update!(signer_uuid: person&.uuid,
-                        signer_role: person ? @document.affiliation_role_for(person).to_s : "")
+      @document.unterzeichner_setzen(person)   # #1692: Regel im Modell
+      @document.save!
     else
       return false
     end
@@ -162,18 +159,11 @@ class DocumentsController < ApplicationController
   # #1692: nur Personen, die der Nutzer sehen darf.
   def signer_scope = KnowledgeItem.persons.visible_to(current_actor)
 
-  # #2295 (Testaudit): Wechselt der Aussteller, passt der Unterzeichner nicht
-  # mehr dazu — vorher stand „Firma B" mit „X, Geschäftsführer" von Firma A auf
-  # dem Brief. Gehört die Person auch zur neuen Firma, wird nur die Funktion
-  # nachgezogen; sonst wird der Unterzeichner gelöscht und muss neu gewählt werden.
+  # #2295: Aussteller-Wechsel zieht den Unterzeichner nach (Regel im Modell).
   def after_link(field)
-    return unless field == "issuer" && @document.signer_uuid.present?
-    rolle = @document.affiliation_role_for(@document.signer)
-    if rolle
-      @document.update!(signer_role: rolle.to_s)
-    else
-      @document.update!(signer_uuid: nil, signer_role: "")
-    end
+    return unless field == "issuer"
+    @document.unterzeichner_an_aussteller_anpassen
+    @document.save! if @document.changed?
   end
 
   # #1692: Vorschläge für den Unterzeichner — zuerst die aktiven Affiliations

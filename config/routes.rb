@@ -738,6 +738,12 @@ Rails.application.routes.draw do
         resources :creators, only: [:update], controller: "source_creators"
       end
 
+      # #2871: Anschreiben (Brief) als Entwurf vorbereiten; final/signieren/
+      # versenden bleibt in der Oberfläche. pdf = unsignierte Vorschau.
+      resources :documents, only: [:show, :create, :update] do
+        member { get :pdf }
+      end
+
       # Inbox-Ingress per API — wird vom Browser-Add-on und ähnlichen
       # Clients genutzt (POST mit source_url + optional title/text).
       resources :inbox_items, only: [:create, :index, :show]

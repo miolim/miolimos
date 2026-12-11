@@ -17,6 +17,7 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Added
 
+- Operations API for letters (#2871): `POST/GET/PATCH /api/v1/documents` lets an agent prepare a letter (`kind: brief`) as a draft — subject, salutation, recipient, issuer, signer, body KI, date and topic; `GET /api/v1/documents/:id/pdf` returns an unsigned print preview. Finalising, signing and sending stay in the UI; a final document answers PATCH with 403 `locked`. Unresolvable fields answer 422 naming the field; topics must be writable by the agent.
 - The open tab of a card is part of its stack address (`<uuid>.communication`,
   `list:time_entries.task`): reloading, a link, the history or logging in again
   open the card on that tab. The first tab is left out of the address, and

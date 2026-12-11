@@ -81,6 +81,30 @@ class Document < ApplicationRecord
     Affiliation.active.ordered.find_by(person_uuid: person.uuid, organization_uuid: issuer.uuid)&.role.presence
   end
 
+  # #1692 (Hans: „nur Vorschlag mit Klick"): Beim Wählen wandert die Funktion
+  # aus der Affiliation ins Rollenfeld — als Text, damit eine spätere
+  # Beförderung den alten Brief nicht umschreibt. nil löst beides.
+  # #2871: eine Regel für Oberfläche und API.
+  def unterzeichner_setzen(person)
+    self.signer_uuid = person&.uuid
+    self.signer_role = person ? affiliation_role_for(person).to_s : ""
+  end
+
+  # #2295 (Testaudit): Wechselt der Aussteller, passt der Unterzeichner nicht
+  # mehr dazu — vorher stand „Firma B" mit „X, Geschäftsführer" von Firma A auf
+  # dem Brief. Gehört die Person auch zur neuen Firma, wird nur die Funktion
+  # nachgezogen; sonst fällt der Unterzeichner weg und muss neu gewählt werden.
+  def unterzeichner_an_aussteller_anpassen
+    return if signer_uuid.blank?
+    rolle = affiliation_role_for(signer)
+    if rolle
+      self.signer_role = rolle.to_s
+    else
+      self.signer_uuid = nil
+      self.signer_role = ""
+    end
+  end
+
   def merge_context
     super.merge({ "betreff" => subject.presence, "anrede" => salutation_line }.compact)
   end

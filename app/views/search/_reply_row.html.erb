@@ -1,10 +1,13 @@
 <%# #1321 / #395: Antworten (Reply-KIs) haben keinen eigenen Titel und keine
     eigene Card — die Zeile zeigt den Eltern-Datensatz und springt auf dessen
-    Anker. Deshalb kein blade-link, sondern eine normale Navigation.
+    Anker `reply_<uuid>`.
 
-    #2491: Im Bereich „Stack“ ist die Eltern-Card offen. Dort führt die Zeile
-    nicht weg, sondern springt per blade-link zur offenen Card und rollt zur
-    Antwort (Anker `reply_<uuid>`).
+    #2889 (Hans): Wie jede andere Trefferzeile per blade-link — die
+    Eltern-Card kommt an den Stack und rollt zur Antwort; ist sie schon offen
+    (#2491, Bereich „Stack“), springt der Stack hin. Vorher führte die Zeile
+    außerhalb des Stack-Bereichs per Seitennavigation auf /tasks/:id, und
+    dort begann ein neuer Stack mit der Aufgabenliste. Ohne Stack auf der
+    Seite folgt der Klick weiter dem href.
 
     Locals: search (SearchQuery), reply, parent (Task oder KnowledgeItem), snippet %>
 <% parent_path =
@@ -14,17 +17,15 @@
        knowledge_item_path(parent.uuid) + "#reply_#{reply.uuid}"
      end %>
 <li class="px-4 py-1.5 hover:bg-slate-50">
-  <% im_stack = search.bereich_art == :stack %>
   <% ziel = reply.parent_type == "Task" ? ["task", parent.id, "task:#{parent.id}"] : ["ki", parent.uuid, parent.uuid] %>
   <%= link_to parent_path,
-        data: (im_stack ? { controller: "blade-link",
-                            "blade-link-kind-value": ziel[0],
-                            "blade-link-id-value": ziel[1],
-                            "blade-link-anchor-value": "reply_#{reply.uuid}",
-                            action: "click->blade-link#append",
-                            turbo_frame: "_top",
-                            **search_treffer_daten(search, ziel[2]) }
-                        : { turbo_frame: "_top" }),
+        data: { controller: "blade-link",
+                "blade-link-kind-value": ziel[0],
+                "blade-link-id-value": ziel[1],
+                "blade-link-anchor-value": "reply_#{reply.uuid}",
+                action: "click->blade-link#append",
+                turbo_frame: "_top",
+                **search_treffer_daten(search, ziel[2]) },
         class: "block hover:underline" do %>
     <div class="flex items-center gap-2 text-xs text-slate-500">
       <span class="shrink-0">

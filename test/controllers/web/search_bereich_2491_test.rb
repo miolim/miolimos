@@ -101,8 +101,13 @@ class SearchBereich2491ControllerTest < ActionDispatch::IntegrationTest
       get "/search", params: { q: "kaminkehrer", bereich: "stack", karten: "task:#{@drin.id}" }
       assert_select "a[data-blade-link-kind-value=task][data-blade-link-id-value=?][data-blade-link-anchor-value=?]",
                     @drin.id.to_s, "reply_#{r.uuid}"
+      # #2889: auch ausserhalb des Stack-Bereichs haengt der Treffer die
+      # Aufgabe an den Stack (statt /tasks/:id mit neuer Aufgabenliste) —
+      # nur ohne Sprungmarke fuer die Hervorhebung.
       get "/search", params: { q: "kaminkehrer" }
-      assert_empty css_select("a[data-blade-link-anchor-value]")
+      assert_select "a[data-controller=blade-link][data-blade-link-kind-value=task][data-blade-link-id-value=?][data-blade-link-anchor-value=?]",
+                    @drin.id.to_s, "reply_#{r.uuid}"
+      assert_empty css_select("a[data-such-karte]")
     end
   end
 

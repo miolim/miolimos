@@ -331,6 +331,18 @@ class Task < ApplicationRecord
     end
   end
 
+  # #2919 (Hans): Antwortet ein MENSCH auf eine erledigte Aufgabe, ist sie
+  # wieder offen — sonst fehlt sie in allen Offen-Listen und im open_tasks des
+  # Heartbeats. Agenten-Antworten lassen den Status stehen (gemessen 14.12.:
+  # 34 von 40 Antworten nach dem Erledigen waren Nachträge von Agenten).
+  # Aufrufer ist BuilderInboxPoke.antwort_veroeffentlicht, über die jede
+  # veröffentlichte Antwort läuft. Rückgabe: ob wieder geöffnet wurde.
+  def durch_antwort_wieder_oeffnen!(von)
+    return false unless done? && von.is_a?(HumanActor)
+    update!(status: :open, completed_at: nil)
+    true
+  end
+
   # #232 (Hans, 2026-06-01): Sektion einer Task in der Wann-Gruppierung
   # (Eingang/Heute/Demnaechst/Spaeter). nil-commitment = Eingang. Public,
   # weil tasks/_row + der Section-Home-Controller (data-section-key) es nutzen.

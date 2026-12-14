@@ -298,6 +298,8 @@ en:
     source_placeholder: "Add source …"
 
   tasks:
+    # #2919
+    wieder_offen_durch_antwort: "Task reopened"
     # #2692
     quickadd:
       inbox: "Add task …"

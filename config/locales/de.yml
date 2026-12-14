@@ -300,6 +300,8 @@ de:
     source_placeholder: "Quelle aufnehmen …"
 
   tasks:
+    # #2919: Antwort eines Menschen öffnet eine erledigte Aufgabe wieder.
+    wieder_offen_durch_antwort: "Aufgabe wieder offen"
     # #2692: Feldnamen der Verknüpfungs-Felder und der Schnellanlage, damit der
     # Beschriftungs-Modus sie per data-i18n-key nennen kann (vorher fester Text).
     quickadd:

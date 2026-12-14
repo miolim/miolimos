@@ -92,6 +92,9 @@ class BuilderInboxPoke
   #   - Sonst (Gespräch an einem Wissenseintrag): nur die Erwähnten.
   def self.antwort_veroeffentlicht(reply, by:)
     task = reply.faden_aufgabe
+    # #2919: erst wieder öffnen, dann wecken — der geweckte Bearbeiter soll
+    # die Aufgabe im open_tasks seines Heartbeats schon mitzählen.
+    task&.durch_antwort_wieder_oeffnen!(by)
     if task
       wo =
         if reply.bezug_anker.present?

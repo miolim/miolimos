@@ -35,8 +35,8 @@ module AntwortAktionen
     # Themen des Elternteils übernehmen — so erscheint die Antwort im
     # Diskussions-Reiter des Themas. (Sichtbarkeit kommt seit #2295 von der Wurzel.)
     antwort_eltern.topics.each { |t| reply.knowledge_item_topics.find_or_create_by!(topic: t) }
-    BuilderInboxPoke.antwort_veroeffentlicht(reply, by: current_actor) unless draft
-    antwort_fertig(anker: anker, focus_compose: draft)
+    wieder_offen = draft ? nil : veroeffentlicht(reply)
+    antwort_fertig(anker: anker, focus_compose: draft, wieder_offen: wieder_offen)
   end
 
   # PATCH …/replies/:id — body (optional), publish (optional).
@@ -48,9 +48,9 @@ module AntwortAktionen
       reply.update!(published_at: Time.current)
       # Eine Antwort, die erst als Entwurf entstand, darf nicht weniger
       # bewirken als eine direkt veröffentlichte.
-      BuilderInboxPoke.antwort_veroeffentlicht(reply, by: current_actor)
+      wieder_offen = veroeffentlicht(reply)
     end
-    antwort_fertig(anker: reply.bezug_anker)
+    antwort_fertig(anker: reply.bezug_anker, wieder_offen: wieder_offen)
   end
 
   # DELETE …/replies/:id — eigene Beiträge immer (#536); Kinder rücken nach (#2295).
@@ -70,9 +70,28 @@ module AntwortAktionen
     KnowledgeItem.antworten_an(antwort_eltern).find_by(uuid: params[:id]) || raise(ActiveRecord::RecordNotFound)
   end
 
-  def antwort_fertig(anker:, focus_compose: false)
+  # Wecken + (#2919) Wiederöffnen. Rückgabe: die Aufgabe, wenn diese Antwort
+  # sie wieder geöffnet hat, sonst nil.
+  def veroeffentlicht(reply)
+    aufgabe = reply.faden_aufgabe
+    war_erledigt = aufgabe&.done?
+    BuilderInboxPoke.antwort_veroeffentlicht(reply, by: current_actor)
+    aufgabe if war_erledigt && !aufgabe.reload.done?
+  end
+
+  # #2919: Kopf, Spine und Listenzeilen zieht Task::LiveBroadcasts nach; hier
+  # nur die Meldung mit Rückgängig wie beim Haken (für „Danke, passt“).
+  def antwort_fertig(anker:, focus_compose: false, wieder_offen: nil)
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: antwort_streams(anker: anker, focus_compose: focus_compose) }
+      format.turbo_stream do
+        streams = Array(antwort_streams(anker: anker, focus_compose: focus_compose))
+        if wieder_offen
+          streams << helpers.toast_stream(message: t("tasks.wieder_offen_durch_antwort"),
+                                          undo_url: toggle_done_task_path(wieder_offen),
+                                          undo_payload: { undo: "1" })
+        end
+        render turbo_stream: streams
+      end
       format.html { redirect_to antwort_eltern_pfad }
     end
   end

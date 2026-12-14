@@ -26,7 +26,8 @@
         <%= icon "paperclip" %>
       </span>
       <span data-i18n-key="tasks.attachment" class="erow-hover-label hidden group-hover/erow:inline text-slate-400 select-none"><%= t("tasks.attachment") %></span>
-      <%= f.file_field :file,
+      <%# #2921: mehrere Dateien auf einmal (Feld `file[]`). %>
+      <%= f.file_field :file, multiple: true,
             onchange: "this.form.requestSubmit()",
             class: "sr-only" %>
     </label>

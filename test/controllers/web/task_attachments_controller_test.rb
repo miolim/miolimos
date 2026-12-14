@@ -40,6 +40,35 @@ class TaskAttachmentsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # #2921 (Hans): mehrere Dateien in einem Rutsch (Feld `file[]`).
+  test "POST create nimmt mehrere Dateien auf einmal" do
+    with_isolated_miolimos_base do |base|
+      assert_difference -> { TaskAttachment.count }, 3 do
+        post "/tasks/#{@task.id}/attachments",
+             params: { file: [make_upload(filename: "a.png"),
+                              make_upload(filename: "b.pdf", type: "application/pdf"),
+                              make_upload(filename: "a.png")] },
+             headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      end
+      assert_response :ok
+      atts = @task.attachments.order(:id).last(3)
+      assert_equal %w[a.png b.pdf a.png], atts.map(&:original_filename)
+      assert_equal 3, atts.map(&:file_path).uniq.size, "gleicher Name, getrennte Dateien"
+      atts.each { |a| assert base.join(a.file_path).exist? }
+      assert_includes @response.body, "b.pdf"
+      # Das neu gezeichnete Formular bietet wieder die Mehrfachauswahl an.
+      assert_match(/<input multiple="multiple"[^>]*type="file" name="file\[\]"/, @response.body)
+    end
+  end
+
+  # Rails legt vor ein Mehrfach-Dateifeld ein leeres verstecktes `file[]`.
+  test "POST create mit nur dem leeren Platzhalter legt nichts an" do
+    assert_no_difference -> { TaskAttachment.count } do
+      post "/tasks/#{@task.id}/attachments", params: { file: [""] }, headers: { "Referer" => "/tasks/#{@task.id}" }
+    end
+    assert_response :redirect
+  end
+
   test "POST create without file shows alert and creates nothing" do
     with_isolated_miolimos_base do
       assert_no_difference -> { TaskAttachment.count } do

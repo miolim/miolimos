@@ -1384,3 +1384,10 @@ html .stack-card[data-zieh-nachklang="aus"] .stack-spine {
   transition: background-color var(--zieh-nachklang-aus, 400ms) ease-out;
 }
 html[data-karten-ziehen] { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+
+/* #2925 (Hans): Antwortlisten sind keine Aufzählungen. Ein Faden an einer
+   markierten Stelle steht im Markdown-Text der Antwort, dort gibt
+   `.markdown-body ul` jeder Liste Punkte und Einzug; die Köpfe sollen aber
+   an die Fadenlinie stoßen. */
+.markdown-body ul.antworten-liste { list-style: none; padding-left: 0; margin: 0; }
+.markdown-body ul.antworten-liste > li { margin: 0; line-height: inherit; }

@@ -5,7 +5,10 @@
     Locals: item, focus_compose %>
 <div id="nebenfaden_inhalt_<%= item.uuid %>" class="space-y-1">
   <%= render "knowledge_items/replies_list", item: item %>
+  <%# #2925: Die Antworten stoßen an die Fadenlinie, das Eingabefeld hält Abstand. %>
+  <div class="pl-2">
   <%= render "knowledge_items/reply_compose", item: item,
         focus_compose: local_assigns[:focus_compose], sticky: false,
         platzhalter: "shared.reply.nebenfaden_platzhalter" %>
+  </div>
 </div>

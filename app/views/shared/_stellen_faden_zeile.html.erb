@@ -28,7 +28,7 @@
      class="stellen-faden not-prose my-1 text-[13px]">
   <%# #2325 R2: data-faden (oben) zählt die Fadenebene für Grau und Stapel. %>
   <%# #2325: Kopf klebt bis zum Ende des Fadens (siehe .sticky-stapel). %>
-  <div data-sticky-stapel="nebenfaden" class="faden-kopf flex items-center gap-1 min-w-0 py-1 border-b border-slate-200">
+  <div data-sticky-stapel="nebenfaden" class="faden-kopf flex items-center gap-1 min-w-0 py-1 px-1.5 border-b border-slate-200">
     <%# #2321 R1 (Hans: „Das Icon wird auch nur bei einem Nebenfaden
         angezeigt."): In der Nebenfäden-Card trägt JEDER Faden dasselbe
         Ortungs-Icon — Stellen-Fäden hatten dort nur das „↳", Antwort-Fäden
@@ -76,7 +76,7 @@
             class: "p-0.5 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer [&_svg]:w-3 [&_svg]:h-3" %>
     <% end %>
   </div>
-  <div data-disclosure-target="content" class="<%= 'hidden' unless offen || im_feed %> mt-1 pl-3 border-l-2 border-amber-200">
+  <div data-disclosure-target="content" class="<%= 'hidden' unless offen || im_feed %> mt-1 border-l-2 border-amber-200">
     <turbo-frame id="stelle_<%= schluessel %>"
                  src="<%= stellen_faden_pfad(eltern, anker, **(offen ? { fokus: 1 } : {})) %>"
                  loading="<%= offen ? 'eager' : 'lazy' %>"

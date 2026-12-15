@@ -30,7 +30,7 @@
   nebenfaeden = KnowledgeItem.nebenfaden_zahlen(replies, viewer: current_actor)
 %>
 <ul id="<%= local_assigns.fetch(:id) %>"
-    class="text-[13px]"
+    class="antworten-liste text-[13px]"
     <%# Der Regler sitzt an der Liste, nicht an der Kopfzeile: Er muss die
         Karten erreichen und das Klapp-Ereignis der obersten mitbekommen. %>
     data-controller="antworten-nachruecken"

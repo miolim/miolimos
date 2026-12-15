@@ -29,7 +29,7 @@
     <%# Filter-Modus: flache, aufgeklappte Liste aller passenden Antworten,
         jeweils nur die markierten Stellen. %>
     <% if replies.any? %>
-      <ul id="knowledge_replies_list_<%= item.uuid %>" class="text-[13px]">
+      <ul id="knowledge_replies_list_<%= item.uuid %>" class="antworten-liste text-[13px]">
         <% replies.each do |reply| %>
           <%= render "shared/reply_card", reply: reply,
                 update_url: knowledge_item_reply_path(item.uuid, reply.uuid),

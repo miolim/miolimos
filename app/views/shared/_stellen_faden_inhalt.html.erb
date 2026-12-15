@@ -6,6 +6,8 @@
 <% schluessel = stellen_faden_schluessel(eltern, anker) %>
 <div id="stelle_inhalt_<%= schluessel %>" class="space-y-1">
   <%= render "shared/stellen_faden_liste", eltern: eltern, anker: anker %>
+  <%# #2925: Die Antworten stoßen an die Fadenlinie, das Eingabefeld hält Abstand. %>
+  <div class="pl-2">
   <%= render "knowledge_items/reply_compose",
         item: (eltern.is_a?(KnowledgeItem) ? eltern : nil),
         url: stellen_antwort_anlegen_pfad(eltern),
@@ -13,4 +15,5 @@
         versteckt: { bezug_anker: anker },
         focus_compose: local_assigns[:focus_compose], sticky: false,
         platzhalter: "shared.reply.nebenfaden_platzhalter" %>
+  </div>
 </div>

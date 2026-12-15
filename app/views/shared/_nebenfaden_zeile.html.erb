@@ -21,10 +21,10 @@
      class="mt-1 <%= 'nebenfaden-zeile' unless im_feed %> <%= 'hidden' if zahl.zero? %>">
   <%# #2325 R2: data-faden (oben) zählt die Fadenebene für Grau und Stapel. %>
   <%# #2325: Kopf klebt bis zum Ende des Nebenfadens (siehe .sticky-stapel). %>
-  <div data-sticky-stapel="nebenfaden" class="faden-kopf flex items-center gap-1 min-w-0 py-1 border-b border-slate-200">
+  <div data-sticky-stapel="nebenfaden" class="faden-kopf flex items-center gap-1 min-w-0 py-1 px-1.5 border-b border-slate-200">
   <%= ui_button :nebenfaden_klappen,
         data: { action: "click->disclosure#toggle" },
-        class: "min-w-0 flex items-center gap-1 px-1 py-0.5 -ml-1 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-100 bg-transparent border-0 cursor-pointer" do %>
+        class: "min-w-0 flex items-center gap-1 px-1 py-0.5 rounded text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-100 bg-transparent border-0 cursor-pointer" do %>
     <span data-disclosure-target="icon" class="inline-block transition-transform text-slate-400 <%= 'rotate-90' if im_feed %>">
       <%= icon "chevron_right", size: "w-3 h-3" %>
     </span>
@@ -62,7 +62,7 @@
           class: "p-0.5 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer [&_svg]:w-3 [&_svg]:h-3" %>
   <% end %>
   </div>
-  <div data-disclosure-target="content" class="<%= 'hidden' unless im_feed %> mt-1 pl-3 border-l-2 border-slate-200">
+  <div data-disclosure-target="content" class="<%= 'hidden' unless im_feed %> mt-1 border-l-2 border-slate-200">
     <turbo-frame id="nebenfaden_<%= reply.uuid %>"
                  src="<%= faden_knowledge_item_replies_path(reply.uuid) %>"
                  loading="lazy"

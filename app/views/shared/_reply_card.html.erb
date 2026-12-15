@@ -75,7 +75,7 @@
         hinterlegt, abgestuft nach Fadenebene (.antwort-kopf im CSS).
         #2325 R1 (Hans): „auch die Statuszeile mit sticky machen, also
         (x/y) Datum Wörter" — Kopf und Statuszeile kleben als EIN Block. %>
-    <div data-sticky-stapel="antwort" class="antwort-kopf flex gap-3 py-2">
+    <div data-sticky-stapel="antwort" class="antwort-kopf flex gap-3 py-2 px-1.5">
       <div class="shrink-0 mt-0.5 text-slate-400 w-5 flex justify-center">
         <% if reply.creator.is_a?(AgentActor) %>
           <%= icon "bot" %>
@@ -166,7 +166,7 @@
     </div>
       </div>
     </div>
-    <div class="pl-8">
+    <div class="pl-[38px]">
     <% if umbau_an %>
       <%= render "shared/antwort_umbau", reply: reply, task_id: umbau_task_id, im_haupt: im_haupt %>
     <% end %>

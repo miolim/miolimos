@@ -1542,7 +1542,7 @@ en:
       never_imported: "not imported yet"
       no_data: "No numbers for this period. The import runs nightly; you can also start it by hand with “bin/rails agent_usage:import”."
       responses: "%{count} model steps"
-      steps_note: "A step is one model call — tool calls, intermediate and thinking steps count too. Posted replies are a fraction of that (recently about 1 in 47)."
+      steps_note: "A step is one model call — tool calls and intermediate steps count too, as do the subagents an agent starts (under the task it is working on). Posted replies are a small fraction of that."
       kind: "Kind"
       tokens: "Tokens"
       cost: "Cost"

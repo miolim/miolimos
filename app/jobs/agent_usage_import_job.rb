@@ -4,7 +4,7 @@
 class AgentUsageImportJob < ApplicationJob
   queue_as :background
 
-  def perform(tage: 45)
+  def perform(tage: AgentUsage::Import::STANDARD_TAGE)
     ergebnis = AgentUsage::Import.call(tage: tage)
     Rails.logger.info("AgentUsageImportJob: #{ergebnis.inspect}")
     ergebnis

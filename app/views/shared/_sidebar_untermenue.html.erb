@@ -1,0 +1,35 @@
+<%# #2962 (Hans): „die anderen Einträge mit einem Icon am Ende versehen, über
+    das man darunter eine Liste der letzten 10 geöffneten Items dieses
+    Eintrags sehen kann. Das Icon wird nur bei Mouse-Over angezeigt."
+
+    Umhüllt die gewohnte Zeile eines Leisten-Eintrags (zeile) um den Pfeil und
+    das Untermenü. Der Pfeil steht auf dem Desktop nur beim Überfahren da (und
+    solange das Untermenü offen ist, damit man es wieder schließen kann); auf
+    dem Handy gibt es kein Überfahren, dort steht er immer. In der schmalen
+    Icon-Leiste entfallen Pfeil und Untermenü.
+
+    Ob es offen ist, merkt sich die Vorliebe sidebar_open_submenus (#2962,
+    Frage 1). Zu: Rahmen lädt erst, wenn er sichtbar wird (lazy). Offen:
+    sofort.
+
+    Locals: eintrag (Leisten-ID), zeile (fertiges HTML der Zeile). %>
+<% offen = current_actor.pref_sidebar_open_submenus.include?(eintrag) %>
+<div class="group/eintrag relative">
+  <%= zeile %>
+  <%= ui_button :sidebar_untermenue_klappen,
+        "aria-expanded": offen.to_s, "aria-controls": "sidebar-untermenue-#{eintrag}",
+        data: { action: "sidebar#toggleUntermenue", sidebar_eintrag_param: eintrag },
+        class: "absolute right-1 top-1 p-1 rounded text-slate-400 hover:text-white hover:bg-slate-600 bg-transparent border-0 cursor-pointer
+                md:opacity-0 md:group-hover/eintrag:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100
+                group-data-[collapsed=true]/sidebar:md:hidden
+                [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:transition-transform aria-expanded:[&_svg]:rotate-90" %>
+  <div id="sidebar-untermenue-<%= eintrag %>"
+       data-sidebar-target="untermenue"
+       data-eintrag="<%= eintrag %>"
+       data-zu="<%= !offen %>"
+       class="pl-4 data-[zu=true]:hidden group-data-[collapsed=true]/sidebar:md:hidden">
+    <%= turbo_frame_tag "untermenue_#{eintrag}", src: sidebar_untermenue_path(eintrag),
+          loading: (offen ? "eager" : "lazy"), target: "_top",
+          data: { zuletzt_untermenue: "" } %>
+  </div>
+</div>

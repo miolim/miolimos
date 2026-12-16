@@ -1,0 +1,16 @@
+<%# #2962 (Hans): Inhalt des Untermenüs an einem Leisten-Eintrag — die zehn
+    zuletzt geöffneten dieser Art, als dieselben Zeilen wie in den
+    Zuletzt-Bereichen (Klick öffnet die Card im Stapel). Locals: eintrag
+    (Leisten-ID, z.B. "topics"). Der Rahmen wird erst beim Aufklappen geladen
+    (loading: lazy in _sidebar_untermenue). %>
+<% art = ZuletztGeoeffnet::LEISTE[eintrag] %>
+<%= turbo_frame_tag "untermenue_#{eintrag}", target: "_top" do %>
+  <% if art %>
+    <% eintraege = ZuletztGeoeffnet.eintraege(current_actor, art: art, anzahl: ZuletztGeoeffnet::UNTERMENUE_ANZAHL) %>
+    <% if eintraege.any? %>
+      <%= render "shared/sidebar_recent_list", art: art, eintraege: eintraege %>
+    <% else %>
+      <p data-i18n-key="shared.sidebar.untermenue_leer" class="pl-9 pr-2 py-1 text-xs text-slate-500"><%= t("shared.sidebar.untermenue_leer") %></p>
+    <% end %>
+  <% end %>
+<% end %>

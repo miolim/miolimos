@@ -12,6 +12,8 @@ class Settings::PreferencesController < Settings::BaseController
     permitted = params.require(:preferences).permit(
       :locale, :wheel_preset, :mail_compose, :start_stack,
       :sidebar_recent_topics_count, :person_ki_title, :sidebar_collapsed_headings,
+      # #2962: aufgeklappte Untermenüs der Leiste (kommagetrennt).
+      :sidebar_open_submenus,
       # #1916: Tastenmarken am Rücken (ein Häkchen). Hier mit aufzuführen ist
       # kein Formalismus — bei #1851 fehlte genau das, und der Controller warf
       # den Wert auf BEIDEN Schreibwegen still weg.

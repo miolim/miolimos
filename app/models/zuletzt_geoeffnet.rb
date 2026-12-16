@@ -36,10 +36,24 @@ class ZuletztGeoeffnet
       zeile: "shared/sidebar_recent_row",
       holen: ->(actor, anzahl) { zuletzt(actor, Task, "Task", anzahl) }
     },
+    # #2962: Wissen ohne Personen und Organisationen — die haben in der Leiste
+    # ihren eigenen Eintrag und damit ihre eigene Art.
     "knowledge" => {
       label_key: "preferences.recent_arten.knowledge", icon: "knowledge",
       zeile: "shared/sidebar_recent_row",
-      holen: ->(actor, anzahl) { zuletzt(actor, KnowledgeItem, "KnowledgeItem", anzahl, schluessel: :uuid) }
+      holen: ->(actor, anzahl) {
+        zuletzt(actor, KnowledgeItem.where.not(item_type: %i[person organization]), "KnowledgeItem", anzahl, schluessel: :uuid)
+      }
+    },
+    "person" => {
+      label_key: "preferences.recent_arten.person", icon: "users",
+      zeile: "shared/sidebar_recent_row",
+      holen: ->(actor, anzahl) { zuletzt(actor, KnowledgeItem.persons_and_orgs, "KnowledgeItem", anzahl, schluessel: :uuid) }
+    },
+    "awaiting" => {
+      label_key: "preferences.recent_arten.awaiting", icon: "waiting",
+      zeile: "shared/sidebar_recent_row",
+      holen: ->(actor, anzahl) { zuletzt(actor, Awaiting, "Awaiting", anzahl) }
     },
     "source" => {
       label_key: "preferences.recent_arten.source", icon: "quote",
@@ -54,6 +68,19 @@ class ZuletztGeoeffnet
       holen: ->(actor, anzahl) { StackZuletzt.fuer(actor, anzahl) }
     }
   }.freeze
+
+  # #2962 (Hans): Leisten-Eintrag => Art seines Untermenüs „zuletzt geöffnet".
+  # Nur Einträge, deren Cards einen Aufruf-Stempel setzen (ActorView::
+  # TRACKABLE_TYPES) — ohne Stempel bliebe das Untermenü immer leer.
+  LEISTE = {
+    "topics"    => "topic",
+    "tasks"     => "task",
+    "knowledge" => "knowledge",
+    "persons"   => "person",
+    "sources"   => "source",
+    "awaitings" => "awaiting"
+  }.freeze
+  UNTERMENUE_ANZAHL = 10
 
   class << self
     def registriere(schluessel, label_key:, icon:, zeile:, holen:)
@@ -83,7 +110,9 @@ class ZuletztGeoeffnet
     end
 
     # Der gemeinsame Weg für alle Arten ohne Sonderlogik: die jüngsten Aufrufe
-    # dieser Entität, entdoppelt, in der Reihenfolge des Aufrufs.
+    # dieser Entität, entdoppelt, in der Reihenfolge des Aufrufs. `modell` darf
+    # eine eingeschränkte Relation sein (#2962: Wissen ohne Personen) — dann
+    # wird erst gefiltert und danach gekürzt, sonst blieben Lücken.
     #
     # `actor_views` hält eine Zeile je ANSICHT, nicht je Objekt (#160) — wer
     # dieselbe Aufgabe zehnmal öffnet, hat zehn Zeilen. Deshalb wird großzügig
@@ -92,7 +121,7 @@ class ZuletztGeoeffnet
     def zuletzt(actor, modell, typ, anzahl, schluessel: :id)
       ids = ActorView.for_actor(actor).where(viewable_type: typ)
                      .order(viewed_at: :desc).limit(anzahl * 20)
-                     .pluck(:viewable_id).uniq.first(anzahl)
+                     .pluck(:viewable_id).uniq
       return [] if ids.empty?
 
       # #2167: Nach Sichtbarkeit filtern. Der Stempel allein genügt nicht —
@@ -102,7 +131,7 @@ class ZuletztGeoeffnet
       gefunden = Sichtbarkeit.filtern(modell.where(schluessel => ids), actor)
                              .index_by { |r| r.public_send(schluessel).to_s }
       # Reihenfolge der Aufrufe behalten; inzwischen Gelöschtes fällt weg.
-      ids.filter_map { |id| gefunden[id.to_s] }
+      ids.filter_map { |id| gefunden[id.to_s] }.first(anzahl)
     end
   end
 end

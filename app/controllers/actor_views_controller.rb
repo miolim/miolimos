@@ -54,6 +54,12 @@ class ActorViewsController < ApplicationController
     render partial: "shared/sidebar_recent_frame", layout: false, locals: { token: params[:token].to_s }
   end
 
+  # #2962: Inhalt des Untermenüs eines Leisten-Eintrags. Unbekannter Eintrag
+  # = leerer Rahmen, keine Fehlerseite (die Leiste darf nicht zerbrechen).
+  def untermenue
+    render partial: "shared/sidebar_untermenue_liste", layout: false, locals: { eintrag: params[:eintrag].to_s }
+  end
+
   private
 
   # ActorView ist eine Self-Service-Resource — jeder authentifizierte

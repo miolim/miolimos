@@ -64,7 +64,10 @@ class ZuletztGeoeffnet1974Test < ActiveSupport::TestCase
   end
 
   test "#1974: nur Arten mit Stempel-Daten stehen im Verzeichnis" do
-    assert_equal %w[topic task knowledge source stack], ZuletztGeoeffnet.schluessel
+    # #2962: person und awaiting für die Untermenüs der Leiste.
+    assert_equal %w[topic task knowledge person awaiting source stack], ZuletztGeoeffnet.schluessel
+    # #2962: Jeder Leisten-Eintrag mit Untermenü zeigt auf eine bekannte Art.
+    ZuletztGeoeffnet::LEISTE.each_value { |art| assert ZuletztGeoeffnet.kennt?(art), "Leiste nennt unbekannte Art #{art}" }
     ZuletztGeoeffnet.schluessel.each do |art|
       beschreibung = ZuletztGeoeffnet[art]
       assert beschreibung.label_key.present?, "#{art} ohne Beschriftung"

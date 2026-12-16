@@ -541,6 +541,8 @@ Rails.application.routes.draw do
   resources :actor_views, only: [:create]
   # #2846 (aus immoOS #1977 R1): eine Zuletzt-Liste der Leiste einzeln neu laden (Turbo-Frame).
   get "/actor_views/zuletzt/:token", to: "actor_views#zuletzt", as: :zuletzt_liste
+  # #2962: Untermenü „zuletzt geöffnet" an einem Leisten-Eintrag (topics, tasks …).
+  get "/actor_views/untermenue/:eintrag", to: "actor_views#untermenue", as: :sidebar_untermenue
   get "/history", to: "history#index", as: :history
   # #163 Phase 5a-3: Listen-Blade fuer Cross-Entity-Stack.
   get "/history/list_card", to: "history#list_card", as: :list_card_history

@@ -752,6 +752,10 @@ thema_in_leiste_oeffnen:
 # #1974: Zeile einer Zuletzt-geöffnet-Liste (Aufgabe, Wissenseintrag, Quelle …).
 eintrag_in_leiste_oeffnen:
   label: shared.sidebar.recently_opened
+# #2962: Pfeil am Leisten-Eintrag — klappt darunter die zuletzt geöffneten auf.
+sidebar_untermenue_klappen:
+  icon: chevron_right
+  label: shared.sidebar.untermenue
 
 # ── Rechnungen (#1672 Etappe 10) ─────────────────────────────────────────
 rechnung_vorschau:

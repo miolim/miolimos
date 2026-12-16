@@ -194,6 +194,12 @@ export default class extends Controller {
       if (frame.getAttribute("src")) frame.reload()
       else frame.src = frame.dataset.zuletztListe
     })
+    // #2962: offene Untermenüs der Leiste ebenso; zugeklappte holt das
+    // Aufklappen selbst (sidebar#toggleUntermenue).
+    document.querySelectorAll("turbo-frame[data-zuletzt-untermenue][complete]").forEach((frame) => {
+      if (frame.closest("[data-zu='true']")) return
+      frame.reload()
+    })
   }
 
   sendBeacon(total) {

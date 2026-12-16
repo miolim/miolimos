@@ -16,7 +16,7 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   // #1612: `group` = Einträge unter einer freien Überschrift; `groupsUrl` =
   // wohin der Klappzustand gespeichert wird (Vorlieben).
-  static targets = ["group"]
+  static targets = ["group", "untermenue"]
   static values = {
     storageKey: { type: String, default: "sidebar.collapsed" },
     groupsUrl:  String
@@ -125,6 +125,40 @@ export default class extends Controller {
     group.dataset.zu = String(zu)
     event.currentTarget.setAttribute("aria-expanded", String(!zu))
     this._saveGroups()
+  }
+
+  // #2962: Untermenü „zuletzt geöffnet" an einem Leisten-Eintrag auf-/zuklappen.
+  // Der Rahmen darin lädt beim ersten Sichtbarwerden von selbst (lazy); war er
+  // schon geladen, holt Aufklappen den aktuellen Stand — zugeklappte
+  // Untermenüs lädt der view-tracker nicht nach.
+  toggleUntermenue(event) {
+    const eintrag = event.params.eintrag
+    const menue = this.untermenueTargets.find((m) => m.dataset.eintrag === eintrag)
+    if (!menue) return
+    const zu = menue.dataset.zu !== "true"
+    menue.dataset.zu = String(zu)
+    event.currentTarget.setAttribute("aria-expanded", String(!zu))
+    const frame = menue.querySelector("turbo-frame")
+    if (!zu && frame?.hasAttribute("complete")) frame.reload()
+    this._saveUntermenues()
+  }
+
+  _saveUntermenues() {
+    this._savePref("sidebar_open_submenus",
+      this.untermenueTargets.filter((m) => m.dataset.zu !== "true").map((m) => m.dataset.eintrag).join(","))
+  }
+
+  _savePref(schluessel, wert) {
+    if (!this.groupsUrlValue) return
+    const csrf = document.querySelector("meta[name='csrf-token']")?.content || ""
+    fetch(this.groupsUrlValue, {
+      method:  "PATCH",
+      headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": csrf },
+      body:    JSON.stringify({ preferences: { [schluessel]: wert } })
+    }).catch(() => {
+      // Nicht speichern können (Vorschau, fehlendes Recht, offline) stört die
+      // Bedienung nicht — das Untermenü ist trotzdem umgeschaltet.
+    })
   }
 
   _saveGroups() {

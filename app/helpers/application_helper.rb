@@ -356,6 +356,14 @@ module ApplicationHelper
       return render("shared/sidebar_recent_frame", token: token)
     end
 
+    zeile = sidebar_item_zeile(id)
+    # #2962: Einträge mit Aufruf-Stempeln bekommen das Untermenü „zuletzt geöffnet".
+    return zeile unless current_actor && ZuletztGeoeffnet::LEISTE.key?(id.to_s) && zeile.present?
+
+    render "shared/sidebar_untermenue", eintrag: id.to_s, zeile: zeile
+  end
+
+  def sidebar_item_zeile(id)
     ic = sidebar_item_icon(id)
     path = sidebar_item_path(id)
     case id.to_s

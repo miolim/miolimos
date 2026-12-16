@@ -300,6 +300,12 @@ module ActorPreferences
     end
   end
 
+  # #2962: Leisten-Einträge, deren Untermenü (zuletzt geöffnete) aufgeklappt
+  # ist — nur solche, die eines haben können.
+  def pref_sidebar_open_submenus
+    Array(preferences["sidebar_open_submenus"]).map(&:to_s) & ZuletztGeoeffnet::LEISTE.keys
+  end
+
   # Tokens der zugeklappten Überschriften — nur solche, die es gibt.
   def pref_sidebar_collapsed_headings
     known = pref_sidebar_headings
@@ -508,6 +514,10 @@ module ActorPreferences
         # #1612: als kommagetrennter Text (Stimulus) oder Liste (Vorgabe #1500).
         tokens = value.is_a?(String) ? value.split(",") : Array(value)
         new_prefs["sidebar_collapsed_headings"] = tokens.map { |t| t.to_s.strip }.reject(&:blank?).uniq
+      when "sidebar_open_submenus"
+        # #2962: kommagetrennter Text vom sidebar-Controller, wie die Überschriften.
+        ids = value.is_a?(String) ? value.split(",") : Array(value)
+        new_prefs["sidebar_open_submenus"] = ids.map { |i| i.to_s.strip }.uniq & ZuletztGeoeffnet::LEISTE.keys
       when "topbar_layout"
         new_prefs["topbar_layout"] = sanitize_topbar_layout(value)
       when "locale"

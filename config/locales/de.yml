@@ -1571,7 +1571,9 @@ de:
         cache_schreiben: "Cache angelegt"
         cache_lesen: "Cache gelesen"
         aus: "Ausgabe"
-      price_note: "Listenpreise je Modellfamilie (Cache-Schreiben zum 1-Stunden-Satz); Euro-Angaben zum Kurs %{kurs}. Die Sätze stehen in AgentUsage::PREISE_USD und lassen sich per Umgebungsvariable überschreiben."
+      price_note: "Listenpreise der Claude-API je Modell (Cache-Schreiben zum 1-Stunden-Satz); Euro-Angaben zum Kurs %{kurs}. Die Sätze stehen in AgentUsage::PREISE_USD und lassen sich per Umgebungsvariable überschreiben."
+      model: "Modell"
+      price_unknown: "Für dieses Modell ist kein Preis hinterlegt (AgentUsage::PREISE_USD)."
     llm:
       detail_title: "LLM-Aktivität – Detail"
       back_to_settings: "← Einstellungen"

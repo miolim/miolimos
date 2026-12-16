@@ -83,13 +83,28 @@
     <%# ─── Nach Modell ─────────────────────────────────────────────── %>
     <div class="bg-white rounded border border-slate-200 mt-2 p-3 text-sm">
       <div class="font-medium mb-1"><%= t("settings.agent_usage.by_model") %></div>
+      <%# #2956 (Hans: „Was haben die beiden Spalten zu bedeuten?"): Köpfe
+          wie in den anderen Tabellen. Ohne bekannten Preis steht „—“, nicht
+          0 $ — eine Null las sich als „kostet nichts“. %>
       <table class="w-full text-xs">
+        <thead class="text-slate-500 text-left">
+          <tr>
+            <th data-i18n-key="settings.agent_usage.model" class="py-1"><%= t("settings.agent_usage.model") %></th>
+            <th data-i18n-key="settings.agent_usage.responses_short" class="py-1 text-right"><%= t("settings.agent_usage.responses_short") %></th>
+            <th data-i18n-key="settings.agent_usage.cost" class="py-1 text-right"><%= t("settings.agent_usage.cost") %></th>
+          </tr>
+        </thead>
         <tbody class="divide-y divide-slate-100">
           <% @usage_nach_modell.each do |model, s| %>
+            <% tokens = s[:ein] + s[:cache_schreiben] + s[:cache_lesen] + s[:aus] %>
             <tr>
               <td class="py-1"><%= model %></td>
               <td class="py-1 text-right tabular-nums text-slate-500"><%= zahl.(s[:antworten]) %></td>
-              <td class="py-1 text-right tabular-nums"><%= usd.(s[:kosten][:gesamt]) %></td>
+              <% if tokens.positive? && !AgentUsage.preis_bekannt?(model) %>
+                <td class="py-1 text-right text-slate-400" title="<%= t("settings.agent_usage.price_unknown") %>">—</td>
+              <% else %>
+                <td class="py-1 text-right tabular-nums"><%= usd.(s[:kosten][:gesamt]) %></td>
+              <% end %>
             </tr>
           <% end %>
         </tbody>

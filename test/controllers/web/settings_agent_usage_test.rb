@@ -45,9 +45,31 @@ class SettingsAgentUsageTest < ActionDispatch::IntegrationTest
     # der Hinweis dazu muss stehen, sonst verwirrt die Größenordnung.
     assert_includes @response.body, I18n.t("settings.agent_usage.steps_note")
     assert_includes @response.body, "claude-haiku-4-5"
-    # Kosten: 4 Mio Cache-Lesen (6,00) + 0,5 Mio Cache-Schreiben (15,00)
-    # + 200k Ausgabe (15,00) + 1k Eingabe ≈ 36 USD für die Opus-Zeile.
-    assert_match(/\$3[0-9]/, @response.body, "Gesamtkosten werden ausgewiesen")
+    # Kosten (#2956, Sätze je Modell): Opus 5 — 4 Mio Cache-Lesen (2,00)
+    # + 0,5 Mio Cache-Schreiben (5,00) + 200k Ausgabe (5,00) ≈ 12 USD;
+    # Haiku 4.5 ≈ 1,45 USD. Zusammen gut 13 USD.
+    assert_match(/\$13/, @response.body, "Gesamtkosten werden ausgewiesen")
+  end
+
+  # #2956 (Hans): „Was haben die beiden Spalten zu bedeuten? Warum ist der
+  # Betrag bei Fable 0 $?" — Spaltenköpfe, Fable mit Preis, und ein Modell
+  # ohne hinterlegten Preis zeigt „—“ statt 0 $.
+  test "Nach Modell: Spaltenköpfe, Fable mit Preis, unbekanntes Modell mit Strich" do
+    zeile!(model: "claude-fable-5-1")
+    zeile!(model: "claude-zukunft-9")
+    get "/settings/blade/agent_usage"
+    assert_response :success
+    tabelle = @response.body[@response.body.index(I18n.t("settings.agent_usage.by_model"))..]
+    tabelle = tabelle[0, tabelle.index("</table>")]
+
+    %w[model responses_short cost].each do |k|
+      assert_includes tabelle, %(data-i18n-key="settings.agent_usage.#{k}")
+    end
+    fable = tabelle[tabelle.index("claude-fable-5-1")..][0, 400]
+    assert_no_match(/\$0,00/, fable, "Fable hat einen Preis")
+    zukunft = tabelle[tabelle.index("claude-zukunft-9")..][0, 400]
+    assert_includes zukunft, "—"
+    assert_includes zukunft, I18n.t("settings.agent_usage.price_unknown")
   end
 
   # #1660 R2 (Hans): „Bitte bei den Aufgaben nicht nur die Nummer, sondern auch

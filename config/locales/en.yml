@@ -1560,7 +1560,9 @@ en:
         cache_schreiben: "Cache written"
         cache_lesen: "Cache read"
         aus: "Output"
-      price_note: "List prices per model family (cache writes at the 1-hour rate); euro amounts at rate %{kurs}. The rates live in AgentUsage::PREISE_USD and can be overridden per environment variable."
+      price_note: "Claude API list prices per model (cache writes at the 1-hour rate); euro amounts at rate %{kurs}. The rates live in AgentUsage::PREISE_USD and can be overridden per environment variable."
+      model: "Model"
+      price_unknown: "No price is on file for this model (AgentUsage::PREISE_USD)."
     llm:
       detail_title: "LLM activity – detail"
       back_to_settings: "← Settings"

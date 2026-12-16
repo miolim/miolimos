@@ -90,6 +90,28 @@ module SearchHelper
     marke.present? ? "#{titel} · #{marke}" : titel
   end
 
+  # #2954 (Hans: „Suche nach ‚Marc‘ findet die Notiz ‚Ansprache Marc
+  # Ohrendorf‘ nicht"): Sie WAR im Dropdown, aber erst unter acht Nachrichten,
+  # die das Wort nur irgendwo im Text tragen — unterhalb des sichtbaren Teils.
+  # Deshalb rücken im Dropdown die Sammlungen nach oben, in denen ein
+  # gezeigter Treffer das Wort im TITEL hat. Untereinander bleibt die feste
+  # Reihenfolge aus SearchQuery::SECTIONS (#1321). Liefert [[section, records]],
+  # nur Sammlungen mit Treffern.
+  def search_dropdown_sektionen(search, limit:)
+    liste    = search.sektionen.filter_map { |s| (r = search.records(s, limit: limit)).any? && [s, r] }
+    begriffe = search.query.downcase.scan(/[\p{L}\p{N}]+/)
+    vorn, hinten = liste.partition do |section, records|
+      section != :replies && records.any? { |r| search_titel_treffer?(search_row_title(section, r), begriffe) }
+    end
+    vorn + hinten
+  end
+
+  # Wortanfang genügt: „Marc" trifft „Marcel", nicht aber „Demarco".
+  def search_titel_treffer?(titel, begriffe)
+    t = titel.to_s.downcase
+    begriffe.any? { |b| t.match?(/(?<![\p{L}\p{N}])#{Regexp.escape(b)}/) }
+  end
+
   def search_row_title(section, record)
     case section
     when :tasks           then record.title

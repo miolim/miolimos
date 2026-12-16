@@ -39,6 +39,7 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Changed
 
+- In the search dropdown, collections with a hit in a title now come first, ahead of collections that only match somewhere in the text; otherwise the fixed order stays. A note titled with the search word no longer hides below eight messages that merely mention it (#2954).
 - A reply from a person to a completed task reopens it, with a "Task reopened" notice and undo; replies from agents (follow-up notes after closing) leave the status alone. Drafts count once published, replies in side threads count too (#2919).
 - Every detail card names its kind in the first line above its toolbar (Task,
   Person, Organization, Note, Time entry, Source …; knowledge cards name their

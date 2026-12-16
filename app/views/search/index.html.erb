@@ -4,16 +4,16 @@
     Verschwendung). Wer mehr will, öffnet unten die Ergebnis-Card.
 
     Sektionen und Zeilen kommen aus denselben Partials wie die Card; die
-    Sammlungen samt Reihenfolge stehen in SearchQuery::SECTIONS. %>
+    Sammlungen samt Grundreihenfolge stehen in SearchQuery::SECTIONS;
+    Sammlungen mit Titeltreffer rücken nach oben (#2954). %>
 <%= turbo_frame_tag "search_results" do %>
   <% unless @search.blank? %>
     <div class="bg-white rounded-b border border-slate-200 shadow-lg max-h-[70vh] overflow-y-auto"
          data-such-marke-text="<%= search_bereich_marke(@search) %>">
       <%= render "search/bereiche", search: @search, projekt: @projekt, karten: @karten %>
       <% shown = 0 %>
-      <% @search.sektionen.each do |section| %>
-        <% records = @search.records(section, limit: SearchController::DROPDOWN_LIMIT) %>
-        <% next if records.empty? %>
+      <%# #2954: Sammlungen mit Titeltreffer zuerst (search_dropdown_sektionen). %>
+      <% search_dropdown_sektionen(@search, limit: SearchController::DROPDOWN_LIMIT).each do |section, records| %>
         <% shown += records.size %>
         <div class="px-4 py-1 text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50">
           <%= search_section_label(section) %>

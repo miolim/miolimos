@@ -84,7 +84,11 @@
         <% end %>
       </div>
       <div class="flex-1 min-w-0">
-    <div class="flex items-center gap-2 text-xs text-slate-500">
+    <%# #3020 (Hans): Statuszeile steht hinter dem Autor in EINER Zeile und
+        bricht nur bei schmaler Card um. Name und Statuszeile liegen dafür in
+        einem flex-wrap-Bereich links; die Aktionen bleiben rechts oben. %>
+    <div class="flex items-start gap-2 text-xs text-slate-500">
+      <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <%= ui_button :antwort_klappen,
             data: { action: "click->disclosure#toggle" },
             class: "flex items-center gap-1 -ml-1 px-1 py-0.5 rounded hover:bg-slate-100 cursor-pointer" do %>
@@ -101,7 +105,28 @@
           <%= t("shared.reply.draft") %>
         </span>
       <% end %>
-      <span class="ml-auto flex items-center gap-1 [&_svg]:w-3.5 [&_svg]:h-3.5">
+    <div data-antwort-status class="flex items-center gap-2 text-[11px] text-slate-500 whitespace-nowrap">
+      <%# #2066 (Hans): Position im Verlauf, „(4/8)", vor Datum und Wortzahl.
+          Nur wenn die Liste beides mitgibt — andere Aufrufer des Partials
+          bleiben unverändert. Die Nummer kommt aus der VOLLSTÄNDIGEN Liste
+          (ApplicationHelper#antwort_nummern), nicht aus dem Ausschnitt. %>
+      <% if local_assigns[:nummer] && local_assigns[:gesamt] %>
+        <span class="tabular-nums text-slate-500"
+              title="<%= t("shared.reply.position_title", nummer: nummer, gesamt: gesamt) %>">(<%= nummer %>/<%= gesamt %>)</span>
+      <% end %>
+      <span><%= l(reply.published_at || reply.created_at, format: "%d.%m.%Y, %H:%M") %></span>
+      <span title="<%= t("shared.reply.words_in_post") %>">
+        · <%= t("shared.reply.words", count: word_count) %>
+      </span>
+      <%# #2278: auch bei eingeklappter Antwort sichtbar, dass es einen
+          Nebenfaden gibt. %>
+      <% if nebenfaden_an && nebenfaden_zahl.positive? %>
+        <%# #2321: data-faden-ziel — bei offener Nebenfäden-Card scrollt ein Klick sie zu diesem Faden. %>
+        <span title="<%= t("shared.reply.nebenfaden_title", count: nebenfaden_zahl) %>" data-faden-ziel="nf_<%= reply.uuid %>">· ↳ <%= nebenfaden_zahl %></span>
+      <% end %>
+    </div>
+      </div>
+      <span class="ml-auto shrink-0 flex items-center gap-1 [&_svg]:w-3.5 [&_svg]:h-3.5">
         <%# #2278: Nebenfrage zu dieser Antwort stellen — klappt die Antwort
             und ihren Nebenfaden auf und setzt den Cursor ins Eingabefeld. %>
         <% if umbau_an %>
@@ -143,26 +168,6 @@
                 class: "p-1 rounded text-slate-500 hover:text-rose-700 hover:bg-rose-50 bg-transparent border-0 cursor-pointer" %>
         <% end %>
       </span>
-    </div>
-    <div class="flex items-center gap-2 pl-[18px] text-[11px] text-slate-500">
-      <%# #2066 (Hans): Position im Verlauf, „(4/8)", vor Datum und Wortzahl.
-          Nur wenn die Liste beides mitgibt — andere Aufrufer des Partials
-          bleiben unverändert. Die Nummer kommt aus der VOLLSTÄNDIGEN Liste
-          (ApplicationHelper#antwort_nummern), nicht aus dem Ausschnitt. %>
-      <% if local_assigns[:nummer] && local_assigns[:gesamt] %>
-        <span class="tabular-nums text-slate-500"
-              title="<%= t("shared.reply.position_title", nummer: nummer, gesamt: gesamt) %>">(<%= nummer %>/<%= gesamt %>)</span>
-      <% end %>
-      <span><%= l(reply.published_at || reply.created_at, format: "%d.%m.%Y, %H:%M") %></span>
-      <span title="<%= t("shared.reply.words_in_post") %>">
-        · <%= t("shared.reply.words", count: word_count) %>
-      </span>
-      <%# #2278: auch bei eingeklappter Antwort sichtbar, dass es einen
-          Nebenfaden gibt. %>
-      <% if nebenfaden_an && nebenfaden_zahl.positive? %>
-        <%# #2321: data-faden-ziel — bei offener Nebenfäden-Card scrollt ein Klick sie zu diesem Faden. %>
-        <span title="<%= t("shared.reply.nebenfaden_title", count: nebenfaden_zahl) %>" data-faden-ziel="nf_<%= reply.uuid %>">· ↳ <%= nebenfaden_zahl %></span>
-      <% end %>
     </div>
       </div>
     </div>

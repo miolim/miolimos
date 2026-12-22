@@ -15,6 +15,13 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+## [0.8.2] - 2026-12-22
+
+### ⚠️ Upgrade notes
+
+- **Agents read more master data:** an agent that can write in at least one topic now reads people and organisations across all topics through the Operations API, not only those of its own topics (#2872). Other item types stay topic-bound. If an agent must not see your contacts, give it read access only.
+- **Migration with data move:** `db:migrate` moves the PDF files of document attachments into their own table (`document_artifact_pdfs`, #2850). No manual step is needed; with many or large attachments, allow for extra time and free disk space, and back up the database first as usual.
+
 ### Added
 
 - Sidebar entries for topics, tasks, knowledge, people, sources and waiting items show an arrow on hover that expands the ten most recently opened items of that kind underneath. The list loads when expanded, and the expanded state is remembered. Knowledge lists of recently opened items no longer include people and organisations, which have their own kind (#2962).
@@ -2791,7 +2798,8 @@ this release (fresh-start history; prior development lived in a private repo).
   renderer and a `JSON.generate` encoding warning (binary Gmail bodies) that
   would raise with json 3.0 (#801).
 
-[Unreleased]: https://github.com/miolim/miolimos/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/miolim/miolimos/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/miolim/miolimos/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/miolim/miolimos/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/miolim/miolimos/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/miolim/miolimos/compare/v0.7.0...v0.7.1

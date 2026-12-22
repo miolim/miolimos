@@ -15,6 +15,10 @@ _Changes landing on `main` but not yet released are collected here. When a
 release is cut, this section is renamed to the new version and a fresh
 `Unreleased` is started — see [docs/releasing.md](docs/releasing.md)._
 
+### Fixed
+
+- Scrolling inside a card while part of it is still loading no longer jumps back to where the scroll position was when loading began (#3048).
+
 ## [0.8.2] - 2026-12-22
 
 ### ⚠️ Upgrade notes

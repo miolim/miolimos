@@ -7,7 +7,7 @@
 // Strategie (Iter 3 — Edit-Pencil auf standalone KI scrollte zurueck,
 // weil der relevante Scroller das App-Shell-`<main>`-Element ist und
 // nicht in der Stack-Card-Hierarchie liegt):
-//   1. Snapshot vor jeder Turbo-Aktion: scrollTops aller scrollbaren
+//   1. Snapshot unmittelbar vor jedem Rendern: scrollTops aller scrollbaren
 //      Elemente im DOM (overflow-y auto/scroll mit scrollTop > 0).
 //      Wir referenzieren die Elements direkt — Turbo ersetzt nur die
 //      Frame-Children, die Scroll-Container selbst bleiben in der DOM.
@@ -17,11 +17,21 @@
 //
 // Echte Visits (`turbo:before-visit`) suppressen wir den Restore —
 // dort erwartet der User einen frischen Page-Top.
+//
+// #3048: Der Snapshot lag vorher beim ABSENDEN der Anfrage. Wer scrollte,
+// während ein Frame lud, wurde beim Rendern zurückgeworfen. Jetzt zählt der
+// Stand direkt vor dem Rendern, und wiederhergestellt wird nur, was der
+// Browser dabei nach oben gezogen hat — steht der Container inzwischen weiter
+// unten, hat jemand gescrollt (oder der Browser den Inhalt festgehalten).
 
 let saved = []  // Array<{ el, top }>
 let suppressNextRestore = false
+let restorePending = false
 
 function snapshot() {
+  // Rendert im selben Frame schon das Nächste, gilt der Stand vor dem Ersten —
+  // jetzt zu messen hieße, den gerade gekappten Wert zu merken.
+  if (restorePending) return
   saved.length = 0
   // Stack-Card-Scroller, Body-Scrollcontainer, und das App-Shell-<main>
   // teilen sich alle die Klasse `overflow-y-auto`. Ein generischer
@@ -38,12 +48,14 @@ function restore() {
     suppressNextRestore = false
     return
   }
-  if (saved.length === 0) return
+  if (saved.length === 0 || restorePending) return
+  restorePending = true
   requestAnimationFrame(() => {
+    restorePending = false
     saved.forEach(({ el, top }) => {
       if (el === window) {
-        window.scrollTo(0, top)
-      } else if (el.isConnected) {
+        if (window.scrollY < top) window.scrollTo(0, top)
+      } else if (el.isConnected && el.scrollTop < top) {
         el.scrollTop = top
       }
     })
@@ -52,7 +64,8 @@ function restore() {
 }
 
 document.addEventListener("turbo:before-stream-render", snapshot)
-document.addEventListener("turbo:before-fetch-request", snapshot)
+document.addEventListener("turbo:before-frame-render", snapshot)
+document.addEventListener("turbo:before-render", snapshot)
 document.addEventListener("turbo:before-visit", () => { suppressNextRestore = true })
 document.addEventListener("turbo:render", restore)
 document.addEventListener("turbo:frame-render", restore)

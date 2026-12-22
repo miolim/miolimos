@@ -43,8 +43,17 @@ class SalutationsTest < ActiveSupport::TestCase
     assert_equal "Liebe Erika", Salutations.line_for(p)
   end
 
-  test "ohne Geschlecht, ohne Nachname, ohne Person und ohne KI bleibt es neutral" do
-    assert_equal Salutations::NEUTRAL, Salutations.line_for(person(last_name: "Mustermann"))
+  # #3048 (aus immoOS #2906): voller Name statt „Damen und Herren".
+  test "ohne Geschlecht oder ohne Nachnamen-Feld gruesst der volle Name" do
+    assert_equal "Guten Tag Erika Mustermann",
+                 Salutations.line_for(person(first_name: "Erika", last_name: "Mustermann"))
+    assert_equal "Guten Tag Erika Mustermann",
+                 Salutations.line_for(person(title: "Erika Mustermann", last_name: "Mustermann"))
+    assert_equal "Guten Tag Erika Mustermann",
+                 Salutations.line_for(person(title: "Erika Mustermann", gender: "female"))
+  end
+
+  test "ohne Namen, ohne Person und ohne KI bleibt es neutral" do
     assert_equal Salutations::NEUTRAL, Salutations.line_for(person(gender: "female"))
     assert_equal Salutations::NEUTRAL, Salutations.line_for(KnowledgeItem.new(item_type: :organization))
     assert_equal Salutations::NEUTRAL, Salutations.line_for(nil)

@@ -53,10 +53,10 @@ class DocumentTest < ActiveSupport::TestCase
     doc.update!(salutation: "Liebe Erika")
     assert_equal "Liebe Erika", doc.salutation_line
 
-    # Empfänger ohne Geschlecht → weiterhin neutral.
+    # #3048: Empfänger ohne Geschlecht → voller Name.
     doc.update!(salutation: nil)
     rec.update!(gender: nil)
-    assert_equal "Sehr geehrte Damen und Herren", doc.reload.salutation_line
+    assert_equal "Guten Tag Erika Mustermann", doc.reload.salutation_line
   end
 
   test "referenziert Aussteller/Empfänger/Body als KIs ohne Doppelpflege" do

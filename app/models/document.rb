@@ -38,7 +38,7 @@ class Document < ApplicationRecord
 
   # Anrede: Override-Feld pro Dokument, sonst die Anrede des Empfängers
   # (#1090: Freitext am KI, sonst aus Geschlecht + Nachname abgeleitet;
-  # ohne Angabe bleibt es beim neutralen „Sehr geehrte Damen und Herren").
+  # ohne Angabe grüßt der volle Name, ohne Empfänger „Damen und Herren").
   def salutation_line
     return salutation if salutation.present?
     Salutations.line_for(recipient)

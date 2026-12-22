@@ -40,6 +40,7 @@ release is cut, this section is renamed to the new version and a fresh
 
 ### Changed
 
+- Letters to a person without a gender on record greet them by full name ("Guten Tag Erika Mustermann") instead of "Sehr geehrte Damen und Herren"; a custom salutation still wins (#3048, from immoOS #2906).
 - Reply headers are one line: position, date and word count follow the author's name and wrap to a second line only when the card is too narrow (#3020).
 - In the search dropdown, collections with a hit in a title now come first, ahead of collections that only match somewhere in the text; otherwise the fixed order stays. A note titled with the search word no longer hides below eight messages that merely mention it (#2954).
 - A reply from a person to a completed task reopens it, with a "Task reopened" notice and undo; replies from agents (follow-up notes after closing) leave the status alone. Drafts count once published, replies in side threads count too (#2919).

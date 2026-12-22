@@ -8,8 +8,8 @@
 # Ableitung als Modul, bewusst KEIN Patch am KnowledgeItem — die Spalten
 # `gender`/`salutation` stellt ActiveRecord selbst bereit.
 #
-# `gender` ist fakultativ; leer heisst „keine Angabe" und faellt auf die
-# neutrale Anrede zurueck. `salutation` schlaegt als Freitext IMMER die
+# `gender` ist fakultativ; leer heisst „keine Angabe" und gruesst mit dem
+# vollen Namen (#3048). `salutation` schlaegt als Freitext IMMER die
 # Ableitung (fuer „Liebe Anna" oder Formen, die kein Katalog abbildet).
 # `academic_title` (#1090 Nachtrag) steht in der Ableitung zwischen
 # Frau/Herr und Nachname („Sehr geehrte Frau Prof. Dr. Meier").
@@ -24,23 +24,28 @@ module Salutations
 
   # Die Briefanrede fuer ein Stammdaten-KI (Person oder Organisation).
   # Reihenfolge: Freitext am KI → Ableitung aus Geschlecht + Nachname →
-  # neutral. Liefert NIE nil, damit der Brief-Render immer eine Zeile hat.
+  # voller Name → neutral. Liefert NIE nil, damit der Brief-Render immer eine
+  # Zeile hat.
   def self.line_for(ki)
     return NEUTRAL if ki.nil?
     return ki.salutation if ki.salutation.present?
     return NEUTRAL unless ki.respond_to?(:person?) && ki.person?
 
-    # Titel + Nachname („Prof. Dr. Meier"); ohne Nachname bleibt es neutral
-    # — „Sehr geehrte Frau Prof. Dr. " waere schlimmer als keine Anrede.
-    name = [ki.academic_title.presence, ki.last_name.presence].compact.join(" ") if ki.last_name.present?
-    case ki.gender
-    when "female" then name ? "Sehr geehrte Frau #{name}" : NEUTRAL
-    when "male"   then name ? "Sehr geehrter Herr #{name}" : NEUTRAL
-    # „divers"/„ohne Angabe" (§ 22 Abs. 3 PStG) kennt keine etablierte
-    # geschlechtsgebundene Form — wir gruessen mit dem vollen Namen statt
-    # zu raten. Wer es anders will, setzt den Freitext.
-    when "diverse" then (ki.display_name.presence ? "Guten Tag #{[ki.academic_title.presence, ki.display_name].compact.join(' ')}" : NEUTRAL)
-    else NEUTRAL
+    if ki.last_name.present?
+      name = mit_titel(ki, ki.last_name)
+      return "Sehr geehrte Frau #{name}" if ki.gender == "female"
+      return "Sehr geehrter Herr #{name}" if ki.gender == "male"
     end
+
+    # #3048 (aus immoOS #2906): Ohne Geschlecht, bei „divers" (§ 22 Abs. 3
+    # PStG) oder ohne Nachnamen-Feld gruessen wir mit dem vollen Namen, statt
+    # zu raten. Ohne Vornamen-Feld ist display_name nur der Nachname („Guten
+    # Tag Mustermann") — dann der volle Titel des Kontakts.
+    voll = ki.first_name.present? ? ki.display_name : (ki.title.presence || ki.display_name)
+    voll.present? ? "Guten Tag #{mit_titel(ki, voll)}" : NEUTRAL
   end
+
+  # „Prof. Dr. Meier" — akademischer Titel vor dem Namen, falls gepflegt.
+  def self.mit_titel(ki, name) = [ki.academic_title.presence, name].compact.join(" ")
+  private_class_method :mit_titel
 end

@@ -1494,7 +1494,7 @@ class KnowledgeItemsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "#1267 Quick-Create ohne Geschlecht bleibt bei der neutralen Anrede" do
+  test "#1267 Quick-Create ohne Geschlecht grüßt mit vollem Namen" do
     with_isolated_miolimos_base do
       post "/knowledge_items",
            params: { quick_create: "1", item_type: "person",
@@ -1502,7 +1502,7 @@ class KnowledgeItemsControllerTest < ActionDispatch::IntegrationTest
            headers: { "Accept" => "text/vnd.turbo-stream.html" }
       p = KnowledgeItem.find_by(title: "Kim Ohne")
       assert_nil p.gender
-      assert_equal Salutations::NEUTRAL, Salutations.line_for(p)
+      assert_equal "Guten Tag Kim Ohne", Salutations.line_for(p) # #3048
     end
   end
 
